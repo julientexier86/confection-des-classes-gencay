@@ -1,49 +1,964 @@
 # Confection des classes Gençay
 
-Version personnalisee pour le College Jean Jaures de Gencay.
+Application web collaborative pour préparer la composition des classes du **Collège Jean Jaurès de Gençay**.
 
-Application web collaborative pour preparer la composition des classes, avec supervision Guru, sauvegardes serveur, imports Excel, exports direction, mode reunion et controle des points de vigilance.
+Cette version est pensée pour un usage réel en établissement : plusieurs enseignants peuvent travailler en même temps, chacun sur son niveau, pendant qu'un profil **Guru** supervise l'ensemble, valide les niveaux, archive les versions importantes et prépare les exports.
 
-## Lancement local
+L'application fonctionne avec une synchronisation HTTP classique, sans WebSocket, afin de rester compatible avec un hébergement mutualisé de type o2switch/cPanel.
+
+## Sommaire
+
+- [Fonctions principales](#fonctions-principales)
+- [Rôles et accès](#rôles-et-accès)
+- [Démarrage rapide côté utilisateur](#démarrage-rapide-côté-utilisateur)
+- [Mode d'emploi détaillé](#mode-demploi-détaillé)
+- [Préparer les fichiers Excel](#préparer-les-fichiers-excel)
+- [Comprendre le moteur de répartition](#comprendre-le-moteur-de-répartition)
+- [Supervision Guru](#supervision-guru)
+- [Mode réunion plénière](#mode-réunion-plénière)
+- [Sauvegardes, versions et exports](#sauvegardes-versions-et-exports)
+- [Sécurité et données sensibles](#sécurité-et-données-sensibles)
+- [Installation locale pas à pas au terminal](#installation-locale-pas-à-pas-au-terminal)
+- [Installation sur un hébergement externe](#installation-sur-un-hébergement-externe)
+- [Installation o2switch / cPanel pas à pas](#installation-o2switch--cpanel-pas-à-pas)
+- [Mise à jour de l'application](#mise-à-jour-de-lapplication)
+- [Dépannage](#dépannage)
+
+## Fonctions principales
+
+L'application permet de :
+
+- importer une liste d'élèves depuis un fichier Excel ;
+- importer ou saisir la structure des classes ;
+- composer les classes par niveau ;
+- équilibrer les effectifs, filles/garçons, accompagnements, options, comportements et profils pédagogiques ;
+- ajouter des contraintes relationnelles entre élèves ;
+- identifier les élèves sensibles ou prioritaires ;
+- travailler à plusieurs sur une même session ;
+- verrouiller un niveau pendant qu'un enseignant travaille ;
+- sauvegarder automatiquement sur serveur ;
+- créer des versions serveur et locales ;
+- comparer deux versions locales ;
+- superviser, commenter, valider ou rouvrir un niveau ;
+- afficher un assistant avant validation ;
+- afficher un tableau transversal des élèves à surveiller ;
+- garder un historique des déplacements manuels ;
+- utiliser un mode réunion plénière pour projection ;
+- exporter les répartitions en Excel ;
+- exporter des fiches par classe ;
+- créer une archive "point de non-retour" ;
+- consulter un contrôle RGPD pédagogique.
+
+## Rôles et accès
+
+### Guru
+
+Le Guru pilote la session.
+
+Il peut :
+
+- voir tous les niveaux ;
+- importer les fichiers ;
+- modifier les codes d'accès ;
+- superviser l'avancement ;
+- lire les alertes automatiques ;
+- consulter le tableau des élèves à surveiller ;
+- créer une archive "point de non-retour" ;
+- valider ou rouvrir un niveau ;
+- exporter les résultats ;
+- consulter le journal d'activité ;
+- déconnecter les autres utilisateurs ;
+- utiliser le mode réunion plénière.
+
+### Enseignant responsable d'un niveau
+
+Un enseignant connecté avec le code de son niveau peut travailler sur ce niveau uniquement.
+
+Exemples :
+
+- 6e ;
+- 5e ;
+- 4e ;
+- 3e.
+
+Il peut :
+
+- ouvrir son niveau ;
+- paramétrer les classes ;
+- lancer une répartition ;
+- corriger manuellement ;
+- renseigner les comportements et profils pédagogiques ;
+- transmettre son niveau au Guru.
+
+### Lecteur
+
+Le profil Lecteur permet de consulter sans modifier.
+
+Il sert par exemple à donner un accès à une direction, à un collègue observateur ou à une personne qui doit vérifier sans risquer d'altérer les répartitions.
+
+## Codes par défaut
+
+Les codes initiaux sont :
+
+| Rôle | Code par défaut |
+| --- | --- |
+| Guru | `guru` |
+| Lecteur | `lecteur` |
+| 6e | `sixieme` |
+| 5e | `cinquieme` |
+| 4e | `quatrieme` |
+| 3e | `troisieme` |
+
+Important : ces codes doivent être changés immédiatement avant tout usage réel.
+
+Les nouveaux codes doivent respecter ces règles :
+
+- au moins 8 caractères ;
+- au moins une lettre ;
+- au moins un chiffre ;
+- ne pas reprendre un code par défaut.
+
+## Démarrage rapide côté utilisateur
+
+1. Ouvrir l'adresse de l'application.
+2. Renseigner son nom.
+3. Renseigner le code de session, par exemple `jaures-2026`.
+4. Renseigner le code d'accès correspondant à son rôle.
+5. Le Guru change immédiatement les codes par défaut.
+6. Le Guru importe la liste des élèves et la structure.
+7. Chaque enseignant ouvre son niveau.
+8. Les enseignants travaillent et transmettent au Guru.
+9. Le Guru arbitre, valide, archive et exporte.
+
+## Mode d'emploi détaillé
+
+### 1. Se connecter
+
+Sur l'écran de connexion, saisir :
+
+- votre nom ;
+- le code de session ;
+- votre code d'accès.
+
+Le code de session identifie le travail commun. Pour le collège, utiliser un code explicite, par exemple :
+
+```text
+jaures-2026
+```
+
+Tous les utilisateurs d'une même campagne de confection doivent utiliser exactement le même code de session.
+
+### 2. Changer les codes par défaut
+
+Le Guru va dans l'onglet `Versions`, section sécurité.
+
+Il doit remplacer :
+
+- le code Guru ;
+- le code Lecteur ;
+- les codes 6e, 5e, 4e et 3e.
+
+Ne pas diffuser les accès aux enseignants tant que les codes par défaut sont actifs.
+
+### 3. Importer les fichiers
+
+Aller dans l'onglet `Répartition`, puis dans la section `Importer les fichiers`.
+
+Deux fichiers peuvent être importés :
+
+- la liste des élèves ;
+- la structure de l'établissement.
+
+La structure est facultative : elle peut être saisie manuellement dans l'application.
+
+### 4. Choisir le niveau
+
+Après import, ouvrir le niveau à travailler :
+
+- 6e ;
+- 5e ;
+- 4e ;
+- 3e.
+
+Si l'utilisateur est connecté avec un rôle de niveau, l'application limite naturellement le travail à ce niveau.
+
+### 5. Paramétrer l'affectation
+
+Dans `Paramétrer l'affectation`, vérifier :
+
+- le nombre de classes ;
+- les noms des classes ;
+- les options proposées dans chaque classe ;
+- les contraintes fortes ;
+- les capacités maximales ;
+- les élèves ou classes gelés ;
+- les poids d'équilibrage.
+
+La saisie manuelle permet de définir précisément les classes si la structure n'a pas été importée.
+
+### 6. Lancer la répartition
+
+Cliquer sur le bouton de génération.
+
+L'application crée une proposition de classes en essayant d'équilibrer :
+
+- effectifs ;
+- filles/garçons ;
+- accompagnements ;
+- comportements ;
+- profils pédagogiques ;
+- options ;
+- contraintes relationnelles ;
+- capacités.
+
+### 7. Corriger manuellement
+
+Les élèves peuvent être déplacés par glisser-déposer.
+
+Les déplacements manuels sont tracés dans l'historique de supervision :
+
+- élève déplacé ;
+- niveau ;
+- classe de départ ;
+- classe d'arrivée ;
+- utilisateur ;
+- date et heure.
+
+### 8. Verrouiller
+
+Il est possible de verrouiller :
+
+- un élève dans une classe ;
+- une classe complète ;
+- un niveau via le système collaboratif.
+
+Le verrouillage sert à conserver une décision et éviter qu'une relance du moteur ne défasse un arbitrage.
+
+### 9. Transmettre au Guru
+
+Quand un niveau est prêt, l'enseignant peut le transmettre.
+
+Une checklist aide à éviter une transmission trop rapide si des points importants restent à vérifier.
+
+### 10. Valider ou rouvrir
+
+Le Guru peut :
+
+- valider un niveau terminé ;
+- rouvrir un niveau si une correction est nécessaire.
+
+Un niveau validé devient plus protégé pour éviter les modifications involontaires.
+
+## Préparer les fichiers Excel
+
+### Modèle élèves
+
+Le modèle élèves attendu contient notamment :
+
+| Colonne | Contenu |
+| --- | --- |
+| A | Nom |
+| B | Prénom |
+| C | Nom Prénom |
+| D | Né(e) le |
+| E | Sexe |
+| F | Classe |
+| G | Projet d'accompagnement |
+| H | LV2 |
+| I | Options |
+| J | Chorale |
+| K | CHAM |
+| L | Latin |
+| M | Comportement |
+| N | Profil pédagogique |
+| O | Sensible |
+
+Les colonnes les plus importantes sont :
+
+- nom ;
+- prénom ;
+- sexe ;
+- classe d'origine.
+
+Les autres colonnes enrichissent la qualité de la répartition.
+
+### Colonnes comportement et profil
+
+La colonne `Comportement` accepte par exemple :
+
+- `neutre` ;
+- `à surveiller` ;
+- `perturbateur` ;
+- `0` ;
+- `1` ;
+- `2` ;
+- `jaune` ;
+- `orange` ;
+- `rouge`.
+
+La colonne `Profil pédagogique` accepte :
+
+- `autonome` ;
+- `fragile` ;
+- `moteur` ;
+- `besoin de cadre`.
+
+La colonne `Sensible` accepte :
+
+- `oui` ;
+- `x` ;
+- `1` ;
+- `vrai`.
+
+### Fichier incomplet
+
+L'application peut fonctionner avec un fichier incomplet.
+
+Dans ce cas, elle signale les manques dans le rapport d'import :
+
+- sexe non reconnu ;
+- prénom absent ;
+- classe d'origine absente ;
+- options non reconnues ;
+- feuilles ignorées.
+
+Un fichier incomplet n'est donc pas forcément bloquant, mais il réduit la qualité des contrôles automatiques.
+
+### Structure des classes
+
+Le fichier de structure peut contenir :
+
+- les divisions ;
+- les options proposées par division.
+
+Exemple :
+
+| Division | Options proposées |
+| --- | --- |
+| 5A | ESPAGNOL, LATIN |
+| 5B | ESPAGNOL |
+| 5C | CHAM |
+| 5D | |
+
+Si ce fichier n'est pas disponible, saisir la structure directement dans l'application.
+
+## Comprendre le moteur de répartition
+
+Le moteur ne remplace pas la décision humaine. Il propose une répartition qui doit ensuite être relue.
+
+Il prend en compte :
+
+- l'effectif total ;
+- la répartition filles/garçons ;
+- les accompagnements ;
+- les options ;
+- les comportements ;
+- les profils pédagogiques ;
+- les élèves sensibles ;
+- les relations à respecter ;
+- les capacités maximales ;
+- les verrouillages.
+
+Les scores de qualité donnent une indication. Ils ne doivent pas être lus comme une vérité absolue.
+
+### Score global
+
+Le score global donne une estimation de l'équilibre général du niveau.
+
+Un score élevé signifie que les contraintes principales semblent plutôt bien réparties.
+
+### Score par classe
+
+Le score par classe permet de repérer rapidement une classe qui concentre trop :
+
+- d'élèves sensibles ;
+- de comportements à surveiller ;
+- d'accompagnements ;
+- d'options ;
+- de profils similaires.
+
+### Suggestions de correction
+
+Les suggestions proposent des déplacements susceptibles d'améliorer l'équilibre.
+
+Elles doivent être vérifiées avant application.
+
+## Supervision Guru
+
+L'onglet `Supervision` est le poste de pilotage.
+
+Il contient :
+
+- le tableau de bord par niveau ;
+- l'assistant avant validation ;
+- le tableau des élèves à surveiller ;
+- l'historique des déplacements manuels ;
+- le contrôle RGPD pédagogique ;
+- les notes privées Guru ;
+- le journal d'activité ;
+- les exports.
+
+### Assistant avant validation
+
+L'assistant signale pour chaque niveau :
+
+- les points bloquants ;
+- les alertes à surveiller ;
+- les niveaux prêts ;
+- les niveaux non transmis.
+
+Il sert à répondre à une question simple : peut-on valider ce niveau ou faut-il encore arbitrer ?
+
+### Tableau des élèves à surveiller
+
+Ce tableau regroupe tous les élèves signalés, tous niveaux confondus.
+
+Un élève y apparaît s'il possède :
+
+- un comportement à surveiller ;
+- un comportement perturbateur ;
+- un profil pédagogique renseigné ;
+- une coche sensible ;
+- une note interne.
+
+Le tableau indique aussi la classe affectée.
+
+### Historique des déplacements manuels
+
+L'historique affiche les derniers déplacements effectués manuellement.
+
+Il permet de comprendre les choix faits pendant le travail ou pendant une réunion.
+
+### Contrôle RGPD pédagogique
+
+Le panneau RGPD pédagogique indique :
+
+- le nombre d'élèves chargés ;
+- si les codes par défaut sont encore actifs ;
+- si le stockage serveur est chiffré ;
+- le nombre de versions locales dans le navigateur ;
+- la durée de session serveur.
+
+Ce panneau ne remplace pas une politique RGPD complète, mais il aide à garder les bons réflexes.
+
+## Mode réunion plénière
+
+Le mode réunion plénière est prévu pour projeter l'outil devant un groupe d'adultes.
+
+Depuis l'accueil ou la supervision, cliquer sur `Mode réunion`.
+
+Ce mode :
+
+- affiche la supervision ;
+- masque les boutons les plus techniques ;
+- masque le journal d'activité ;
+- masque les notes privées Guru ;
+- met en avant les alertes et synthèses ;
+- donne une vue plus propre pour projection.
+
+Utilisation conseillée :
+
+1. Créer un `Point de non-retour` avant la réunion.
+2. Activer le mode réunion.
+3. Parcourir les niveaux.
+4. Arbitrer les points signalés.
+5. Désactiver le mode réunion.
+6. Créer une sauvegarde serveur après arbitrage.
+7. Exporter les fiches nécessaires.
+
+## Sauvegardes, versions et exports
+
+### Sauvegarde automatique
+
+Lorsque l'application est connectée au serveur, les modifications sont sauvegardées régulièrement.
+
+Chaque niveau possède une révision serveur.
+
+Si deux personnes modifient le même niveau, le serveur refuse d'écraser une révision plus récente.
+
+### Versions locales
+
+Les versions locales sont stockées dans le navigateur.
+
+Elles sont utiles pour un retour rapide en arrière sur le même poste, mais elles ne remplacent pas une sauvegarde serveur.
+
+### Versions serveur
+
+Le Guru peut créer une sauvegarde nommée sur serveur.
+
+Elle est visible depuis un autre poste connecté à la même session.
+
+### Point de non-retour
+
+Le bouton `Point de non-retour` crée une archive datée.
+
+Il est conseillé de l'utiliser :
+
+- avant une réunion importante ;
+- avant une validation finale ;
+- avant une grosse série de corrections ;
+- avant export direction.
+
+### Export final direction
+
+L'export final direction produit un fichier Excel avec :
+
+- une synthèse ;
+- les alertes ;
+- les feuilles par niveau ;
+- les données utiles à la validation.
+
+### Export fiches par classe
+
+L'export `Fiches par classe` crée une feuille par classe.
+
+Chaque feuille contient :
+
+- nom ;
+- prénom ;
+- sexe ;
+- origine ;
+- accompagnement ;
+- options ;
+- comportement ;
+- profil ;
+- sensibilité ;
+- note interne.
+
+Attention : cet export peut contenir des informations sensibles. Il doit être partagé avec discernement.
+
+### Export serveur
+
+L'export serveur produit une archive JSON complète de la session, sans les mots de passe.
+
+Il sert à archiver ou transférer le travail.
+
+## Sécurité et données sensibles
+
+L'application manipule potentiellement des données élèves. Elle doit donc être utilisée avec prudence.
+
+Mesures intégrées :
+
+- cookies de session `HttpOnly` ;
+- mots de passe hashés avec PBKDF2 ;
+- jeton CSRF pour les actions sensibles ;
+- limitation des tentatives de connexion ;
+- routes `sessions/` et `logs/` bloquées ;
+- chiffrement disque si `SESSION_ENCRYPTION_KEY` est définie ;
+- écran masqué après inactivité ;
+- profil Lecteur sans modification ;
+- journal d'activité ;
+- purge possible par suppression manuelle des sessions côté serveur.
+
+Bonnes pratiques :
+
+- utiliser HTTPS ;
+- changer les codes par défaut ;
+- ne pas envoyer les codes dans un lien ;
+- ne jamais publier `sessions/`, `logs/` ou `.env` ;
+- limiter le partage des exports sensibles ;
+- faire un export serveur avant une purge ;
+- utiliser un code de session non trivial.
+
+## Installation locale pas à pas au terminal
+
+### 1. Prérequis
+
+Installer :
+
+- Node.js 18 ou plus ;
+- npm ;
+- Git si l'on veut cloner depuis GitHub.
+
+Vérifier :
+
+```bash
+node --version
+npm --version
+git --version
+```
+
+### 2. Récupérer le projet
+
+Depuis GitHub :
+
+```bash
+git clone https://github.com/julientexier86/confection-des-classes-gencay.git
+cd confection-des-classes-gencay
+```
+
+Si le dépôt est privé, GitHub demandera une authentification.
+
+### 3. Installer les dépendances
 
 ```bash
 npm install
-SESSION_ENCRYPTION_KEY=$(node -e "console.log(require('crypto').randomBytes(32).toString('hex'))") PORT=3000 npm start
 ```
 
-Puis ouvrir :
+### 4. Générer une clé de chiffrement
+
+```bash
+node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"
+```
+
+Copier la clé obtenue.
+
+Elle doit contenir 64 caractères hexadécimaux.
+
+### 5. Lancer l'application
+
+Sur macOS/Linux :
+
+```bash
+SESSION_ENCRYPTION_KEY=COLLER_LA_CLE_ICI PORT=3000 npm start
+```
+
+Sur Windows PowerShell :
+
+```powershell
+$env:SESSION_ENCRYPTION_KEY="COLLER_LA_CLE_ICI"
+$env:PORT="3000"
+npm start
+```
+
+### 6. Ouvrir l'application
+
+Dans le navigateur :
 
 ```text
 http://localhost:3000
 ```
 
-## Deploiement
+### 7. Première connexion locale
 
-- definir `SESSION_ENCRYPTION_KEY` avec 64 caracteres hexadecimaux ;
-- utiliser HTTPS ;
-- changer immediatement les codes par defaut depuis le compte Guru ;
-- ne jamais versionner `sessions/`, `logs/`, `.env` ou `node_modules/`.
+Exemple :
 
-## Codes par defaut
+```text
+Nom : Julien
+Session : jaures-test
+Code : guru
+```
 
-- Guru : `guru`
-- Lecteur : `lecteur`
-- 6e : `sixieme`
-- 5e : `cinquieme`
-- 4e : `quatrieme`
-- 3e : `troisieme`
+Puis changer les codes par défaut si cette session contient de vraies données.
 
-Ces codes doivent etre remplaces avant usage reel.
+### 8. Arrêter le serveur
 
-## Donnees sensibles
+Dans le terminal :
 
-Le depot ne doit contenir aucune donnee eleve.
+```text
+Ctrl + C
+```
 
-Les dossiers suivants sont ignores par Git :
+## Installation sur un hébergement externe
 
-- `sessions/`
-- `logs/`
-- `node_modules/`
-- `.env`
+L'application est une application Node.js Express.
 
-Les donnees de travail restent uniquement sur le serveur ou sur les exports produits volontairement par le Guru.
+L'hébergement doit proposer :
+
+- Node.js 18 ou plus ;
+- npm ;
+- variables d'environnement ;
+- HTTPS ;
+- accès terminal ou interface permettant d'installer les dépendances.
+
+Variables recommandées :
+
+```text
+NODE_ENV=production
+SESSION_ENCRYPTION_KEY=cle_de_64_caracteres_hexadecimaux
+SESSION_TTL_HOURS=8
+```
+
+Selon l'hébergeur :
+
+```text
+PORT=passenger
+```
+
+ou aucun `PORT` si l'hébergeur le définit automatiquement.
+
+## Installation o2switch / cPanel pas à pas
+
+Les intitulés peuvent varier selon l'interface, mais le principe reste le même.
+
+### 1. Préparer le domaine
+
+Choisir une adresse dédiée, par exemple :
+
+```text
+classes.votre-domaine.fr
+```
+
+Activer HTTPS via cPanel si ce n'est pas déjà fait.
+
+### 2. Déposer le projet
+
+Deux méthodes possibles.
+
+Méthode Git :
+
+```bash
+git clone https://github.com/julientexier86/confection-des-classes-gencay.git
+```
+
+Méthode ZIP :
+
+1. Télécharger le ZIP depuis GitHub.
+2. L'envoyer dans cPanel.
+3. Le décompresser dans le dossier prévu pour l'application.
+
+Ne pas envoyer :
+
+- `node_modules/` ;
+- `sessions/` ;
+- `logs/` ;
+- `.env`.
+
+### 3. Créer l'application Node.js
+
+Dans cPanel, ouvrir :
+
+```text
+Setup Node.js App
+```
+
+Créer une application avec :
+
+- Node.js 18 ou plus ;
+- mode production ;
+- dossier de l'application : le dossier du projet ;
+- fichier de démarrage : `server.js`.
+
+### 4. Installer les dépendances
+
+Depuis l'interface cPanel, cliquer sur l'action d'installation des dépendances si elle existe.
+
+Sinon, dans le terminal cPanel :
+
+```bash
+cd chemin/vers/le/projet
+npm install --omit=dev
+```
+
+### 5. Générer la clé de chiffrement
+
+Dans le terminal cPanel :
+
+```bash
+node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"
+```
+
+Copier la valeur.
+
+### 6. Configurer les variables d'environnement
+
+Dans l'interface Node.js de cPanel, ajouter :
+
+```text
+NODE_ENV=production
+SESSION_ENCRYPTION_KEY=COLLER_LA_CLE_GENEREE
+SESSION_TTL_HOURS=8
+```
+
+Si o2switch/Passenger l'exige, ajouter :
+
+```text
+PORT=passenger
+```
+
+Si l'application ne démarre pas avec `PORT=passenger`, supprimer cette variable et laisser cPanel gérer le port.
+
+### 7. Redémarrer l'application
+
+Dans cPanel :
+
+1. enregistrer les variables ;
+2. lancer `Run NPM Install` si nécessaire ;
+3. cliquer sur `Restart`.
+
+### 8. Tester l'accès
+
+Ouvrir :
+
+```text
+https://classes.votre-domaine.fr
+```
+
+La page de connexion doit apparaître avec le logo du collège.
+
+### 9. Première configuration
+
+Se connecter avec :
+
+```text
+Session : jaures-2026
+Code : guru
+```
+
+Puis :
+
+1. changer tous les codes par défaut ;
+2. créer une sauvegarde serveur de test ;
+3. importer un petit fichier d'essai ;
+4. vérifier les exports ;
+5. supprimer la session de test si nécessaire.
+
+### 10. Vérifier que les dossiers sensibles ne sont pas publics
+
+Tester dans le navigateur :
+
+```text
+https://classes.votre-domaine.fr/sessions
+https://classes.votre-domaine.fr/logs
+```
+
+Ces adresses doivent renvoyer `Not found` ou une erreur.
+
+### 11. Sauvegardes hébergeur
+
+Les données réelles sont dans :
+
+```text
+sessions/
+sessions/backups/
+logs/
+```
+
+Ces dossiers sont ignorés par Git, mais ils doivent être inclus dans les sauvegardes de l'hébergement si l'établissement veut pouvoir restaurer une campagne.
+
+## Mise à jour de l'application
+
+Avant toute mise à jour :
+
+1. se connecter comme Guru ;
+2. créer un `Point de non-retour` ;
+3. faire un export serveur ;
+4. sauvegarder les dossiers `sessions/` et `logs/`.
+
+Puis, si le projet a été installé avec Git :
+
+```bash
+git pull
+npm install --omit=dev
+```
+
+Redémarrer ensuite l'application Node.js dans cPanel.
+
+## Dépannage
+
+### La page ne s'affiche pas
+
+Vérifier :
+
+- l'application Node.js est démarrée ;
+- le fichier de démarrage est `server.js` ;
+- la version Node.js est au moins 18 ;
+- les dépendances sont installées ;
+- le domaine pointe vers la bonne application.
+
+### Erreur SESSION_ENCRYPTION_KEY
+
+La clé doit faire exactement 64 caractères hexadécimaux.
+
+Regénérer :
+
+```bash
+node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"
+```
+
+### Les utilisateurs ne voient pas les mêmes données
+
+Vérifier le code de session.
+
+Exemple :
+
+- `jaures-2026` ;
+- `jaures2026` ;
+- `Jaures 2026`.
+
+Ces valeurs peuvent créer des sessions différentes ou être normalisées différemment.
+
+Conseil : utiliser uniquement lettres minuscules, chiffres et tirets.
+
+### Un enseignant ne peut pas modifier
+
+Vérifier :
+
+- qu'il n'est pas connecté comme Lecteur ;
+- qu'il utilise bien le code du niveau ;
+- que le niveau n'est pas validé ;
+- que le niveau n'est pas verrouillé par quelqu'un d'autre ;
+- que le Guru n'a pas besoin de rouvrir le niveau.
+
+### L'import Excel reconnaît mal les colonnes
+
+Vérifier :
+
+- les noms de feuilles ;
+- les colonnes principales ;
+- les accents ;
+- les valeurs de sexe ;
+- les options ;
+- le rapport d'import affiché après chargement.
+
+### Les exports contiennent trop d'informations sensibles
+
+Utiliser l'export adapté.
+
+Ne pas diffuser largement les exports contenant :
+
+- notes internes ;
+- sensibilité ;
+- comportement ;
+- accompagnements.
+
+### Repartir de zéro
+
+Pour repartir de zéro, créer un nouveau code de session.
+
+Exemple :
+
+```text
+jaures-2026-test-2
+```
+
+Pour supprimer des traces serveur, intervenir côté hébergement dans `sessions/` et `logs/`, ou utiliser les exports et sauvegardes prévues avant nettoyage.
+
+## Structure du projet
+
+```text
+.
+├── Outil_confection_classes copie.html
+├── server.js
+├── logo-etablissement.png
+├── package.json
+├── package-lock.json
+├── README.md
+├── README_Codex.md
+├── .env.example
+└── .gitignore
+```
+
+Au démarrage, le serveur crée si nécessaire :
+
+```text
+sessions/
+sessions/backups/
+logs/
+```
+
+Ces dossiers ne doivent pas être envoyés sur GitHub.
+
+## Responsabilité d'usage
+
+L'application aide à préparer des classes, mais elle ne remplace pas la décision humaine.
+
+Les résultats doivent être relus par l'équipe de direction et les personnels concernés.
+
+Pour un usage avec de vraies données élèves, l'établissement reste responsable :
+
+- de son hébergement ;
+- de ses accès ;
+- de ses exports ;
+- de ses sauvegardes ;
+- de la conformité avec les règles applicables aux données personnelles.
