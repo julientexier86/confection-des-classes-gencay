@@ -3840,7 +3840,7 @@ function render(scroll=true){
   let flags=0;
   cols.innerHTML=state.result.map((c,ci)=>{
     const hue=`var(${CLASS_HUES[ci%CLASS_HUES.length]})`;
-    const studs=c.ids.map(studentById).filter(Boolean);
+    const studs=c.ids.map(studentById).filter(Boolean).sort((a,b)=>a.nom.localeCompare(b.nom,'fr'));
     const f=studs.filter(s=>s.sexe==="F").length, m=studs.filter(s=>s.sexe==="M").length;
     const acc=studs.filter(s=>s.accF).length;
     const tot=studs.length||1;
