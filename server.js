@@ -1425,16 +1425,23 @@ app.post('/api/admin/purge', adminAuthMiddleware, express.json(), (req, res) => 
       return res.status(400).json({ error: 'Token de confirmation invalide.' });
     }
 
-    // Supprimer toutes les sessions
+    // Supprimer toutes les sessions (fichiers et dossier backups)
     const sessionsDir = path.join(__dirname, 'sessions');
     if (fs.existsSync(sessionsDir)) {
       const files = fs.readdirSync(sessionsDir);
       for (const file of files) {
-        if (file !== 'backups') {
-          const filePath = path.join(sessionsDir, file);
-          if (fs.statSync(filePath).isFile()) {
-            fs.unlinkSync(filePath);
+        const filePath = path.join(sessionsDir, file);
+        const stat = fs.statSync(filePath);
+
+        if (file === 'backups' && stat.isDirectory()) {
+          // Supprimer le contenu du dossier backups
+          const backupFiles = fs.readdirSync(filePath);
+          for (const backupFile of backupFiles) {
+            fs.unlinkSync(path.join(filePath, backupFile));
           }
+        } else if (stat.isFile()) {
+          // Supprimer les fichiers de session
+          fs.unlinkSync(filePath);
         }
       }
     }
