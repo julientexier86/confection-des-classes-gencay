@@ -3775,6 +3775,8 @@ function compute(){
     sc+=variance(cl.map(c=>c.nPriority))*12;
     const profiles=[...new Set(students.map(s=>s.pedProfile).filter(Boolean))];
     profiles.forEach(p=>sc+=variance(cl.map(c=>c.profiles[p]||0))*7);
+    const academics=['bon','moyen','faible'];
+    academics.forEach(ac=>sc+=variance(cl.map(c=>c.academic[ac]||0))*(w.academic??5));
     classes.forEach((c,ci)=>{const cap=classCapacity(lvl,c.nom,Infinity); if(cl[ci].ids.length>cap)sc+=(cl[ci].ids.length-cap)*400;});
 	    sc+=relationScorePenalty(lvl, students);
 	    let osp=0;cl.forEach(c=>{for(const k in c.orig)if(c.orig[k]>0)osp+=c.orig[k]*c.orig[k];});
