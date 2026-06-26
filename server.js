@@ -781,11 +781,13 @@ app.post('/api/login', loginLimiter, (req, res) => {
     return res.status(429).json({ error: 'Trop de tentatives. Reessayez dans quelques minutes.' });
   }
 
-  const session = loadSession(sessionCode);
+  let session = loadSession(sessionCode);
   if (!session) {
-    recordLoginFailure(req, sessionCode);
-    auditLog('AUTH_FAILURE', { sessionCode, username, ip: clientIp(req), details: 'session introuvable' });
-    return res.status(404).json({ error: 'Session introuvable. Creez-la d abord depuis l ecran de connexion.' });
+    // Créer automatiquement la session si elle n'existe pas
+    loadedSessions[sessionCode] = normalizeLoadedSession({ levels: {}, passwords: defaultPasswords() });
+    saveSession(sessionCode);
+    auditLog('SESSION_AUTO_CREATED', { sessionCode, ip: clientIp(req), details: 'création automatique lors du login' });
+    session = loadSession(sessionCode);
   }
   const role = Object.keys(defaultPasswords()).find(key => verifyRolePassword(key, password, session.passwords[key]));
 
