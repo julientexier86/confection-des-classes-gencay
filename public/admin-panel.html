@@ -57,6 +57,8 @@
   .btn-refresh { background: var(--teal); color: white; }
   .btn-refresh:hover { background: #117a65; }
   .btn-refresh:disabled { opacity: .5; cursor: not-allowed; }
+  .btn-danger { background: #dc2626; color: white; }
+  .btn-danger:hover { background: #991b1b; }
   .message-box {
     margin: 20px 0; display: none;
   }
@@ -130,6 +132,13 @@
   </div>
 
   <div id="alert"></div>
+
+  <!-- Section Purge -->
+  <div style="margin-top: 48px; border-top: 2px solid #e5e7eb; padding-top: 24px;">
+    <h3 style="color: #dc2626; font-size: 14px; margin-bottom: 12px; text-transform: uppercase; letter-spacing: .05em;">⚠️ Zone dangereuse</h3>
+    <p style="font-size: 13px; color: #6b7280; margin-bottom: 16px;">Supprimer toutes les données (sessions, versions, logs). Cette action est <strong>irréversible</strong>.</p>
+    <button class="btn-danger" id="purgeBtn" onclick="confirmPurge()">🗑️ Supprimer toutes les données</button>
+  </div>
 </div>
 
 <div class="footer">
@@ -248,6 +257,66 @@ document.getElementById('closeBtn')?.addEventListener('click', () => {
     toggleMessage();
   }
 });
+
+// Purge avec double confirmation
+function confirmPurge() {
+  const confirmed = confirm(
+    '⚠️ ATTENTION !\n\n' +
+    'Cette action va SUPPRIMER TOUTES les données :\n' +
+    '- Toutes les sessions\n' +
+    '- Tous les niveaux et répartitions\n' +
+    '- Tous les commentaires et notes\n' +
+    '- Tout l\'historique\n\n' +
+    'Cette action est IRRÉVERSIBLE.\n\n' +
+    'Êtes-vous absolument sûr(e) ?'
+  );
+
+  if (!confirmed) return;
+
+  // Deuxième confirmation
+  const reconfirmed = confirm(
+    '🚨 DERNIÈRE CHANCE !\n\n' +
+    'Cliquez sur OK pour VRAIMENT tout supprimer.\n' +
+    'Cliquez sur Annuler pour abandonner.'
+  );
+
+  if (!reconfirmed) return;
+
+  purgeAllData();
+}
+
+async function purgeAllData() {
+  const token = tokenInput.value.trim();
+  if (!token) {
+    showAlert('⚠️ Saisissez le token administrateur', 'error');
+    return;
+  }
+
+  try {
+    const res = await fetch('/api/admin/purge', {
+      method: 'POST',
+      headers: {
+        'X-Admin-Token': token,
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({ confirm: 'PURGE_ALL_DATA' }),
+    });
+
+    const data = await res.json();
+
+    if (!res.ok) {
+      showAlert(`❌ ${data.error || 'Erreur lors de la suppression'}`, 'error');
+      return;
+    }
+
+    showAlert('✅ Toutes les données ont été supprimées. La page va recharger...', 'success');
+    setTimeout(() => {
+      window.location.reload();
+    }, 2000);
+  } catch (err) {
+    showAlert(`❌ Erreur : ${err.message}`, 'error');
+  }
+}
 
 // Au chargement
 checkStatus();

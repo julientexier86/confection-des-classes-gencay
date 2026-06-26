@@ -181,6 +181,29 @@ Exemple avec cron (fermer à 17h, ouvrir à 9h) :
 
 ---
 
+## 🗑️ Supprimer toutes les données
+
+**Nouvelle fonctionnalité** : Vous pouvez supprimer complètement toutes les données (sessions, versions, logs).
+
+### Via interface web
+1. Allez à `admin-panel.html`
+2. Saisissez le token
+3. Descendez au bas : **« Zone dangereuse »**
+4. Cliquez **« 🗑️ Supprimer toutes les données »**
+5. Confirmez deux fois (protection contre les suppressions accidentelles)
+
+### Via API
+```bash
+curl -X POST -H "X-Admin-Token: $ADMIN_TOKEN" \
+  -H "Content-Type: application/json" \
+  -d '{"confirm":"PURGE_ALL_DATA"}' \
+  https://jjclasses.lestexier.fr/api/admin/purge
+```
+
+⚠️ **Attention** : Cette action est **IRRÉVERSIBLE**. Toutes les données seront supprimées.
+
+---
+
 ## 📞 Aide
 
 Pour voir l'aide du script bash :

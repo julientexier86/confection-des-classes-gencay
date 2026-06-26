@@ -1,0 +1,756 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Mode d'emploi — Outil de confection des classes · Collège Jean Jaurès, Gençay</title>
+<style>
+  :root {
+    --blue:       #1f4e79;
+    --teal:       #1a9688;
+    --teal-light: #e6f4f2;
+    --accent:     #2563eb;
+    --gold:       #d97706;
+    --gold-light: #fef3c7;
+    --green:      #059669;
+    --green-light:#d1fae5;
+    --red:        #dc2626;
+    --red-light:  #fee2e2;
+    --gray:       #6b7280;
+    --gray-light: #f3f4f6;
+    --border:     #e5e7eb;
+    --ink:        #1d2430;
+  }
+  * { box-sizing: border-box; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+    line-height: 1.55; color: var(--ink);
+    max-width: 900px; margin: 0 auto; padding: 36px 28px 60px; background: #fff;
+  }
+  .doc-header { border-bottom: 3px solid var(--teal); padding-bottom: 18px; margin-bottom: 30px; }
+  .doc-header h1 { font-size: 26px; margin: 0 0 6px; color: var(--blue); }
+  .doc-header .subtitle { color: var(--gray); font-size: 14px; margin: 0; }
+  .doc-header .etablissement { font-weight: 700; color: var(--ink); }
+
+  h2 {
+    font-size: 19px; color: var(--blue);
+    margin: 36px 0 10px; padding-bottom: 5px;
+    border-bottom: 1px solid var(--border);
+    display: flex; align-items: center; gap: 10px;
+  }
+  h2 .n {
+    background: var(--teal); color: #fff;
+    border-radius: 50%; width: 28px; height: 28px;
+    display: inline-flex; align-items: center; justify-content: center;
+    font-size: 14px; font-weight: 800; flex-shrink: 0;
+  }
+  h3 { font-size: 15px; color: var(--ink); margin: 20px 0 8px; }
+  p { margin: 8px 0; }
+  ul, ol { margin: 8px 0 12px 0; padding-left: 22px; }
+  li { margin: 5px 0; }
+  code {
+    background: var(--gray-light); border: 1px solid var(--border);
+    border-radius: 4px; padding: 1px 6px; font-size: .92em;
+    font-family: 'SF Mono', 'Fira Code', monospace;
+  }
+
+  .notice {
+    border-left: 4px solid var(--teal); background: var(--teal-light);
+    padding: 12px 16px; border-radius: 0 6px 6px 0; margin: 16px 0; font-size: 14px;
+  }
+  .notice.warning { border-left-color: var(--gold);  background: var(--gold-light); }
+  .notice.danger  { border-left-color: var(--red);   background: var(--red-light); }
+  .notice.success { border-left-color: var(--green); background: var(--green-light); }
+  .notice strong { display: block; margin-bottom: 4px; }
+
+  .steps { counter-reset: step; list-style: none; padding: 0; margin: 12px 0; }
+  .steps li {
+    counter-increment: step;
+    display: flex; gap: 12px; align-items: flex-start; margin: 10px 0;
+    padding: 10px 14px; background: var(--gray-light);
+    border-radius: 8px; border: 1px solid var(--border);
+  }
+  .steps li::before {
+    content: counter(step); background: var(--teal); color: #fff;
+    border-radius: 50%; width: 22px; height: 22px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 12px; font-weight: 800; flex-shrink: 0; margin-top: 1px;
+  }
+
+  .screen {
+    border: 1px solid var(--border); border-radius: 10px; overflow: hidden;
+    box-shadow: 0 4px 16px rgba(0,0,0,.08); margin: 20px 0 8px;
+  }
+  .screen svg { display: block; width: 100%; }
+  .screen-label {
+    font-size: 12px; color: var(--gray); font-style: italic;
+    margin: 0 0 24px; text-align: center;
+  }
+
+  table.roles { width: 100%; border-collapse: collapse; margin: 14px 0; font-size: 14px; }
+  table.roles th { background: var(--blue); color: #fff; padding: 8px 12px; text-align: left; }
+  table.roles td { padding: 8px 12px; border-top: 1px solid var(--border); vertical-align: top; }
+  table.roles tr:nth-child(even) td { background: var(--gray-light); }
+
+  .ui-btn {
+    display: inline-block; border-radius: 7px; padding: 2px 9px;
+    font-size: .88em; font-weight: 700; white-space: nowrap;
+    background: var(--ink); color: #fff;
+  }
+  .ui-btn.teal   { background: var(--teal); }
+  .ui-btn.gold   { background: var(--gold); }
+  .ui-btn.accent { background: var(--accent); }
+  .ui-btn.ghost  { background: transparent; color: var(--ink); border: 1px solid #9ca3af; }
+
+  .level-section {
+    margin: 32px 0 6px; background: var(--teal-light);
+    border: 1px solid #a7d4cf; border-radius: 8px; padding: 12px 18px;
+  }
+  .level-section h2 { border: none; margin: 0; font-size: 16px; padding: 0; color: var(--teal); }
+
+  .toc { background: var(--gray-light); border: 1px solid var(--border); border-radius: 8px; padding: 16px 20px; margin: 20px 0 32px; font-size: 14px; }
+  .toc h3 { margin: 0 0 10px; font-size: 13px; color: var(--gray); text-transform: uppercase; letter-spacing: .06em; }
+  .toc ol { margin: 0; padding-left: 20px; }
+  .toc li { margin: 4px 0; }
+  .toc a { color: var(--teal); text-decoration: none; }
+  .toc a:hover { text-decoration: underline; }
+
+  .highlight-box {
+    background: #f0fdf9; border: 2px solid var(--teal);
+    border-radius: 8px; padding: 14px 18px; margin: 16px 0;
+  }
+
+  @media print {
+    body { max-width: none; padding: 18mm; }
+    a { color: var(--ink); }
+    .screen { box-shadow: none; break-inside: avoid; }
+  }
+</style>
+</head>
+<body>
+
+<div class="doc-header">
+  <h1>Mode d'emploi — Confection des classes 2026</h1>
+  <p class="subtitle"><span class="etablissement">Collège Jean Jaurès · Gençay</span> · Document à destination des équipes enseignantes</p>
+</div>
+
+<div class="toc">
+  <h3>Sommaire</h3>
+  <ol>
+    <li><a href="#avant">Ce qui a déjà été préparé</a></li>
+    <li><a href="#connexion">Se connecter</a></li>
+    <li><a href="#interface">Comprendre l'interface</a></li>
+    <li><a href="#accueil">Lire l'onglet Accueil</a></li>
+    <li><a href="#controle">Prendre le contrôle du niveau</a></li>
+    <li><a href="#comportement">Relire l'onglet Comportement</a></li>
+    <li><a href="#ajuster">Ajuster la répartition</a></li>
+    <li><a href="#sauvegarde">Sauvegarder</a></li>
+    <li><a href="#terminer">Terminer et transmettre</a></li>
+    <li><a href="#niveaux">Spécificités par niveau</a></li>
+    <li><a href="#problemes">Problèmes fréquents</a></li>
+  </ol>
+</div>
+
+
+<!-- ======================================================= -->
+<h2 id="avant"><span class="n">✦</span> Ce qui a déjà été préparé</h2>
+
+<p>Avant que les équipes commencent, une préparation complète a été réalisée :</p>
+
+<table class="roles">
+  <tr><th>Qui</th><th>Ce qui a été fait</th></tr>
+  <tr>
+    <td><strong>Adjoint</strong></td>
+    <td>Import de tous les élèves · Paramétrage des classes (nombre, options, contraintes fortes) · Niveau scolaire renseigné à partir des bulletins · Élèves AESH pré-placés et verrouillés · <strong>Répartition initiale générée</strong></td>
+  </tr>
+  <tr>
+    <td><strong>Vie scolaire</strong></td>
+    <td>Comportement pré-rempli à partir des rapports d'incidents, colles et punitions</td>
+  </tr>
+</table>
+
+<div class="highlight-box">
+  <strong>Votre rôle d'enseignant :</strong> vérifier les données comportement, puis <strong>déplacer certains élèves</strong> entre classes pour ajuster les équilibres (comportement, niveau scolaire, parité…). Vous n'avez pas à importer, paramétrer, ni générer de répartition.
+</div>
+
+<div class="notice warning">
+  <strong>⚠ Travail collaboratif</strong>
+  Plusieurs personnes peuvent <em>consulter</em> en même temps, mais <strong>une seule personne effectue des déplacements à la fois</strong>. Coordonnez-vous avec votre équipe.
+</div>
+
+
+<!-- ======================================================= -->
+<h2 id="connexion"><span class="n">1</span> Se connecter</h2>
+
+<p>Ouvrez votre navigateur et rendez-vous à :</p>
+<p><code>https://jjclasses.lestexier.fr/</code></p>
+
+<ol class="steps">
+  <li><strong>Votre nom (M. / Mme.)</strong> — saisissez un nom reconnaissable, par exemple <code>Mme Martin</code> ou <code>M. Dupont</code>. Il s'affiche pour les autres utilisateurs connectés.</li>
+  <li><strong>Code de session</strong> — saisissez <code>jaures-2026</code> (identique pour tous).</li>
+  <li><strong>Code d'accès (mot de passe)</strong> — utilisez le code fourni pour votre niveau. Ne le partagez pas.</li>
+</ol>
+
+<p>Cliquez sur <span class="ui-btn teal">Accéder à l'outil</span>.</p>
+
+<!-- Maquette écran connexion fidèle à la vraie interface -->
+<div class="screen">
+<svg viewBox="0 0 620 560" xmlns="http://www.w3.org/2000/svg" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif">
+  <!-- fond gris-bleu -->
+  <rect width="620" height="560" fill="#dce6ee"/>
+  <defs>
+    <filter id="sh"><feDropShadow dx="0" dy="8" stdDeviation="18" flood-color="#00000022"/></filter>
+  </defs>
+  <!-- carte blanche -->
+  <rect x="100" y="30" width="420" height="498" rx="16" fill="white" filter="url(#sh)"/>
+
+  <!-- bloc logo -->
+  <rect x="130" y="58" width="360" height="110" rx="10" fill="white" stroke="#e5e7eb" stroke-width="1"/>
+  <!-- drapeau tricolore simplifié -->
+  <rect x="148" y="74" width="14" height="42" rx="1" fill="#002395"/>
+  <rect x="162" y="74" width="14" height="42" rx="1" fill="white" stroke="#e5e7eb" stroke-width="0.5"/>
+  <rect x="176" y="74" width="14" height="42" rx="1" fill="#ED2939"/>
+  <!-- Marianne silhouette -->
+  <text x="163" y="100" fill="#666" font-size="10">⚜</text>
+  <!-- texte Académie -->
+  <text x="200" y="88" fill="#1d2430" font-size="12" font-weight="800">ACADÉMIE</text>
+  <text x="200" y="102" fill="#1d2430" font-size="12" font-weight="800">DE POITIERS</text>
+  <text x="200" y="114" fill="#555" font-size="9" font-style="italic">Liberté</text>
+  <text x="200" y="125" fill="#555" font-size="9" font-style="italic">Égalité</text>
+  <text x="200" y="136" fill="#555" font-size="9" font-style="italic">Fraternité</text>
+  <!-- séparateur vertical -->
+  <line x1="284" y1="74" x2="284" y2="154" stroke="#d1d5db" stroke-width="1"/>
+  <!-- Collège -->
+  <text x="300" y="104" fill="#1d2430" font-size="13" font-weight="600">Collège Jean Jaurès</text>
+  <text x="300" y="121" fill="#1d2430" font-size="13" font-weight="600">Gençay</text>
+
+  <!-- sous-titre établissement -->
+  <text x="310" y="196" text-anchor="middle" fill="#1a9688" font-size="11" font-weight="700" letter-spacing=".08em">COLLÈGE JEAN JAURÈS — GENÇAY</text>
+
+  <!-- grand titre -->
+  <text x="310" y="232" text-anchor="middle" fill="#1d2430" font-size="26" font-weight="800" font-family="Georgia,serif">Confection des classes</text>
+  <text x="310" y="252" text-anchor="middle" fill="#6b7280" font-size="13" font-style="italic">Outil de répartition et d'affectation des élèves</text>
+
+  <!-- label + champ Nom -->
+  <text x="130" y="285" fill="#1a9688" font-size="10.5" font-weight="700" letter-spacing=".06em">VOTRE NOM (M. / MME.)</text>
+  <rect x="130" y="291" width="360" height="38" rx="8" fill="white" stroke="#d1d5db" stroke-width="1.5"/>
+  <text x="148" y="315" fill="#374151" font-size="14">Mme Dupont</text>
+
+  <!-- label + champ Session -->
+  <text x="130" y="346" fill="#1a9688" font-size="10.5" font-weight="700" letter-spacing=".06em">CODE DE SESSION</text>
+  <rect x="130" y="352" width="360" height="38" rx="8" fill="white" stroke="#d1d5db" stroke-width="1.5"/>
+  <text x="148" y="376" fill="#374151" font-size="14">jaures-2026</text>
+
+  <!-- label + champ Mot de passe -->
+  <text x="130" y="408" fill="#1a9688" font-size="10.5" font-weight="700" letter-spacing=".06em">CODE D'ACCÈS (MOT DE PASSE)</text>
+  <rect x="130" y="414" width="360" height="38" rx="8" fill="white" stroke="#1a9688" stroke-width="2"/>
+  <text x="148" y="438" fill="#9ca3af" font-size="14">Saisissez le code d'accès</text>
+  <!-- icone œil -->
+  <text x="466" y="440" fill="#9ca3af" font-size="17">👁</text>
+
+  <!-- bouton -->
+  <rect x="130" y="468" width="360" height="44" rx="10" fill="#1a9688"/>
+  <text x="310" y="495" text-anchor="middle" fill="white" font-size="14" font-weight="700">Accéder à l'outil</text>
+</svg>
+</div>
+<p class="screen-label">Écran de connexion — remplir les trois champs puis cliquer sur « Accéder à l'outil »</p>
+
+<div class="notice">
+  <strong>💡 Connexion refusée ?</strong>
+  Vérifiez que le code session est exactement <code>jaures-2026</code> (tiret, sans espace) et que vous utilisez le bon code d'accès pour votre niveau.
+</div>
+
+
+<!-- ======================================================= -->
+<h2 id="interface"><span class="n">2</span> Comprendre l'interface</h2>
+
+<p>Après connexion, l'application s'affiche. Elle comporte :</p>
+<ul>
+  <li>Un <strong>en-tête</strong> avec le nom de l'établissement, votre identité, un indicateur de connexion et un badge indiquant les utilisateurs actifs.</li>
+  <li>Une <strong>barre d'onglets</strong> avec quatre sections : <strong>Accueil · Répartition · Comportement · Versions</strong>.</li>
+  <li>Un <strong>bandeau rouge</strong> qui apparaît si votre niveau est verrouillé par quelqu'un d'autre.</li>
+</ul>
+
+<div class="screen">
+<svg viewBox="0 0 860 96" xmlns="http://www.w3.org/2000/svg" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif">
+  <rect width="860" height="96" fill="#f9fafb"/>
+  <!-- header -->
+  <rect width="860" height="50" fill="#1a3a4a"/>
+  <text x="18" y="22" fill="white" font-size="13" font-weight="800">Collège Jean Jaurès, Gençay — Confection des classes</text>
+  <text x="18" y="40" fill="#7ecdc6" font-size="10.5">Mme Dupont · Connectée · Niveau 6ème</text>
+  <!-- badge utilisateurs -->
+  <rect x="618" y="13" width="56" height="20" rx="10" fill="#fef3c7" stroke="#d97706" stroke-width="1"/>
+  <text x="646" y="27" text-anchor="middle" fill="#92400e" font-size="11" font-weight="700">👥 4</text>
+  <!-- statut -->
+  <circle cx="692" cy="23" r="5" fill="#1a9688"/>
+  <text x="702" y="27" fill="#7ecdc6" font-size="11">En ligne · Sauvegardé</text>
+  <!-- thème -->
+  <text x="832" y="28" fill="#aaa" font-size="17">🌓</text>
+  <!-- tabs -->
+  <rect y="50" width="860" height="36" fill="white" stroke="#e5e7eb" stroke-width="0.5"/>
+  <!-- Accueil actif -->
+  <rect x="10" y="56" width="68" height="24" rx="7" fill="#f0fdf9" stroke="#a7d4cf" stroke-width="1"/>
+  <text x="44" y="72" text-anchor="middle" fill="#1a9688" font-size="13" font-weight="800">Accueil</text>
+  <!-- autres onglets -->
+  <text x="132" y="72" text-anchor="middle" fill="#6b7280" font-size="13" font-weight="600">Répartition</text>
+  <text x="244" y="72" text-anchor="middle" fill="#6b7280" font-size="13" font-weight="600">Comportement</text>
+  <text x="341" y="72" text-anchor="middle" fill="#6b7280" font-size="13" font-weight="600">Versions</text>
+  <text x="600" y="88" fill="#9ca3af" font-size="10" font-style="italic">L'onglet Supervision n'est visible que pour l'adjoint</text>
+</svg>
+</div>
+<p class="screen-label">En-tête et onglets — votre nom et niveau apparaissent en haut à gauche</p>
+
+
+<!-- ======================================================= -->
+<h2 id="accueil"><span class="n">3</span> Lire l'onglet Accueil</h2>
+
+<p>L'onglet <strong>Accueil</strong> s'affiche dès la connexion. Il indique :</p>
+<ul>
+  <li>Votre <strong>rôle et niveau attribué</strong>.</li>
+  <li>L'<strong>état du niveau</strong> : en préparation, en cours, terminé, validé.</li>
+  <li>L'<strong>avancement de tous les niveaux</strong> — utile pour savoir où en sont les autres équipes.</li>
+</ul>
+
+<div class="screen">
+<svg viewBox="0 0 860 210" xmlns="http://www.w3.org/2000/svg" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif">
+  <rect width="860" height="210" fill="#f9fafb"/>
+  <rect x="12" y="12" width="836" height="186" rx="10" fill="white" stroke="#e5e7eb" stroke-width="1"/>
+  <!-- panneau gauche -->
+  <rect x="24" y="24" width="380" height="162" rx="8" fill="#f9fafb" stroke="#e5e7eb" stroke-width="1"/>
+  <text x="42" y="50" fill="#1a9688" font-size="14" font-weight="800">Session — Équipe 6ème</text>
+  <text x="42" y="70" fill="#374151" font-size="12">Connectée en tant que : <tspan font-weight="700">Mme Dupont</tspan></text>
+  <text x="42" y="88" fill="#374151" font-size="12">Niveau attribué : <tspan font-weight="700">6ème</tspan></text>
+  <text x="42" y="106" fill="#374151" font-size="12">Session : <tspan font-weight="700">jaures-2026</tspan></text>
+  <rect x="42" y="118" width="130" height="22" rx="5" fill="#fef3c7" stroke="#d97706" stroke-width="1"/>
+  <text x="107" y="133" text-anchor="middle" fill="#92400e" font-size="12" font-weight="700">En cours de travail</text>
+  <rect x="42" y="152" width="150" height="26" rx="7" fill="#1a9688"/>
+  <text x="117" y="169" text-anchor="middle" fill="white" font-size="12" font-weight="700">Aller à Répartition</text>
+  <rect x="202" y="152" width="160" height="26" rx="7" fill="transparent" stroke="#a7d4cf" stroke-width="1"/>
+  <text x="282" y="169" text-anchor="middle" fill="#1a9688" font-size="12" font-weight="600">Aller à Comportement</text>
+
+  <!-- panneau droit avancement -->
+  <rect x="420" y="24" width="416" height="162" rx="8" fill="#f9fafb" stroke="#e5e7eb" stroke-width="1"/>
+  <text x="438" y="50" fill="#1a9688" font-size="14" font-weight="800">Avancement par niveau</text>
+  <text x="438" y="74" fill="#374151" font-size="12" font-weight="700">6ème</text>
+  <rect x="520" y="63" width="100" height="18" rx="4" fill="#fef3c7" stroke="#d97706" stroke-width="1"/>
+  <text x="570" y="75" text-anchor="middle" fill="#92400e" font-size="11" font-weight="700">En cours</text>
+  <text x="638" y="74" fill="#6b7280" font-size="11">Mme Dupont</text>
+  <text x="438" y="98" fill="#374151" font-size="12" font-weight="700">5ème</text>
+  <rect x="520" y="87" width="100" height="18" rx="4" fill="#d1fae5" stroke="#6ee7b7" stroke-width="1"/>
+  <text x="570" y="99" text-anchor="middle" fill="#065f46" font-size="11" font-weight="700">Terminé</text>
+  <text x="638" y="98" fill="#6b7280" font-size="11">M. Bernard</text>
+  <text x="438" y="122" fill="#374151" font-size="12" font-weight="700">4ème</text>
+  <rect x="520" y="111" width="100" height="18" rx="4" fill="#f3f4f6" stroke="#d1d5db" stroke-width="1"/>
+  <text x="570" y="123" text-anchor="middle" fill="#6b7280" font-size="11" font-weight="700">En attente</text>
+  <text x="438" y="146" fill="#374151" font-size="12" font-weight="700">3ème</text>
+  <rect x="520" y="135" width="100" height="18" rx="4" fill="#f3f4f6" stroke="#d1d5db" stroke-width="1"/>
+  <text x="570" y="147" text-anchor="middle" fill="#6b7280" font-size="11" font-weight="700">En attente</text>
+</svg>
+</div>
+<p class="screen-label">Onglet Accueil — résumé de votre session et état d'avancement des quatre niveaux</p>
+
+
+<!-- ======================================================= -->
+<h2 id="controle"><span class="n">4</span> Prendre le contrôle du niveau</h2>
+
+<p>Cliquez sur l'onglet <strong>Répartition</strong>. Une zone indique le niveau sélectionné et l'état du verrou.</p>
+
+<ol class="steps">
+  <li>Vérifiez que votre niveau est bien affiché dans le sélecteur.</li>
+  <li>Cliquez sur <span class="ui-btn gold">🔒 Prendre le contrôle du niveau</span>.</li>
+  <li>Vérifiez qu'aucun bandeau rouge n'apparaît en haut (il signalerait que le niveau est déjà pris).</li>
+</ol>
+
+<div class="screen">
+<svg viewBox="0 0 860 90" xmlns="http://www.w3.org/2000/svg" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif">
+  <rect width="860" height="90" fill="#f9fafb"/>
+  <!-- bandeau rouge verrou -->
+  <rect x="0" y="10" width="860" height="38" fill="#fee2e2" stroke="#fca5a5" stroke-width="1"/>
+  <text x="18" y="33" fill="#dc2626" font-size="13" font-weight="800">🔒 Mode Lecture Seule</text>
+  <text x="176" y="33" fill="#7f1d1d" font-size="13"> : Ce niveau (6ème) est actuellement verrouillé par </text>
+  <text x="524" y="33" fill="#7f1d1d" font-size="13" font-weight="800">M. Bernard</text>
+  <text x="613" y="33" fill="#7f1d1d" font-size="13">. Les changements sont récupérés automatiquement.</text>
+  <!-- note explicative -->
+  <text x="18" y="72" fill="#9ca3af" font-size="12" font-style="italic">Ce bandeau rouge apparaît si quelqu'un d'autre a déjà pris le contrôle. Coordonnez-vous avant de continuer.</text>
+</svg>
+</div>
+<p class="screen-label">Bandeau rouge — ne pas forcer ; contacter d'abord la personne qui a le contrôle</p>
+
+<div class="notice warning">
+  <strong>⚠ Si le niveau est déjà verrouillé</strong>
+  Contactez la personne concernée. Vous pouvez consulter la répartition en lecture seule, mais pas déplacer d'élèves.
+</div>
+
+<p>Une fois le contrôle pris, le bouton se transforme en <span class="ui-btn ghost">🔓 Libérer le contrôle</span> et <span class="ui-btn teal">✓ Niveau terminé</span> apparaît.</p>
+
+<div class="notice">
+  <strong>Rappel</strong>
+  Ne modifiez rien dans la section « Paramétrer l'affectation » de cet onglet — la configuration a été faite en amont par l'adjoint.
+</div>
+
+
+<!-- ======================================================= -->
+<h2 id="comportement"><span class="n">5</span> Relire l'onglet Comportement</h2>
+
+<p>Cliquez sur l'onglet <strong>Comportement</strong>. Ce tableau liste tous les élèves du niveau. Il a été pré-rempli par la Vie scolaire et l'adjoint.</p>
+
+<p>Les colonnes du tableau :</p>
+<ul>
+  <li><strong>Élève</strong> — nom, prénom.</li>
+  <li><strong>Origine</strong> — classe ou école d'où vient l'élève.</li>
+  <li><strong>Comportement</strong> — <em>Neutre</em> / <em>À surveiller</em> / <em>Perturbateur</em> — rempli par la Vie scolaire.</li>
+  <li><strong>Profil pédagogique</strong> — <em>Autonome</em> / <em>Fragile</em> / <em>Moteur</em> / <em>Besoin de cadre</em>.</li>
+  <li><strong>Sensible</strong> — case à cocher pour les élèves qui nécessitent une vigilance particulière dans la composition.</li>
+</ul>
+
+<p>Le <strong>niveau scolaire</strong> (têtes de classe, élèves en difficulté…) a été renseigné par l'adjoint à partir des bulletins. Il est visible sur chaque fiche élève.</p>
+
+<div class="screen">
+<svg viewBox="0 0 860 258" xmlns="http://www.w3.org/2000/svg" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif">
+  <rect width="860" height="258" fill="#f9fafb"/>
+  <rect x="12" y="12" width="836" height="234" rx="10" fill="white" stroke="#e5e7eb" stroke-width="1"/>
+  <!-- en-tête -->
+  <text x="30" y="40" fill="#1a9688" font-size="15" font-weight="800">Comportement</text>
+  <!-- légende -->
+  <circle cx="198" cy="35" r="5" fill="#9ca3af"/>
+  <text x="208" y="39" fill="#6b7280" font-size="11">Neutre</text>
+  <circle cx="262" cy="35" r="5" fill="#f59e0b"/>
+  <text x="272" y="39" fill="#6b7280" font-size="11">À surveiller</text>
+  <circle cx="350" cy="35" r="5" fill="#dc2626"/>
+  <text x="360" y="39" fill="#6b7280" font-size="11">Perturbateur</text>
+  <!-- filtres -->
+  <rect x="522" y="24" width="96" height="24" rx="6" fill="white" stroke="#d1d5db" stroke-width="1"/>
+  <text x="570" y="40" text-anchor="middle" fill="#374151" font-size="12">6ème ▾</text>
+  <rect x="626" y="24" width="148" height="24" rx="6" fill="white" stroke="#d1d5db" stroke-width="1"/>
+  <text x="644" y="40" fill="#9ca3af" font-size="12">Rechercher…</text>
+  <rect x="782" y="24" width="60" height="24" rx="6" fill="transparent" stroke="#a7d4cf" stroke-width="1"/>
+  <text x="812" y="40" text-anchor="middle" fill="#1a9688" font-size="11" font-weight="600">Relations</text>
+
+  <!-- texte intro -->
+  <text x="30" y="66" fill="#6b7280" font-size="12" font-style="italic">Vérifiez les données pré-remplies et corrigez si nécessaire. Les modifications sont sauvegardées automatiquement.</text>
+
+  <!-- entêtes tableau -->
+  <rect x="12" y="74" width="836" height="28" fill="#f3f4f6"/>
+  <text x="30" y="91" fill="#6b7280" font-size="10.5" font-weight="700" letter-spacing=".05em">ÉLÈVE</text>
+  <text x="220" y="91" fill="#6b7280" font-size="10.5" font-weight="700" letter-spacing=".05em">ORIGINE</text>
+  <text x="320" y="91" fill="#6b7280" font-size="10.5" font-weight="700" letter-spacing=".05em">COMPORTEMENT</text>
+  <text x="490" y="91" fill="#6b7280" font-size="10.5" font-weight="700" letter-spacing=".05em">PROFIL PÉDAGOGIQUE</text>
+  <text x="706" y="91" fill="#6b7280" font-size="10.5" font-weight="700" letter-spacing=".05em">SENSIBLE</text>
+
+  <!-- ligne 1 -->
+  <line x1="12" y1="102" x2="848" y2="102" stroke="#e5e7eb" stroke-width="1"/>
+  <text x="30" y="120" fill="#374151" font-size="13" font-weight="600">MARTIN Emma</text>
+  <circle cx="26" cy="128" r="4" fill="#dc2626"/>
+  <text x="220" y="120" fill="#6b7280" font-size="12">École A</text>
+  <!-- select comportement rouge -->
+  <rect x="318" y="108" width="128" height="22" rx="5" fill="white" stroke="#fca5a5" stroke-width="1.5"/>
+  <text x="382" y="123" text-anchor="middle" fill="#dc2626" font-size="12" font-weight="600">Perturbateur ▾</text>
+  <rect x="488" y="108" width="148" height="22" rx="5" fill="white" stroke="#d1d5db" stroke-width="1"/>
+  <text x="562" y="123" text-anchor="middle" fill="#374151" font-size="12">Besoin de cadre ▾</text>
+  <rect x="706" y="111" width="16" height="16" rx="3" fill="#1a9688"/>
+  <text x="714" y="123" text-anchor="middle" fill="white" font-size="11" font-weight="700">✓</text>
+
+  <!-- ligne 2 -->
+  <line x1="12" y1="140" x2="848" y2="140" stroke="#e5e7eb" stroke-width="0.5"/>
+  <text x="30" y="158" fill="#374151" font-size="13" font-weight="600">DUBOIS Théo</text>
+  <circle cx="26" cy="166" r="4" fill="#9ca3af"/>
+  <text x="220" y="158" fill="#6b7280" font-size="12">École B</text>
+  <rect x="318" y="147" width="128" height="22" rx="5" fill="white" stroke="#d1d5db" stroke-width="1"/>
+  <text x="382" y="162" text-anchor="middle" fill="#9ca3af" font-size="12">Neutre ▾</text>
+  <rect x="488" y="147" width="148" height="22" rx="5" fill="white" stroke="#d1d5db" stroke-width="1"/>
+  <text x="562" y="162" text-anchor="middle" fill="#374151" font-size="12">Moteur ▾</text>
+  <rect x="706" y="150" width="16" height="16" rx="3" fill="white" stroke="#d1d5db" stroke-width="1.5"/>
+
+  <!-- ligne 3 -->
+  <line x1="12" y1="178" x2="848" y2="178" stroke="#e5e7eb" stroke-width="0.5"/>
+  <text x="30" y="196" fill="#374151" font-size="13" font-weight="600">LEFEBVRE Chloé</text>
+  <circle cx="26" cy="204" r="4" fill="#f59e0b"/>
+  <text x="220" y="196" fill="#6b7280" font-size="12">École A</text>
+  <rect x="318" y="185" width="128" height="22" rx="5" fill="white" stroke="#fde68a" stroke-width="1.5"/>
+  <text x="382" y="200" text-anchor="middle" fill="#f59e0b" font-size="12" font-weight="600">À surveiller ▾</text>
+  <rect x="488" y="185" width="148" height="22" rx="5" fill="white" stroke="#d1d5db" stroke-width="1"/>
+  <text x="562" y="200" text-anchor="middle" fill="#374151" font-size="12">Fragile ▾</text>
+  <rect x="706" y="188" width="16" height="16" rx="3" fill="white" stroke="#d1d5db" stroke-width="1.5"/>
+
+  <text x="30" y="244" fill="#9ca3af" font-size="11" font-style="italic">Le point coloré à gauche du nom indique le niveau de comportement : gris = neutre, orange = à surveiller, rouge = perturbateur.</text>
+</svg>
+</div>
+<p class="screen-label">Onglet Comportement — tableau pré-rempli à vérifier. Cliquez sur une liste déroulante pour modifier.</p>
+
+<p><strong>Que vérifier ?</strong></p>
+<ul>
+  <li>Les comportements vous semblent-ils cohérents avec ce que vous observez en classe ?</li>
+  <li>Y a-t-il des élèves dont le profil pédagogique est absent ou incorrect ?</li>
+  <li>Y a-t-il des élèves à cocher comme <strong>Sensible</strong> pour la composition ?</li>
+</ul>
+
+<h3>Contraintes relationnelles</h3>
+<p>Cliquez sur <span class="ui-btn ghost">Relations</span> pour voir et ajouter des contraintes :</p>
+<ul>
+  <li><strong>Séparer</strong> : deux élèves qui ne doivent pas être dans la même classe.</li>
+  <li><strong>Regrouper si possible</strong> : fratrie, élève tuteur…</li>
+</ul>
+<div class="notice warning">
+  <strong>⚠ Limiter les contraintes</strong>
+  Trop de contraintes contradictoires compliquent la répartition. Réservez-les aux situations vraiment importantes.
+</div>
+
+
+<!-- ======================================================= -->
+<h2 id="ajuster"><span class="n">6</span> Ajuster la répartition</h2>
+
+<p>La répartition initiale a été générée par l'adjoint. Votre rôle est de l'affiner en <strong>déplaçant certains élèves</strong> pour améliorer les équilibres de comportement, de niveau scolaire et de parité.</p>
+
+<p>Revenez dans l'onglet <strong>Répartition</strong> et faites défiler jusqu'aux colonnes de classes.</p>
+
+<div class="screen">
+<svg viewBox="0 0 860 320" xmlns="http://www.w3.org/2000/svg" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif">
+  <rect width="860" height="320" fill="#f9fafb"/>
+
+  <!-- barre d'actions -->
+  <text x="20" y="30" fill="#1f4e79" font-size="14" font-weight="800">Répartition proposée — 6ème</text>
+  <!-- undo/redo -->
+  <rect x="380" y="14" width="32" height="24" rx="5" fill="white" stroke="#d1d5db" stroke-width="1"/>
+  <text x="396" y="30" text-anchor="middle" fill="#374151" font-size="13">↩</text>
+  <rect x="418" y="14" width="32" height="24" rx="5" fill="white" stroke="#d1d5db" stroke-width="1"/>
+  <text x="434" y="30" text-anchor="middle" fill="#374151" font-size="13">↪</text>
+  <!-- nouvelle variante -->
+  <rect x="458" y="14" width="120" height="24" rx="5" fill="white" stroke="#d1d5db" stroke-width="1"/>
+  <text x="518" y="30" text-anchor="middle" fill="#374151" font-size="11">↻ Nouvelle variante</text>
+  <!-- export excel -->
+  <rect x="700" y="14" width="148" height="24" rx="5" fill="#1a9688"/>
+  <text x="774" y="30" text-anchor="middle" fill="white" font-size="11" font-weight="700">⬇ Exporter en Excel</text>
+
+  <!-- alerte verte -->
+  <rect x="12" y="48" width="836" height="24" rx="5" fill="#d1fae5" stroke="#6ee7b7" stroke-width="1"/>
+  <text x="26" y="64" fill="#065f46" font-size="11.5" font-weight="600">✓ Répartition chargée · Options respectées · 1 relation non respectée (voir détail)</text>
+
+  <!-- 4 colonnes -->
+  <!-- A -->
+  <rect x="12" y="84" width="202" height="222" rx="8" fill="white" stroke="#e5e7eb" stroke-width="1"/>
+  <rect x="12" y="84" width="202" height="36" rx="8" fill="#1a3a4a"/>
+  <rect x="12" y="112" width="202" height="8" fill="#1a3a4a"/>
+  <text x="113" y="106" text-anchor="middle" fill="white" font-size="13" font-weight="800">6ème A</text>
+  <text x="113" y="120" text-anchor="middle" fill="#7ecdc6" font-size="10">22 élèves · 11F / 11G</text>
+  <!-- élève verrouillé -->
+  <rect x="20" y="132" width="186" height="36" rx="6" fill="#f9fafb" stroke="#e5e7eb" stroke-width="1"/>
+  <circle cx="34" cy="150" r="5" fill="#dc2626"/>
+  <text x="44" y="148" fill="#374151" font-size="12" font-weight="600">MARTIN Emma</text>
+  <text x="44" y="162" fill="#9ca3af" font-size="10">Perturbateur · Besoin de cadre</text>
+  <text x="190" y="150" fill="#d97706" font-size="14">🔒</text>
+  <!-- élève normal -->
+  <rect x="20" y="174" width="186" height="36" rx="6" fill="#f9fafb" stroke="#e5e7eb" stroke-width="1" opacity=".8"/>
+  <circle cx="34" cy="192" r="5" fill="#9ca3af"/>
+  <text x="44" y="190" fill="#374151" font-size="12" font-weight="600">BERNARD Lucas</text>
+  <text x="44" y="204" fill="#9ca3af" font-size="10">Neutre · Moteur</text>
+  <!-- élève en cours de glisser -->
+  <rect x="20" y="216" width="186" height="36" rx="6" fill="#e6f4f2" stroke="#1a9688" stroke-width="2" stroke-dasharray="4"/>
+  <circle cx="34" cy="234" r="5" fill="#f59e0b"/>
+  <text x="44" y="232" fill="#1a9688" font-size="12" font-weight="600">PETIT Sophie ←→</text>
+  <text x="44" y="246" fill="#6b7280" font-size="10">À surveiller · Fragile</text>
+  <text x="190" y="235" fill="#1a9688" font-size="11">⇄</text>
+  <!-- stats bas -->
+  <line x1="12" y1="280" x2="214" y2="280" stroke="#e5e7eb" stroke-width="1"/>
+  <text x="26" y="296" fill="#6b7280" font-size="11">1 pert. · 3 surv. · moy. ↔</text>
+
+  <!-- B -->
+  <rect x="222" y="84" width="202" height="222" rx="8" fill="white" stroke="#e5e7eb" stroke-width="1"/>
+  <rect x="222" y="84" width="202" height="36" rx="8" fill="#1a3a4a"/>
+  <rect x="222" y="112" width="202" height="8" fill="#1a3a4a"/>
+  <text x="323" y="106" text-anchor="middle" fill="white" font-size="13" font-weight="800">6ème B</text>
+  <text x="323" y="120" text-anchor="middle" fill="#7ecdc6" font-size="10">22 élèves · 11F / 11G</text>
+  <rect x="230" y="132" width="186" height="36" rx="6" fill="#f9fafb" stroke="#e5e7eb" stroke-width="1"/>
+  <circle cx="244" cy="150" r="5" fill="#9ca3af"/>
+  <text x="254" y="148" fill="#374151" font-size="12" font-weight="600">DUBOIS Théo</text>
+  <text x="254" y="162" fill="#9ca3af" font-size="10">Neutre · Moteur</text>
+  <rect x="230" y="174" width="186" height="36" rx="6" fill="#f9fafb" stroke="#e5e7eb" stroke-width="1"/>
+  <circle cx="244" cy="192" r="5" fill="#f59e0b"/>
+  <text x="254" y="190" fill="#374151" font-size="12" font-weight="600">LEROY Camille</text>
+  <text x="254" y="204" fill="#9ca3af" font-size="10">À surveiller · Autonome</text>
+  <text x="254" y="228" fill="#9ca3af" font-size="11" font-style="italic">… 20 autres</text>
+  <line x1="222" y1="280" x2="424" y2="280" stroke="#e5e7eb" stroke-width="1"/>
+  <text x="236" y="296" fill="#6b7280" font-size="11">2 pert. · 2 surv. · moy. ↔</text>
+
+  <!-- C -->
+  <rect x="432" y="84" width="202" height="222" rx="8" fill="white" stroke="#e5e7eb" stroke-width="1"/>
+  <rect x="432" y="84" width="202" height="36" rx="8" fill="#1a3a4a"/>
+  <rect x="432" y="112" width="202" height="8" fill="#1a3a4a"/>
+  <text x="533" y="106" text-anchor="middle" fill="white" font-size="13" font-weight="800">6ème C</text>
+  <text x="533" y="120" text-anchor="middle" fill="#7ecdc6" font-size="10">22 élèves · 11F / 11G</text>
+  <rect x="440" y="132" width="186" height="36" rx="6" fill="#f9fafb" stroke="#e5e7eb" stroke-width="1"/>
+  <circle cx="454" cy="150" r="5" fill="#9ca3af"/>
+  <text x="464" y="148" fill="#374151" font-size="12" font-weight="600">SIMON Léa</text>
+  <text x="464" y="162" fill="#9ca3af" font-size="10">Neutre · Autonome</text>
+  <rect x="440" y="174" width="186" height="36" rx="6" fill="#f9fafb" stroke="#e5e7eb" stroke-width="1"/>
+  <circle cx="454" cy="192" r="5" fill="#dc2626"/>
+  <text x="464" y="190" fill="#374151" font-size="12" font-weight="600">GARCIA Antoine</text>
+  <text x="464" y="204" fill="#9ca3af" font-size="10">Perturbateur · Besoin de cadre</text>
+  <text x="464" y="228" fill="#9ca3af" font-size="11" font-style="italic">… 20 autres</text>
+  <line x1="432" y1="280" x2="634" y2="280" stroke="#e5e7eb" stroke-width="1"/>
+  <text x="446" y="296" fill="#6b7280" font-size="11">1 pert. · 4 surv. · moy. ↔</text>
+
+  <!-- D -->
+  <rect x="642" y="84" width="206" height="222" rx="8" fill="white" stroke="#e5e7eb" stroke-width="1"/>
+  <rect x="642" y="84" width="206" height="36" rx="8" fill="#1a3a4a"/>
+  <rect x="642" y="112" width="206" height="8" fill="#1a3a4a"/>
+  <text x="745" y="106" text-anchor="middle" fill="white" font-size="13" font-weight="800">6ème D</text>
+  <text x="745" y="120" text-anchor="middle" fill="#7ecdc6" font-size="10">21 élèves · 10F / 11G</text>
+  <rect x="650" y="132" width="186" height="36" rx="6" fill="#f9fafb" stroke="#e5e7eb" stroke-width="1"/>
+  <circle cx="664" cy="150" r="5" fill="#f59e0b"/>
+  <text x="674" y="148" fill="#374151" font-size="12" font-weight="600">ROBERT Julie</text>
+  <text x="674" y="162" fill="#9ca3af" font-size="10">À surveiller · Fragile</text>
+  <rect x="650" y="174" width="186" height="36" rx="6" fill="#f9fafb" stroke="#e5e7eb" stroke-width="1"/>
+  <circle cx="664" cy="192" r="5" fill="#9ca3af"/>
+  <text x="674" y="190" fill="#374151" font-size="12" font-weight="600">RICHARD Paul</text>
+  <text x="674" y="204" fill="#9ca3af" font-size="10">Neutre · Autonome</text>
+  <text x="674" y="228" fill="#9ca3af" font-size="11" font-style="italic">… 19 autres</text>
+  <line x1="642" y1="280" x2="848" y2="280" stroke="#e5e7eb" stroke-width="1"/>
+  <text x="656" y="296" fill="#6b7280" font-size="11">2 pert. · 3 surv. · moy. ↔</text>
+</svg>
+</div>
+<p class="screen-label">Onglet Répartition — les élèves sont déjà répartis. Glissez une carte d'une colonne à l'autre pour déplacer un élève. Le 🔒 indique un élève verrouillé (non déplaçable).</p>
+
+<h3>Comment déplacer un élève</h3>
+<ol class="steps">
+  <li>Repérez l'élève à déplacer dans sa colonne.</li>
+  <li>Cliquez sur sa carte et <strong>glissez-la vers la colonne cible</strong>, puis relâchez.</li>
+  <li>Vérifiez que les indicateurs en bas de colonne (effectifs, parité, comportement) restent équilibrés.</li>
+  <li>Si le déplacement ne convient pas, cliquez sur <span class="ui-btn ghost">↩</span> pour l'annuler.</li>
+</ol>
+
+<h3>Ce qu'il faut surveiller</h3>
+<ul>
+  <li><strong>Comportement</strong> : pas plus de 2 élèves perturbateurs par classe, si possible.</li>
+  <li><strong>Niveau scolaire</strong> : éviter de concentrer les élèves en difficulté dans une seule classe.</li>
+  <li><strong>Parité</strong> : maintenir un équilibre filles/garçons dans chaque classe.</li>
+  <li><strong>Séparations</strong> : respecter les contraintes relationnelles (élèves à séparer).</li>
+  <li><strong>CHAM</strong> : les élèves CHAM doivent rester dans les classes prévues à cet effet.</li>
+  <li><strong>Brassage</strong> : éviter de reconstituer des groupes d'une même école primaire (pour les 6èmes).</li>
+</ul>
+
+<div class="notice warning">
+  <strong>⚠ Ne déplacez pas les élèves verrouillés 🔒</strong>
+  Le cadenas signifie qu'un élève a été fixé dans sa classe (accompagnement AESH, besoin particulier). Si vous pensez qu'un verrouillage est une erreur, signalez-le à l'adjoint.
+</div>
+
+<div class="notice">
+  <strong>💡 Affichage compact / normal / détail</strong>
+  Les boutons <em>Compact · Normal · Détail</em> en haut des résultats permettent d'afficher plus ou moins d'informations sur chaque carte élève.
+</div>
+
+
+<!-- ======================================================= -->
+<h2 id="sauvegarde"><span class="n">7</span> Sauvegarder</h2>
+
+<p>Le travail est sauvegardé <strong>automatiquement</strong> sur le serveur. L'indicateur en haut de page affiche <em>Sauvegardé</em>.</p>
+
+<p>Faites en plus une <strong>sauvegarde nommée</strong> avant des modifications importantes et à la fin de votre session :</p>
+
+<ol class="steps">
+  <li>Cliquez sur l'onglet <strong>Versions</strong>.</li>
+  <li>Dans le champ <em>Nom de la version</em>, saisissez un nom clair : <code>6e - ajustements équipe - 23 juin</code>.</li>
+  <li>Cliquez sur <span class="ui-btn gold">Sauvegarder sur serveur</span>.</li>
+  <li>Pour une copie locale hors ligne : cliquez sur <span class="ui-btn ghost">⬇ Exporter (.json)</span>.</li>
+</ol>
+
+<div class="screen">
+<svg viewBox="0 0 860 180" xmlns="http://www.w3.org/2000/svg" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif">
+  <rect width="860" height="180" fill="#f9fafb"/>
+  <rect x="12" y="12" width="836" height="156" rx="10" fill="white" stroke="#e5e7eb" stroke-width="1"/>
+  <text x="30" y="40" fill="#1a9688" font-size="14" font-weight="800">Versions de travail</text>
+  <!-- barre outils -->
+  <text x="30" y="64" fill="#374151" font-size="11" font-weight="600">Nom de la version</text>
+  <rect x="30" y="70" width="272" height="28" rx="6" fill="white" stroke="#1a9688" stroke-width="1.5"/>
+  <text x="44" y="87" fill="#374151" font-size="12">6e - ajustements équipe - 23 juin</text>
+  <rect x="312" y="70" width="154" height="28" rx="7" fill="#1a9688"/>
+  <text x="389" y="87" text-anchor="middle" fill="white" font-size="12" font-weight="700">Enregistrer la version</text>
+  <rect x="476" y="70" width="156" height="28" rx="7" fill="#d97706"/>
+  <text x="554" y="87" text-anchor="middle" fill="white" font-size="12" font-weight="700">Sauvegarder sur serveur</text>
+  <rect x="642" y="70" width="120" height="28" rx="7" fill="transparent" stroke="#9ca3af" stroke-width="1"/>
+  <text x="702" y="87" text-anchor="middle" fill="#374151" font-size="12">⬇ Exporter (.json)</text>
+  <!-- versions -->
+  <line x1="12" y1="110" x2="848" y2="110" stroke="#e5e7eb" stroke-width="1"/>
+  <text x="30" y="130" fill="#374151" font-size="13" font-weight="600">6e - ajustements équipe - 23 juin</text>
+  <text x="30" y="144" fill="#9ca3af" font-size="11">23/06/2026 15:10 · Mme Dupont</text>
+  <rect x="748" y="118" width="80" height="22" rx="5" fill="transparent" stroke="#9ca3af" stroke-width="1"/>
+  <text x="788" y="133" text-anchor="middle" fill="#374151" font-size="12">⬇ Restaurer</text>
+  <line x1="12" y1="152" x2="848" y2="152" stroke="#e5e7eb" stroke-width="0.5"/>
+  <text x="30" y="168" fill="#9ca3af" font-size="11">23/06/2026 13:48 · Adjoint — répartition initiale</text>
+</svg>
+</div>
+<p class="screen-label">Onglet Versions — nommez clairement chaque version avant de sauvegarder</p>
+
+
+<!-- ======================================================= -->
+<h2 id="terminer"><span class="n">8</span> Terminer et transmettre</h2>
+
+<p>Quand votre équipe est satisfaite de la répartition :</p>
+
+<ol class="steps">
+  <li>Faites une dernière relecture de chaque classe.</li>
+  <li>Enregistrez une version finale nommée (<code>6e - version finale équipe</code>).</li>
+  <li>Revenez dans l'onglet <strong>Répartition</strong> et cliquez sur <span class="ui-btn teal">✓ Niveau terminé</span>.</li>
+  <li><strong>Informez l'adjoint</strong> que le niveau est prêt pour validation.</li>
+</ol>
+
+<div class="notice">
+  <strong>💡 L'adjoint peut rouvrir</strong>
+  Si des corrections sont nécessaires après votre validation, l'adjoint peut rouvrir le niveau. Vous recevrez un message et pourrez reprendre les ajustements.
+</div>
+
+
+<!-- ======================================================= -->
+<h2 id="niveaux"><span class="n">✦</span> Spécificités par niveau</h2>
+
+<div class="level-section"><h2>6ème</h2></div>
+<ul>
+  <li><strong>Brassage des écoles</strong> : évitez de reconstituer des groupes issus d'une même école primaire dans la même classe.</li>
+  <li><strong>CHAM</strong> : les élèves CHAM doivent rester dans la ou les classes habilitées. Un message d'alerte apparaît si ce n'est pas le cas.</li>
+  <li><strong>AESH</strong> : ces élèves sont verrouillés. Vérifiez simplement que leur placement reste cohérent avec l'ensemble de la classe.</li>
+</ul>
+
+<div class="level-section"><h2>5ème</h2></div>
+<ul>
+  <li>Vérifiez que les élèves avec des <strong>parcours particuliers</strong> (Latin, Bilangue…) restent dans les classes qui proposent ces options.</li>
+  <li>Surveillez la répartition des profils <strong>fragiles</strong> : ne pas les concentrer dans une même classe.</li>
+</ul>
+
+<div class="level-section"><h2>4ème</h2></div>
+<ul>
+  <li>Ne concentrez pas les élèves ayant <strong>besoin de cadre</strong> dans une même classe.</li>
+  <li>Vérifiez les équilibres après chaque déplacement (parité, comportement, niveau).</li>
+</ul>
+
+<div class="level-section"><h2>3ème</h2></div>
+<ul>
+  <li>Attention à la <strong>concentration des élèves perturbateurs</strong> : une classe déséquilibrée fragilise toute l'équipe pédagogique.</li>
+  <li>Vérifiez les élèves sensibles identifiés lors des conseils de classe.</li>
+</ul>
+
+
+<!-- ======================================================= -->
+<h2 id="problemes"><span class="n">✦</span> Bonnes pratiques et problèmes fréquents</h2>
+
+<h3>Bonnes pratiques</h3>
+<ul>
+  <li>Ne déplacez pas d'élèves sans vous coordonner avec les autres membres de l'équipe.</li>
+  <li>Sauvegardez une version nommée avant les modifications importantes.</li>
+  <li>Ne laissez pas l'application ouverte sur un ordinateur accessible aux élèves.</li>
+  <li>En cas de doute sur un placement, signalez-le à l'adjoint plutôt que de forcer un déplacement.</li>
+</ul>
+
+<h3>Problèmes fréquents</h3>
+<table class="roles">
+  <tr><th>Problème</th><th>Que faire</th></tr>
+  <tr><td>Bandeau rouge en haut de page</td><td>Le niveau est verrouillé par quelqu'un d'autre. Contactez cette personne — ne forcez pas.</td></tr>
+  <tr><td>Un élève est verrouillé (🔒) et semble mal placé</td><td>Ne forcez pas le déverrouillage. Signalez-le à l'adjoint.</td></tr>
+  <tr><td>Un élève CHAM est dans la mauvaise classe</td><td>Signalez à l'adjoint — cela peut indiquer un problème dans le paramétrage initial.</td></tr>
+  <tr><td>La sauvegarde affiche « Erreur »</td><td>Exportez un fichier .json localement, puis contactez l'adjoint.</td></tr>
+  <tr><td>Un message inattendu s'affiche</td><td>Ne multipliez pas les clics. Notez le message exact et contactez l'adjoint.</td></tr>
+  <tr><td>L'application ne répond plus</td><td>Rechargez la page (F5 ou Ctrl+R). Vos données restent sur le serveur.</td></tr>
+</table>
+
+<hr style="margin: 40px 0; border: none; border-top: 1px solid #e5e7eb;">
+<p style="text-align:center; color:#9ca3af; font-size:12px;">Collège Jean Jaurès · Gençay · Confection des classes 2026 · Document réservé aux équipes enseignantes</p>
+
+</body>
+</html>

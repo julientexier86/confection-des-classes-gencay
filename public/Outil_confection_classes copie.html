@@ -470,9 +470,16 @@
   .student-meta-grid { margin-top: 8px; display: grid; grid-template-columns: 130px 130px 1fr; gap: 8px; align-items: center; }
   .student-meta-grid select, .student-meta-grid input { padding: 6px 8px; font-size: 12.5px; }
   .relations-panel { border: 1px solid var(--line); border-radius: 8px; padding: 12px; background: var(--paper); margin: 12px 0; }
-  .relation-row { display: grid; grid-template-columns: 1fr 1fr 140px auto; gap: 8px; align-items: end; margin-top: 8px; }
-  .relation-list { display: grid; gap: 6px; margin-top: 10px; font-size: 12.5px; }
-  .relation-chip { display: flex; justify-content: space-between; gap: 8px; border: 1px solid var(--line); background: var(--card); border-radius: 7px; padding: 7px 9px; }
+	  .relation-row { display: grid; grid-template-columns: 1fr 1fr 140px auto; gap: 8px; align-items: end; margin-top: 8px; }
+	  .relation-list { display: grid; gap: 6px; margin-top: 10px; font-size: 12.5px; }
+	  .relation-chip { display: flex; justify-content: space-between; gap: 8px; border: 1px solid var(--line); background: var(--card); border-radius: 7px; padding: 7px 9px; }
+	  .bhav-relations-summary { border: 1px solid var(--line); border-radius: 8px; background: var(--paper); padding: 12px 14px; margin: 10px 0 14px; }
+	  .bhav-relations-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 8px; }
+	  .bhav-relations-title { font-weight: 800; font-size: 13.5px; color: var(--ink); }
+	  .bhav-relations-counts { display: flex; gap: 6px; flex-wrap: wrap; font-size: 11.5px; color: var(--ink-soft); }
+	  .relation-count-pill { border: 1px solid var(--line-strong); background: var(--card); border-radius: 999px; padding: 3px 8px; font-weight: 700; }
+	  .bhav-relations-list { display: grid; gap: 6px; }
+	  .bhav-relations-empty { color: var(--ink-soft); font-size: 12.5px; }
   
   /* Versions styling */
   .vbar { display: flex; gap: 10px; flex-wrap: wrap; align-items: flex-end; margin: 18px 0 8px; }
@@ -671,7 +678,7 @@
         <img class="portal-logo" src="logo-etablissement.png" alt="Académie de Poitiers - Collège Jean Jaurès Gençay">
         <span class="kicker">Collège Jean Jaurès — Gençay</span>
         <h2>Confection des classes</h2>
-        <p class="portal-sub">Outil de répartition et d'affectation des élèves</p>
+        <p class="portal-sub">Outil de répartition et d'affectation des élèves · version collaborative CHAM 2026-06-23</p>
       </div>
       
       <div class="portal-form" id="portalForm">
@@ -713,7 +720,7 @@
       <div class="brand">
         <span class="kicker">Collège Jean Jaurès — Gençay · Académie de Poitiers</span>
         <h1>Confection des classes</h1>
-        <div class="sub">Affectation des élèves dans la structure de l'établissement, dans le respect des options et avec équilibrage paritaire, brassage et répartition des accompagnements.</div>
+        <div class="sub">Affectation des élèves dans la structure de l'établissement, dans le respect des options et avec équilibrage paritaire, brassage et répartition des accompagnements. Version collaborative CHAM 2026-06-23.</div>
       </div>
     </div>
     
@@ -757,7 +764,9 @@
         <div class="home-panel">
           <h3 id="homeTitle">Session locale</h3>
           <div class="home-main" id="homeSummary"></div>
-          <div class="home-actions" id="homeActions"></div>
+          <div class="home-actions" id="homeActions">
+            <a class="btn ghost" href="docs/modes_emploi_enseignants/mode_emploi_complet.html" target="_blank" rel="noopener">Mode d'emploi général</a>
+          </div>
         </div>
         <div class="home-panel">
           <h3>Avancement</h3>
@@ -842,7 +851,7 @@
         <div class="ico">👥</div><b>Liste des élèves</b>
         <small>une feuille par niveau (Futurs 6e / 5e / 4e / 3e)</small>
         <div class="ok">✓ Chargé (Cliquer pour éditer) : <span class="fn"></span></div>
-        <button class="btn sm ghost replace-btn" id="replaceStudentsBtn">Remplacer</button>
+        <button class="btn sm ghost replace-btn" id="replaceStudentsBtn">Importer / fusionner</button>
         <input type="file" accept=".xlsx,.xls" hidden>
       </div>
       <div class="drop" id="dropStructure">
@@ -912,17 +921,6 @@
         <div style="font-size:12px;color:var(--ink-soft);margin-top:8px;font-style:italic;font-family:Georgia,serif">Un élève portant une option cochée ne sera placé que dans une classe qui propose cette option.</div>
       </div>
       <div class="field" style="grid-column:1/-1">
-        <label>Regroupement PPS</label>
-        <div style="display:flex;align-items:center;gap:14px;flex-wrap:wrap">
-          <label class="tog" id="ppsTog" style="cursor:pointer"><input type="checkbox" id="groupPPS"> Regrouper tous les élèves PPS dans une même classe</label>
-          <span id="ppsHostWrap" style="display:none;align-items:center;gap:8px">
-            <span style="font-size:13px">Classe d'accueil :</span>
-            <select id="ppsHost" style="width:auto;min-width:90px"></select>
-          </span>
-        </div>
-        <div id="ppsInfo" style="font-size:12px;color:var(--ink-soft);margin-top:8px;font-style:italic;font-family:Georgia,serif"></div>
-      </div>
-      <div class="field" style="grid-column:1/-1">
         <label>Critères d'équilibrage — importance relative</label>
         <div class="sliders">
           <div class="slider-row"><span>Effectifs équilibrés</span><input type="range" min="0" max="10" value="8" id="wEff"><span class="val"></span></div>
@@ -930,6 +928,7 @@
           <div class="slider-row"><span>Répartition accompagnements</span><input type="range" min="0" max="10" value="6" id="wAcc"><span class="val"></span></div>
           <div class="slider-row"><span>Brassage classes d'origine</span><input type="range" min="0" max="10" value="5" id="wBrass"><span class="val"></span></div>
           <div class="slider-row"><span>Équilibrage comportement</span><input type="range" min="0" max="10" value="6" id="wBehav"><span class="val"></span></div>
+          <div class="slider-row"><span>Contraintes relationnelles</span><input type="range" min="0" max="10" value="8" id="wRelation"><span class="val"></span></div>
         </div>
       </div>
     </div>
@@ -1001,15 +1000,17 @@
         <div class="bhav-search">
           <select id="bhavLevel"></select>
           <input type="search" id="bhavFilter" placeholder="Rechercher un élève…">
+          <button class="btn ghost sm" id="bhavRelationsBtn">Relations élèves</button>
         </div>
       </div>
-      <p style="color:var(--ink-soft);font-size:13.5px;margin-bottom:12px">
-        Renseignez le comportement de chaque élève : il sera utilisé comme critère d'équilibrage (les profils « à surveiller » et « perturbateur » seront répartis entre les classes plutôt que concentrés). Le réglage de l'intensité se fait dans l'onglet Répartition.
-      </p>
-      <div id="bhavCounts" style="font-size:12.5px;color:var(--ink-soft);margin-bottom:10px"></div>
-      <table class="bhav-table"><thead><tr><th>Élève</th><th>Origine</th><th style="width:300px">Comportement</th><th style="width:190px">Profil pédagogique</th><th style="width:120px">Sensible</th></tr></thead><tbody id="bhavBody"></tbody></table>
-    </div>
-  </div>
+	      <p style="color:var(--ink-soft);font-size:13.5px;margin-bottom:12px">
+	        Renseignez le comportement de chaque élève : il sera utilisé comme critère d'équilibrage (les profils « à surveiller » et « perturbateur » seront répartis entre les classes plutôt que concentrés). Le réglage de l'intensité se fait dans l'onglet Répartition.
+	      </p>
+	      <div id="bhavCounts" style="font-size:12.5px;color:var(--ink-soft);margin-bottom:10px"></div>
+	      <div class="bhav-relations-summary" id="bhavRelationsSummary"></div>
+	      <table class="bhav-table"><thead><tr><th>Élève</th><th>Origine</th><th style="width:300px">Comportement</th><th style="width:190px">Profil pédagogique</th><th style="width:120px">Sensible</th></tr></thead><tbody id="bhavBody"></tbody></table>
+	    </div>
+	  </div>
 
   <div class="tabpane" id="tab-versions">
     <div class="bhav-head"><h2>Versions de travail</h2></div>
@@ -1041,6 +1042,7 @@
       <div class="vbar" style="display:grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 14px; align-items: start; margin-bottom: 14px;">
         <div class="field"><label>Code Guru (Admin)</label><input type="text" id="pwGuru" value="guru"></div>
         <div class="field"><label>Code Lecteur</label><input type="text" id="pwReader" value="lecteur"></div>
+        <div class="field"><label>Code Vie scolaire</label><input type="text" id="pwVieScolaire" value="viescolaire"></div>
         <div class="field"><label>Code 6e</label><input type="text" id="pw6e" value="sixieme"></div>
         <div class="field"><label>Code 5e</label><input type="text" id="pw5e" value="cinquieme"></div>
         <div class="field"><label>Code 4e</label><input type="text" id="pw4e" value="quatrieme"></div>
@@ -1358,7 +1360,6 @@ const state = {
   studentMeta: {},
   relations: {},
   customOptions: {},
-  ppsHost: -1,
   config: {},
   resultByLevel: {},
   locks: {},
@@ -1493,18 +1494,91 @@ function classCapacity(level, className, fallback=999){
   const cap=Number(cfg.capacities?.[className] || 0);
   return cap>0 ? cap : fallback;
 }
+const RELATION_SEPARATE_PLACEMENT_PENALTY = 6000;
+const RELATION_TOGETHER_PLACEMENT_PENALTY = 4500;
+const RELATION_SEPARATE_SCORE_PENALTY = 16000;
+const RELATION_TOGETHER_SCORE_PENALTY = 12000;
+const RELATION_TOGETHER_PAIR_SCORE_PENALTY = 1400;
+function relationWeightFactor(level){
+  const raw = Number(getConfig(level)?.weights?.relation ?? 8);
+  return Math.max(0, Math.min(10, raw)) / 8;
+}
+function relationLooseKeyFromStored(key){
+  return String(key||"").split("|").slice(0,2).join("|");
+}
+function relationLooseKeyForStudent(s){
+  return `${norm(s?.nom||"")}|${norm(s?.prenom||"")}`;
+}
+function relationStudentResolver(students){
+  const exact=new Map(students.map(s=>[skey(s),s]));
+  const looseBuckets=new Map();
+  students.forEach(s=>{
+    const k=relationLooseKeyForStudent(s);
+    if(!looseBuckets.has(k))looseBuckets.set(k,[]);
+    looseBuckets.get(k).push(s);
+  });
+  const looseUnique=new Map([...looseBuckets.entries()].filter(([,arr])=>arr.length===1).map(([k,arr])=>[k,arr[0]]));
+  return key=>exact.get(key)||looseUnique.get(relationLooseKeyFromStored(key))||null;
+}
+function relationIndexFor(level, students){
+  const resolve=relationStudentResolver(students);
+  const idx={separate:new Map(),together:new Map(),relations:[]};
+  const add=(map,a,b)=>{if(!map.has(a))map.set(a,new Set());map.get(a).add(b);};
+  relationsOf(level).forEach(rel=>{
+    const a=resolve(rel.a), b=resolve(rel.b);
+    if(!a||!b||a===b)return;
+    const ka=skey(a), kb=skey(b);
+    idx.relations.push({type:rel.type,a,b});
+    if(rel.type==="separate"){add(idx.separate,ka,kb);add(idx.separate,kb,ka);}
+    if(rel.type==="together"){add(idx.together,ka,kb);add(idx.together,kb,ka);}
+  });
+  return idx;
+}
 function relationPenaltyForPlacement(level, students, s, ci){
   let p=0;
-  for(const rel of relationsOf(level)){
-    const involvesA=rel.a===skey(s), involvesB=rel.b===skey(s);
-    if(!involvesA&&!involvesB)continue;
-    const otherKey=involvesA?rel.b:rel.a;
-    const other=students.find(x=>skey(x)===otherKey);
-    if(!other || other.cls==null)continue;
-    if(rel.type==="separate" && other.cls===ci)p+=80;
-    if(rel.type==="together" && other.cls!==ci)p+=25;
+  const factor=relationWeightFactor(level);
+  if(!factor)return 0;
+  const idx=relationIndexFor(level, students);
+  const key=skey(s);
+  const separated=[...(idx.separate.get(key)||[])].map(k=>students.find(x=>skey(x)===k)).filter(x=>x&&x.cls!=null);
+  const partners=[...(idx.together.get(key)||[])].map(k=>students.find(x=>skey(x)===k)).filter(x=>x&&x.cls!=null);
+  separated.forEach(other=>{if(other.cls===ci)p+=RELATION_SEPARATE_PLACEMENT_PENALTY*factor;});
+  if(partners.length){
+    const withPartner=partners.some(other=>other.cls===ci);
+    p+=withPartner ? -RELATION_TOGETHER_PLACEMENT_PENALTY*factor*.8 : RELATION_TOGETHER_PLACEMENT_PENALTY*factor;
   }
   return p;
+}
+function relationScorePenalty(level, students){
+  const factor=relationWeightFactor(level);
+  if(!factor)return 0;
+  const idx=relationIndexFor(level, students);
+  let score=0;
+  idx.relations.forEach(rel=>{
+    if(rel.a.cls==null||rel.b.cls==null)return;
+    if(rel.type==="separate"&&rel.a.cls===rel.b.cls)score+=RELATION_SEPARATE_SCORE_PENALTY*factor;
+    if(rel.type==="together"&&rel.a.cls!==rel.b.cls)score+=RELATION_TOGETHER_PAIR_SCORE_PENALTY*factor;
+  });
+  students.forEach(s=>{
+    if(s.cls==null)return;
+    const partners=[...(idx.together.get(skey(s))||[])].map(k=>students.find(x=>skey(x)===k)).filter(Boolean);
+    if(partners.length && !partners.some(p=>p.cls===s.cls))score+=RELATION_TOGETHER_SCORE_PENALTY*factor;
+  });
+  return score;
+}
+function relationOutcomeSummary(level, students){
+  const idx=relationIndexFor(level, students);
+  const separateBad=[];
+  const togetherLonely=[];
+  idx.relations.forEach(rel=>{
+    if(rel.type==="separate"&&rel.a.cls!=null&&rel.b.cls!=null&&rel.a.cls===rel.b.cls)separateBad.push(rel);
+  });
+  students.forEach(s=>{
+    if(s.cls==null)return;
+    const partners=[...(idx.together.get(skey(s))||[])].map(k=>students.find(x=>skey(x)===k)).filter(p=>p&&p.cls!=null);
+    if(partners.length&&!partners.some(p=>p.cls===s.cls))togetherLonely.push({student:s,partners});
+  });
+  return {separateBad,togetherLonely};
 }
 function cloneCoreState(){
   return JSON.stringify({
@@ -1548,7 +1622,7 @@ let ws = null; // Petit indicateur de compatibilite avec l'ancien code UI.
 let connectionId = null;
 let currentSessionCode = null;
 let currentUsername = 'Enseignant';
-let currentUserRole = null; // 'guru', 'reader', '6e', '5e', '4e', '3e'
+let currentUserRole = null; // 'guru', 'reader', 'vie-scolaire', '6e', '5e', '4e', '3e'
 let currentPasswords = null; // Uniquement si Guru
 let serverLocks = {};
 let serverBaseUrl = "";
@@ -1561,9 +1635,15 @@ let csrfToken = null;
 let saveState = { status: 'idle', message: 'Non connecté' };
 let commentsByLevel = {};
 let cardDensity = (LS && LS.getItem("__cc_card_density")) || "normal";
+const SERVER_SYNC_ENABLED = true;
 const IDLE_LOCK_MS = 30 * 60 * 1000;
 let idleTimer = null;
 let idleLocked = false;
+const relationSaveTimers = {};
+const relationSaveInFlight = {};
+const relationSaveQueued = {};
+const levelSaveInFlight = {};
+const levelSaveDirty = {};
 
 function apiUrl(path) {
   return `${serverBaseUrl}${path}`;
@@ -1644,6 +1724,7 @@ function processSessionPayload(payload, { initial = false, password = "", url = 
     if (currentPasswords && initial) {
       document.getElementById("pwGuru").value = "";
       document.getElementById("pwReader").value = "";
+      document.getElementById("pwVieScolaire").value = "";
       document.getElementById("pw6e").value = "";
       document.getElementById("pw5e").value = "";
       document.getElementById("pw4e").value = "";
@@ -1655,9 +1736,9 @@ function processSessionPayload(payload, { initial = false, password = "", url = 
   }
 
   if (initial) {
-    document.getElementById("lockControlArea").style.display = "block";
-    document.getElementById("serverHistorySection").style.display = "block";
-    document.getElementById("serverVersionsSection").style.display = "block";
+    document.getElementById("lockControlArea").style.display = isBehaviourRole(currentUserRole) ? "none" : "block";
+    document.getElementById("serverHistorySection").style.display = isBehaviourRole(currentUserRole) ? "none" : "block";
+    document.getElementById("serverVersionsSection").style.display = isBehaviourRole(currentUserRole) ? "none" : "block";
     document.getElementById("pushLocalDataBtn").onclick = () => {
       if (confirm("Attention : Envoyer tout votre travail local actuel sur le serveur en ligne ? Cela écrasera les données de cette session sur le serveur.")) {
         syncAllLevelsToServer();
@@ -1676,6 +1757,11 @@ function processSessionPayload(payload, { initial = false, password = "", url = 
       }
     }
 
+    if (isBehaviourRole(currentUserRole)) {
+      useLocalData = false;
+      toast("Session Vie scolaire connectée : onglet Comportement modifiable.");
+    }
+
     if (useLocalData) {
       syncAllLevelsToServer();
     } else {
@@ -1691,6 +1777,7 @@ function processSessionPayload(payload, { initial = false, password = "", url = 
       const remoteRevision = levelData.revision || 0;
       if (remoteRevision !== (currentRevisionByLevel[lvl] || 0)) {
         currentRevisionByLevel[lvl] = remoteRevision;
+        if (isRelationSavePending(lvl) || levelSaveInFlight[lvl] || levelSaveDirty[lvl]) continue;
         if (levelData.state) {
           restoreLevelState(lvl, levelData.state);
           if (state.level === lvl) loadLevel(lvl);
@@ -1710,7 +1797,7 @@ function processSessionPayload(payload, { initial = false, password = "", url = 
   document.getElementById("statusText").textContent = `Session: ${currentSessionCode} (${roleLabel})`;
   document.getElementById("openSyncBtn").style.display = "none";
   document.getElementById("leaveSyncBtn").style.display = "inline-block";
-  document.getElementById("pushLocalDataBtn").style.display = "inline-block";
+  document.getElementById("pushLocalDataBtn").style.display = isBehaviourRole(currentUserRole) ? "none" : "inline-block";
   document.getElementById("syncModalOverlay").classList.remove("active");
   document.getElementById("startupPortal").classList.remove("active");
   document.getElementById("idleLock").classList.remove("active");
@@ -1726,7 +1813,8 @@ function processSessionPayload(payload, { initial = false, password = "", url = 
   if (initial) {
     toast(`Session connectée (${roleLabel}). Synchronisation HTTP active.`);
     renderHome();
-    switchTab("accueil");
+    setupBhavLevels();
+    switchTab(isBehaviourRole(currentUserRole) ? "comportement" : "accueil");
     resetIdleTimer();
   }
 }
@@ -1761,6 +1849,42 @@ function updateActiveUsers(users) {
   }
 }
 
+function resetClientSessionState() {
+  Object.assign(state, {
+    studentsByLevel: {},
+    structByLevel: {},
+    level: null,
+    classes: [],
+    result: null,
+    seed: 1,
+    weights: {},
+    binding: new Set(),
+    behaviour: {},
+    studentMeta: {},
+    relations: {},
+    customOptions: {},
+    config: {},
+    resultByLevel: {},
+    locks: {},
+    classLocks: {},
+    moveHistory: []
+  });
+  simulationMode = false;
+  simulationBackup = null;
+  document.getElementById("results")?.classList.add("hidden");
+  document.getElementById("bhavEmpty").style.display = "block";
+  document.getElementById("bhavMain").style.display = "none";
+  document.getElementById("homeSummary").innerHTML = "";
+  document.getElementById("homeActions").innerHTML = `<a class="btn ghost" href="docs/modes_emploi_enseignants/mode_emploi_complet.html" target="_blank" rel="noopener">Mode d'emploi général</a>`;
+  document.getElementById("homeLevels").innerHTML = "";
+  document.querySelectorAll(".drop").forEach(drop => {
+    drop.classList.remove("loaded");
+    const fn = drop.querySelector(".fn");
+    if (fn) fn.textContent = "";
+  });
+  switchTab("accueil");
+}
+
 async function pollServerSession() {
   if (!currentSessionCode || !ws) return;
   try {
@@ -1779,7 +1903,7 @@ function disconnectCollaborativeServer(message) {
     apiFetch("/api/logout", { method: "POST" }).catch(() => {});
   }
   document.getElementById("statusDot").className = "status-dot local";
-  document.getElementById("statusText").textContent = "Mode Local";
+  document.getElementById("statusText").textContent = "Déconnecté";
   updateSaveIndicator("idle", "Non connecté");
   document.getElementById("activeUsersBadge").classList.add("hidden");
   document.getElementById("openSyncBtn").style.display = "inline-block";
@@ -1801,65 +1925,192 @@ function disconnectCollaborativeServer(message) {
   commentsByLevel = {};
   document.getElementById("supervisionTabBtn").style.display = "none";
   ws = null;
-  if (Object.keys(state.studentsByLevel).length) openConfig();
-  if (message && window.location.protocol !== 'file:') {
+  if (window.location.protocol !== 'file:') {
+    resetClientSessionState();
+    document.getElementById("portalPassword").value = "";
     document.getElementById("startupPortal").classList.add("active");
-    showPortalError(message);
+    showPortalError(message || null);
     setPortalLoadingState(false);
+  } else if (Object.keys(state.studentsByLevel).length) {
+    openConfig();
   }
 }
 
-async function syncLevelToServer() {
+async function syncLevelToServer(attempt = 0, forcedSnap = null, forcedLevel = null) {
+  if (!SERVER_SYNC_ENABLED) return;
   if (simulationMode) return;
-  if (!ws || ws.readyState !== 1 || !state.level) return;
-  const lock = serverLocks[state.level];
+  if (!ws || ws.readyState !== 1 || !(forcedLevel || state.level)) return;
+  if (isBehaviourRole(currentUserRole)) return;
+  const activeLevel = forcedLevel || state.level;
+  const lock = serverLocks[activeLevel];
   if (lock && !lock.isMine) return;
   
-  const snap = snapshot(state.level + " - collaboratif");
+  const snap = forcedSnap || snapshot(activeLevel + " - collaboratif");
+  levelSaveInFlight[activeLevel] = true;
+  levelSaveDirty[activeLevel] = true;
   try {
-    updateSaveIndicator("saving", "Sauvegarde...");
-    const payload = await apiFetch(`/api/session/${encodeURIComponent(currentSessionCode)}/level/${encodeURIComponent(state.level)}`, {
+    updateSaveIndicator("saving", attempt ? "Resynchronisation..." : "Sauvegarde...");
+    const payload = await apiFetch(`/api/session/${encodeURIComponent(currentSessionCode)}/level/${encodeURIComponent(activeLevel)}`, {
       method: "PUT",
-      body: { state: snap, baseRevision: currentRevisionByLevel[state.level] || 0 }
+      body: { state: snap, force: true }
     });
-    currentRevisionByLevel[state.level] = payload.revision || currentRevisionByLevel[state.level] || 0;
+    currentRevisionByLevel[activeLevel] = payload.revision || currentRevisionByLevel[activeLevel] || 0;
     serverLocks = payload.locks || serverLocks;
     updateLockUI();
     updateSaveIndicator("saved", `Sauvegardé ${new Date().toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'})}`);
+    levelSaveDirty[activeLevel] = false;
     renderHome();
     renderReviewPanel();
   } catch (err) {
     if (err.status === 409 && err.data && err.data.state) {
-      restoreLevelState(state.level, err.data.state);
-      currentRevisionByLevel[state.level] = err.data.revision || currentRevisionByLevel[state.level] || 0;
-      loadLevel(state.level);
+      currentRevisionByLevel[activeLevel] = err.data.revision || currentRevisionByLevel[activeLevel] || 0;
+      if (attempt < 5) {
+        return syncLevelToServer(attempt + 1, snap, activeLevel);
+      }
+      updateSaveIndicator("error", "Sauvegarde à relancer");
+      toast("Le serveur a changé pendant la sauvegarde. Vos données locales sont conservées : cliquez sur Sauvegarder sur serveur pour forcer l'envoi.");
+      return;
     }
     updateSaveIndicator("error", "Erreur sauvegarde");
     toast(err.message || "Sauvegarde serveur impossible.");
+  } finally {
+    levelSaveInFlight[activeLevel] = false;
+  }
+}
+
+async function syncBehaviourToServer(level, attempt = 0, forcedBehaviour = null, forcedMeta = null) {
+  if (!SERVER_SYNC_ENABLED) return;
+  if (simulationMode) return;
+  if (!ws || ws.readyState !== 1 || !level) return;
+  if (!canEditBehaviourLevel(level)) return;
+  const behaviourSnapshot = forcedBehaviour || JSON.parse(JSON.stringify(state.behaviour[level] || {}));
+  const metaSnapshot = forcedMeta || JSON.parse(JSON.stringify(state.studentMeta[level] || {}));
+  try {
+    updateSaveIndicator("saving", "Sauvegarde comportement...");
+    const payload = await apiFetch(`/api/session/${encodeURIComponent(currentSessionCode)}/level/${encodeURIComponent(level)}/behaviour`, {
+      method: "PUT",
+      body: {
+        behaviour: behaviourSnapshot,
+        studentMeta: metaSnapshot,
+        source: "client",
+        force: true
+      }
+    });
+    currentRevisionByLevel[level] = payload.revision || currentRevisionByLevel[level] || 0;
+    serverLocks = payload.locks || serverLocks;
+    updateSaveIndicator("saved", `Comportement sauvegardé ${new Date().toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'})}`);
+    renderHome();
+  } catch (err) {
+    if (err.status === 409 && err.data && err.data.state) {
+      currentRevisionByLevel[level] = err.data.revision || currentRevisionByLevel[level] || 0;
+      if (attempt < 5) {
+        return syncBehaviourToServer(level, attempt + 1, behaviourSnapshot, metaSnapshot);
+      }
+      updateSaveIndicator("error", "Comportement à relancer");
+      toast("Le serveur a changé pendant la sauvegarde comportement. Vos modifications locales sont conservées.");
+      return;
+    }
+    updateSaveIndicator("error", "Erreur sauvegarde comportement");
+    toast(err.message || "Sauvegarde comportement impossible.");
+  }
+}
+
+function cloneRelations(level) {
+  return JSON.parse(JSON.stringify(state.relations[level] || []));
+}
+
+function isRelationSavePending(level) {
+  return !!(relationSaveTimers[level] || relationSaveInFlight[level] || relationSaveQueued[level]);
+}
+
+function syncRelationsToServer(level) {
+  if (!SERVER_SYNC_ENABLED) return;
+  if (!level) return;
+  clearTimeout(relationSaveTimers[level]);
+  relationSaveTimers[level] = setTimeout(() => flushRelationsToServer(level), 450);
+  updateSaveIndicator("saving", "Relations en attente...");
+}
+
+async function flushRelationsToServer(level, attempt = 0) {
+  if (!SERVER_SYNC_ENABLED) return;
+  if (simulationMode) return;
+  if (!ws || ws.readyState !== 1 || !level) return;
+  if (!canEditRelationsLevel(level)) return;
+  clearTimeout(relationSaveTimers[level]);
+  relationSaveTimers[level] = null;
+  if (relationSaveInFlight[level]) {
+    relationSaveQueued[level] = true;
+    return;
+  }
+  relationSaveInFlight[level] = true;
+  const relationsSnapshot = cloneRelations(level);
+  try {
+    updateSaveIndicator("saving", "Sauvegarde relations...");
+    const payload = await apiFetch(`/api/session/${encodeURIComponent(currentSessionCode)}/level/${encodeURIComponent(level)}/relations`, {
+      method: "PUT",
+      body: {
+        relations: relationsSnapshot,
+        source: "client",
+        force: true
+      }
+    });
+    currentRevisionByLevel[level] = payload.revision || currentRevisionByLevel[level] || 0;
+    serverLocks = payload.locks || serverLocks;
+    updateSaveIndicator("saved", `Relations sauvegardées ${new Date().toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'})}`);
+    renderHome();
+  } catch (err) {
+    if (err.status === 409 && err.data && err.data.state) {
+      currentRevisionByLevel[level] = err.data.revision || currentRevisionByLevel[level] || 0;
+      if (attempt < 2) {
+        relationSaveInFlight[level] = false;
+        state.relations[level] = relationsSnapshot;
+        return flushRelationsToServer(level, attempt + 1);
+      }
+    }
+    updateSaveIndicator("error", "Erreur sauvegarde relations");
+    toast(err.message || "Sauvegarde des relations impossible.");
+  } finally {
+    relationSaveInFlight[level] = false;
+    if (relationSaveQueued[level]) {
+      relationSaveQueued[level] = false;
+      syncRelationsToServer(level);
+    }
   }
 }
 
 function syncAllLevelsToServer() {
+  if (!SERVER_SYNC_ENABLED) return;
   if (simulationMode) return;
   if (!ws || ws.readyState !== 1) return;
+  if (isBehaviourRole(currentUserRole)) return;
   let levels = Object.keys(state.studentsByLevel);
   if (isLevelRole(currentUserRole)) {
     levels = levels.filter(lvl => lvl === currentUserRole);
   }
   levels.forEach(async lvl => {
     const snap = snapshot(lvl + " - synchronisation globale");
-    try {
-      updateSaveIndicator("saving", "Sauvegarde...");
-      const payload = await apiFetch(`/api/session/${encodeURIComponent(currentSessionCode)}/level/${encodeURIComponent(lvl)}`, {
-        method: "PUT",
-        body: { state: snap, baseRevision: currentRevisionByLevel[lvl] || 0 }
-      });
-      currentRevisionByLevel[lvl] = payload.revision || currentRevisionByLevel[lvl] || 0;
-      updateSaveIndicator("saved", `Sauvegardé ${new Date().toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'})}`);
-    } catch (err) {
-      updateSaveIndicator("error", "Erreur sauvegarde");
-      toast(`Sauvegarde ${lvl} impossible : ${err.message}`);
+    for (let attempt = 0; attempt < 5; attempt++) {
+      try {
+        updateSaveIndicator("saving", attempt ? "Resynchronisation..." : "Sauvegarde...");
+        const payload = await apiFetch(`/api/session/${encodeURIComponent(currentSessionCode)}/level/${encodeURIComponent(lvl)}`, {
+          method: "PUT",
+          body: { state: snap, force: true }
+        });
+        currentRevisionByLevel[lvl] = payload.revision || currentRevisionByLevel[lvl] || 0;
+        updateSaveIndicator("saved", `Sauvegardé ${new Date().toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'})}`);
+        return;
+      } catch (err) {
+        if (err.status === 409 && err.data) {
+          currentRevisionByLevel[lvl] = err.data.revision || currentRevisionByLevel[lvl] || 0;
+          continue;
+        }
+        updateSaveIndicator("error", "Erreur sauvegarde");
+        toast(`Sauvegarde ${lvl} impossible : ${err.message}`);
+        return;
+      }
     }
+    updateSaveIndicator("error", "Sauvegarde à relancer");
+    toast(`Le niveau ${lvl} a changé sur le serveur. Vos données locales sont conservées : relancez la sauvegarde serveur.`);
   });
 }
 
@@ -1930,6 +2181,16 @@ function updateLockUI() {
     return;
   }
 
+  if (isBehaviourRole(currentUserRole)) {
+    banner.style.display = "flex";
+    document.getElementById("lockedLevelName").textContent = state.level.replace('e', 'ème');
+    document.getElementById("lockOwnerName").textContent = "Vie scolaire (répartition en lecture seule)";
+    lockBtn.style.display = "none";
+    unlockBtn.style.display = "none";
+    setFormReadOnly(true);
+    return;
+  }
+
   if (isLevelRole(currentUserRole) && state.level !== currentUserRole) {
     banner.style.display = "flex";
     document.getElementById("lockedLevelName").textContent = state.level.replace('e', 'ème');
@@ -1963,7 +2224,7 @@ function updateLockUI() {
 }
 
 function canAccessCurrentLevelComments() {
-  return !!(ws && ws.readyState === 1 && state.level && (currentUserRole === 'guru' || currentUserRole === 'reader' || currentUserRole === state.level));
+  return !!(ws && ws.readyState === 1 && state.level && (currentUserRole === 'guru' || currentUserRole === 'reader' || isBehaviourRole(currentUserRole) || currentUserRole === state.level));
 }
 
 function canWriteCurrentLevelComments() {
@@ -1986,9 +2247,26 @@ function isLevelRole(role) {
   return ["6e","5e","4e","3e"].includes(role);
 }
 
+function isBehaviourRole(role) {
+  return role === "vie-scolaire";
+}
+
+function canEditBehaviourLevel(level) {
+  if (!level) return false;
+  if (isBehaviourRole(currentUserRole)) return true;
+  return !state.readOnly;
+}
+
+function canEditRelationsLevel(level) {
+  if (!level) return false;
+  if (isBehaviourRole(currentUserRole)) return true;
+  return !state.readOnly;
+}
+
 function roleLabelFor(role) {
   if (role === 'guru') return 'Guru';
   if (role === 'reader') return 'Lecteur';
+  if (isBehaviourRole(role)) return 'Vie scolaire';
   if (isLevelRole(role)) return `Resp. ${levelDisplay(role)}`;
   return role || 'Local';
 }
@@ -2172,13 +2450,11 @@ function setFormReadOnly(isReadOnly) {
   document.querySelectorAll(".mgrid input").forEach(i => i.disabled = isReadOnly);
   document.querySelectorAll("#bindToggles input").forEach(i => i.disabled = isReadOnly);
   document.querySelectorAll(".sliders input").forEach(i => i.disabled = isReadOnly);
-  document.getElementById("groupPPS").disabled = isReadOnly;
-  const ppsHost = document.getElementById("ppsHost"); if (ppsHost) ppsHost.disabled = isReadOnly;
   document.getElementById("genBtn").disabled = isReadOnly;
   document.getElementById("rerunBtn").disabled = isReadOnly;
   document.getElementById("resetBtn").disabled = isReadOnly;
   document.getElementById("unlockBtn").disabled = isReadOnly;
-  document.getElementById("manageStudentsBtn").style.display = isReadOnly ? "none" : "inline-flex";
+  document.getElementById("manageStudentsBtn").style.display = (isReadOnly && !isBehaviourRole(currentUserRole)) ? "none" : "inline-flex";
   
   state.readOnly = isReadOnly;
   document.querySelectorAll(".lockbtn, .classlock").forEach(btn => {
@@ -2241,6 +2517,29 @@ function detectKW(blob){
     return res.filter(k => k !== "GREC");
   }
   return res;
+}
+function studentOptionBlob(s){
+  return norm([s?.lv2,s?.latin,s?.cham,s?.chorale,s?.options].join(" | "));
+}
+function studentHasOption(s, optionKey){
+  const key=normalizeOptionKey(optionKey);
+  const blob=studentOptionBlob(s);
+  if(blob.includes(key))return true;
+  if(key==="CHAM" && optionCellHas(s?.cham,"CHAM"))return true;
+  if(key==="LATIN" && optionCellHas(s?.latin,"LATIN"))return true;
+  if((key==="ESPAGNOL"||key==="ALLEMAND") && norm(s?.lv2).includes(key))return true;
+  return false;
+}
+function classOffersOption(c, optionKey){
+  return Array.isArray(c?.offers) && c.offers.map(normalizeOptionKey).includes(optionKey);
+}
+function optionCellHas(value, optionKey){
+  const v=norm(value);
+  if(!v)return false;
+  if(v.includes(optionKey))return true;
+  if(["X","OUI","YES","1","VRAI"].includes(v))return true;
+  if(["NON","NO","0","FAUX"].includes(v))return false;
+  return false;
 }
 function levelFromName(n){const m=(""+n).match(/[3456]/);return m? m[0]+"e":null;}
 function mulberry32(a){return function(){a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;}}
@@ -2308,6 +2607,8 @@ function showImportReport(report){
       <div class="import-chip"><b>${report.levels?.length||0}</b>niveau(x) détecté(s)</div>
       <div class="import-chip"><b>${report.detectedOptions?.length||0}</b>option(s) reconnue(s)</div>
       <div class="import-chip"><b>${report.enrichedCount||0}</b>donnée(s) comportement/profil</div>
+      ${report.mergedAdded!=null?`<div class="import-chip"><b>${report.mergedAdded}</b>élève(s) ajouté(s)</div>`:""}
+      ${report.mergedUpdated!=null?`<div class="import-chip"><b>${report.mergedUpdated}</b>élève(s) mis à jour</div>`:""}
     </div>
     <div class="import-issues">
       ${issues.length?issues.map(i=>`<div class="import-issue ${i.kind}">${escapeHtml(i.text)}</div>`).join(""):`<div class="import-issue">Import cohérent : aucun point bloquant détecté.</div>`}
@@ -2342,8 +2643,13 @@ function parseImportedBool(value){
   const v=norm(value);
   return ["OUI","YES","TRUE","VRAI","1","X","SENSIBLE","PRIORITAIRE","PRIORITE"].some(x=>v===x||v.includes(x));
 }
-function parseStudents(wb){
-  state.studentsByLevel={}; state.config={}; state.resultByLevel={}; state.behaviour={}; state.studentMeta={}; state.relations={}; state.customOptions={}; state.locks={}; state.classLocks={}; state.level=null; state.result=null;
+
+function studentMergeKey(s) {
+  return `${norm(s.nom)}|${norm(s.prenom)}|${norm(s.origine)}`;
+}
+
+function readStudentsWorkbook(wb) {
+  const imported = { studentsByLevel: {}, behaviour: {}, studentMeta: {} };
   let enrichedCount=0;
   const report={type:"students", totalStudents:0, levels:[], ignoredSheets:[], missingSex:0, missingOrigin:0, missingFirstName:0, detectedOptions:[], unknownOptions:[], enrichedCount:0, noStudents:false};
   const detectedOptions=new Set(), unknownOptions=new Set();
@@ -2354,11 +2660,12 @@ function parseStudents(wb){
     rows.forEach(r=>{
       const nom=col(r,"Nom"); if(!nom||norm(nom)==="NOM")return;
       const sx=col(r,"Sexe");
+      const lv2=col(r,"LV2"), latin=col(r,"LATIN"), rawCham=col(r,"CHAM"), chorale=col(r,"CHORALE"), options=col(r,"OPTION");
       const student={nom, prenom:col(r,"Prénom","Prenom"),
         sexe: norm(sx).startsWith("F")?"F":(norm(sx).startsWith("M")?"M":""),
         origine:col(r,"Classe"), acc:col(r,"accompagnement","Projet"),
-        lv2:col(r,"LV2"), latin:col(r,"LATIN"), cham:col(r,"CHAM"),
-        chorale:col(r,"CHORALE"), options:col(r,"OPTION")};
+        lv2, latin, cham:optionCellHas(rawCham,"CHAM")||norm(options).includes("CHAM")||norm(chorale).includes("CHAM")?"CHAM":rawCham,
+        chorale, options};
       list.push(student);
       report.totalStudents++;
       if(!student.prenom)report.missingFirstName++;
@@ -2375,17 +2682,79 @@ function parseStudents(wb){
       const note=col(r,"Note interne","Note","Commentaire interne","Commentaire","Remarque");
       if(behaviour||profile||priority||note){
         enrichedCount++;
-        if(behaviour)setBhav(lvl,student,behaviour);
-        setMeta(lvl,student,{profile,priority,note});
+        const key=skey(student);
+        if(behaviour)(imported.behaviour[lvl]=imported.behaviour[lvl]||{})[key]=behaviour;
+        (imported.studentMeta[lvl]=imported.studentMeta[lvl]||{})[key]={profile,priority,note};
       }
     });
-    if(list.length){ state.studentsByLevel[lvl]=list; report.levels.push(lvl); }
+    if(list.length){ imported.studentsByLevel[lvl]=list; report.levels.push(lvl); }
   });
-  state._lastEnrichedImportCount = enrichedCount;
   report.enrichedCount=enrichedCount;
   report.detectedOptions=[...detectedOptions].sort();
   report.unknownOptions=[...unknownOptions].sort().slice(0,20);
   report.noStudents=report.totalStudents===0;
+  return { imported, report };
+}
+
+function replaceStudentsImport(imported) {
+  state.studentsByLevel=imported.studentsByLevel;
+  state.config={};
+  state.resultByLevel={};
+  state.behaviour=imported.behaviour || {};
+  state.studentMeta=imported.studentMeta || {};
+  state.relations={};
+  state.customOptions={};
+  state.locks={};
+  state.classLocks={};
+  state.level=null;
+  state.result=null;
+}
+
+function mergeLevelStudents(level, incoming) {
+  const existing = state.studentsByLevel[level] || [];
+  const merged = existing.map(s => ({...s}));
+  const existingIndex = new Map(merged.map((s, i) => [studentMergeKey(s), i]));
+  let added = 0, updated = 0;
+  incoming.forEach(student => {
+    const key = studentMergeKey(student);
+    if (existingIndex.has(key)) {
+      const idx = existingIndex.get(key);
+      merged[idx] = {...merged[idx], ...student};
+      updated++;
+    } else {
+      existingIndex.set(key, merged.length);
+      merged.push(student);
+      added++;
+    }
+  });
+  state.studentsByLevel[level] = merged;
+  if (!state.config[level]) state.config[level] = {};
+  if (state.resultByLevel[level]) delete state.resultByLevel[level];
+  if (state.level === level) state.result = null;
+  return { added, updated };
+}
+
+function mergeStudentsImport(imported, report) {
+  let added = 0, updated = 0;
+  Object.entries(imported.studentsByLevel || {}).forEach(([level, incoming]) => {
+    const result = mergeLevelStudents(level, incoming);
+    added += result.added;
+    updated += result.updated;
+    Object.assign(state.behaviour[level]=state.behaviour[level]||{}, imported.behaviour[level] || {});
+    Object.assign(state.studentMeta[level]=state.studentMeta[level]||{}, imported.studentMeta[level] || {});
+  });
+  state.result = state.level ? state.resultByLevel[state.level] || null : null;
+  report.mergedAdded = added;
+  report.mergedUpdated = updated;
+}
+
+function parseStudents(wb){
+  const { imported, report } = readStudentsWorkbook(wb);
+  const hasExisting = Object.values(state.studentsByLevel || {}).some(list => Array.isArray(list) && list.length);
+  const shouldMerge = hasExisting && confirm("Des élèves existent déjà dans l'application.\n\nOK : ajouter/fusionner le nouveau fichier avec les élèves existants.\nAnnuler : remplacer toute la liste d'élèves.");
+  if (shouldMerge) mergeStudentsImport(imported, report);
+  else replaceStudentsImport(imported);
+  state._lastEnrichedImportCount = report.enrichedCount;
   showImportReport(report);
 }
 function parseStructure(wb){
@@ -2573,7 +2942,7 @@ window.updateCell = (lvl, idx, key, value) => {
   // Si c'est le niveau courant, on recharge
   if (state.level === lvl && state.result) {
     state.classes = classesFromConfig(lvl);
-    state.binding = new Set(getConfig(lvl).binding);
+    setEffectiveBinding(lvl, state.classes);
     state.students = hydrate(lvl, state.binding, state.classes);
   }
   
@@ -2591,7 +2960,7 @@ window.editorDeleteStudentRow = (lvl, idx) => {
       c.ids = c.ids.map(id => id > idx ? id - 1 : id);
     });
     state.classes = classesFromConfig(lvl);
-    state.binding = new Set(getConfig(lvl).binding);
+    setEffectiveBinding(lvl, state.classes);
     state.students = hydrate(lvl, state.binding, state.classes);
   }
   
@@ -2612,7 +2981,7 @@ document.getElementById("editorAddRowBtn").onclick = () => {
     const newIdx = state.studentsByLevel[lvl].length - 1;
     state.result[0].ids.push(newIdx);
     state.classes = classesFromConfig(lvl);
-    state.binding = new Set(getConfig(lvl).binding);
+    setEffectiveBinding(lvl, state.classes);
     state.students = hydrate(lvl, state.binding, state.classes);
   }
   
@@ -2723,7 +3092,7 @@ function defaultConfig(lvl){
   const optionKeys=allOptionKeys(lvl);
   const hasStruct=state.structByLevel[lvl]&&state.structByLevel[lvl].length;
   const students=state.studentsByLevel[lvl]||[];
-  const present=new Set(); students.forEach(s=>detectKW([s.lv2,s.latin,s.cham,s.options].join(" ")).forEach(k=>present.add(k)));
+  const present=new Set(); students.forEach(s=>detectKW([s.lv2,s.latin,s.cham,s.chorale,s.options].join(" ")).forEach(k=>present.add(k)));
   const offeredUnion=new Set();(hasStruct?state.structByLevel[lvl]:[]).forEach(c=>c.offers.forEach(o=>offeredUnion.add(o)));
   const kws=optionKeys.filter(k=>offeredUnion.has(k)||present.has(k));
   const n=hasStruct?state.structByLevel[lvl].length:4;
@@ -2732,13 +3101,45 @@ function defaultConfig(lvl){
   return {structMode:hasStruct?"auto":"manual", mNb:n, manualOffers,
     capacities,
     binding:kws.filter(k=>k!=="ESPAGNOL" && k!=="CHANT CHORAL COLLECT" && k!=="FORMATION VOCALE"),
-    weights:{eff:8,sex:7,acc:6,brass:5,behav:6}, groupPPS:true, ppsHost:null};
+    weights:{eff:8,sex:7,acc:6,brass:5,behav:6,relation:8}};
+}
+function autoForcedOptionBindings(lvl, cfg){
+  const students=state.studentsByLevel[lvl]||[];
+  const hasChamStudent=students.some(s=>studentHasOption(s,"CHAM"));
+  if(!hasChamStudent)return [];
+  let offers=[];
+  if(cfg.structMode==="auto" && state.structByLevel[lvl] && state.structByLevel[lvl].length){
+    offers=state.structByLevel[lvl].map(c=>Array.isArray(c.offers)?c.offers:[]);
+  }else{
+    const n=Math.max(1,Math.min(8,parseInt(cfg.mNb||4)));
+    offers=Array.from({length:n},(_,i)=>Array.isArray(cfg.manualOffers?.[i])?cfg.manualOffers[i]:[]);
+  }
+  const chamClasses=offers.filter(off=>off.map(normalizeOptionKey).includes("CHAM")).length;
+  return chamClasses<offers.length ? ["CHAM"] : [];
+}
+function effectiveBindingForLevel(lvl, cfg, classes){
+  const binding=new Set(Array.isArray(cfg?.binding)?cfg.binding:[]);
+  const students=state.studentsByLevel[lvl]||[];
+  const hasChamStudent=students.some(s=>studentHasOption(s,"CHAM"));
+  if(hasChamStudent){
+    const chamClasses=(classes||[]).filter(c=>classOffersOption(c,"CHAM")).length;
+    if(chamClasses < (classes||[]).length) binding.add("CHAM");
+  }
+  return binding;
+}
+function setEffectiveBinding(lvl, classes=classesFromConfig(lvl)){
+  const cfg=getConfig(lvl);
+  state.binding=effectiveBindingForLevel(lvl, cfg, classes);
+  cfg.binding=[...state.binding];
+  return state.binding;
 }
 function normalizeConfig(lvl, cfg){
   const base = defaultConfig(lvl);
   cfg = Object.assign({}, base, cfg || {});
   cfg.weights = Object.assign({}, base.weights, cfg.weights || {});
   cfg.binding = Array.isArray(cfg.binding) ? cfg.binding : base.binding;
+  const forced = autoForcedOptionBindings(lvl, cfg);
+  cfg.binding = [...new Set([...(cfg.binding || []), ...forced])];
   cfg.manualOffers = cfg.manualOffers && typeof cfg.manualOffers === "object" ? cfg.manualOffers : {};
   cfg.capacities = cfg.capacities && typeof cfg.capacities === "object" ? cfg.capacities : {};
   cfg.mNb = Math.max(1, Math.min(8, parseInt(cfg.mNb || base.mNb || 4)));
@@ -2808,8 +3209,7 @@ function loadLevel(lvl){
   const r=state.resultByLevel[lvl];
   if(r){
     state.classes=r.classes.map(c=>({nom:c.nom,offers:[...c.offers]}));
-    state.ppsHost=r.ppsHost!=null?r.ppsHost:-1;
-    state.binding=new Set(getConfig(lvl).binding);
+    setEffectiveBinding(lvl, state.classes);
     const studs=hydrate(lvl, state.binding, state.classes);
     r.classes.forEach((c,ci)=>c.ids.forEach(id=>{if(studs[id])studs[id].cls=ci;}));
     state.students=studs;
@@ -2839,9 +3239,7 @@ function persistFromDOM(){
     }
   });
   cfg.binding=[...document.querySelectorAll("#bindToggles input:checked")].map(c=>c.value);
-  cfg.weights={eff:+document.getElementById("wEff").value,sex:+document.getElementById("wSex").value,acc:+document.getElementById("wAcc").value,brass:+document.getElementById("wBrass").value,behav:+document.getElementById("wBehav").value};
-  cfg.groupPPS=document.getElementById("groupPPS").checked;
-  cfg.ppsHost=document.getElementById("ppsHost").value;
+  cfg.weights={eff:+document.getElementById("wEff").value,sex:+document.getElementById("wSex").value,acc:+document.getElementById("wAcc").value,brass:+document.getElementById("wBrass").value,behav:+document.getElementById("wBehav").value,relation:+document.getElementById("wRelation").value};
 }
 function rebuildConfigUI(){
   const lvl=state.level, cfg=getConfig(lvl);
@@ -2872,7 +3270,6 @@ function rebuildConfigUI(){
       mNbInput.value = cfg.mNb;
       rebuildConfigUI();
       updateSrcInfo();
-      rebuildPPS();
       autosave();
       syncLevelToServer();
     };
@@ -2884,7 +3281,7 @@ function rebuildConfigUI(){
         updateSrcInfo();
       }
     };
-    box.querySelectorAll(".mgrid input").forEach(cb=>cb.onchange=()=>{persistFromDOM();updateSrcInfo();rebuildPPS();autosave();syncLevelToServer();});
+    box.querySelectorAll(".mgrid input").forEach(cb=>cb.onchange=()=>{persistFromDOM();updateSrcInfo();autosave();syncLevelToServer();});
   } else {
     box.style.display="block";
     const rows=classesFromConfig(lvl).map(c=>`<tr><td>${escapeHtml(c.nom)}</td><td><input type="number" min="0" max="40" id="cap_${c.nom}" value="${cfg.capacities?.[c.nom]||""}" style="width:70px"></td><td>${c.offers.map(o=>optionLabel(o)).join(", ")||"tronc commun"}</td></tr>`).join("");
@@ -2895,7 +3292,7 @@ function rebuildConfigUI(){
   const classes=classesFromConfig(lvl);
   const students=state.studentsByLevel[lvl]||[];
   const offeredUnion=new Set();classes.forEach(c=>c.offers.forEach(o=>offeredUnion.add(o)));
-  const present=new Set();students.forEach(s=>detectKW([s.lv2,s.latin,s.cham,s.options].join(" ")).forEach(k=>present.add(k)));
+  const present=new Set();students.forEach(s=>detectKW(studentOptionBlob(s)).forEach(k=>present.add(k)));
   const cont=document.getElementById("bindToggles");
   const kws=allOptionKeys(lvl).filter(k=>offeredUnion.has(k)||present.has(k));
   if(!kws.length){cont.innerHTML=`<span style="color:var(--ink-soft);font-size:13px;font-style:italic">Aucune option contraignante détectée à ce niveau — équilibrage seul.</span>`;}
@@ -2903,22 +3300,19 @@ function rebuildConfigUI(){
   cont.querySelectorAll(".tog input").forEach(cb=>cb.onchange=e=>{
     e.target.closest(".tog").classList.toggle("on",e.target.checked);
     persistFromDOM();
-    state.binding = new Set(getConfig(lvl).binding);
+    setEffectiveBinding(lvl, classesFromConfig(lvl));
     if(state.students) {
       state.students.forEach(s => {
         s.req = reqKW(s, state.binding);
       });
     }
-    rebuildPPS();
     if(state.result) render(false);
     autosave();
     syncLevelToServer();
   });
   
-  const w=cfg.weights;["eff","sex","acc","brass","behav"].forEach(k=>{document.getElementById("w"+k[0].toUpperCase()+k.slice(1)).value=w[k];});
+  const w=cfg.weights;["eff","sex","acc","brass","behav","relation"].forEach(k=>{document.getElementById("w"+k[0].toUpperCase()+k.slice(1)).value=w[k];});
   refreshSliderVals();
-  document.getElementById("groupPPS").checked=cfg.groupPPS;
-  rebuildPPS();
   updateSrcInfo();
   document.getElementById("genInfo").textContent="";
   if(state.level)persistFromDOM();
@@ -2946,42 +3340,12 @@ function updateSrcInfo(){
   const lvl=state.level, classes=classesFromConfig(lvl), studs=state.studentsByLevel[lvl]||[];
   document.getElementById("srcInfo").innerHTML=`Classes cibles : <b>${classes.map(c=>c.nom).join(", ")}</b> &nbsp;·&nbsp; cible ≈ <b>${Math.round(studs.length/classes.length)}</b> élèves/classe`;
 }
-function rebuildPPS(){
-  const lvl=state.level, cfg=getConfig(lvl), classes=classesFromConfig(lvl);
-  const students=state.studentsByLevel[lvl]||[];
-  const isPPS=s=>norm(s.acc).includes("PPS");
-  const ppsList=students.filter(isPPS);
-  const host=document.getElementById("ppsHost"), tog=document.getElementById("groupPPS");
-  const wrap=document.getElementById("ppsHostWrap"), info=document.getElementById("ppsInfo");
-  const bindChecked=[...document.querySelectorAll("#bindToggles input:checked")].map(c=>c.value);
-  host.innerHTML=classes.map((c,ci)=>`<option value="${ci}">${c.nom}</option>`).join("");
-  const ppsReqOf=s=>allOptionKeys(lvl).filter(k=>bindChecked.includes(k)&&norm([s.lv2,s.latin,s.cham,s.options].join(" ")).includes(k));
-  const compatCount=ci=>ppsList.filter(s=>ppsReqOf(s).every(k=>classes[ci].offers.includes(k))).length;
-  let bestCi=0,bestN=-1;classes.forEach((c,ci)=>{const n=compatCount(ci);if(n>bestN){bestN=n;bestCi=ci;}});
-  const want=(cfg.ppsHost!=null&&+cfg.ppsHost<classes.length)?+cfg.ppsHost:bestCi;
-  host.value=String(want);
-  function updatePPSInfo(){
-    if(!ppsList.length){document.getElementById("ppsTog").style.display="none";wrap.style.display="none";info.textContent="Aucun élève PPS détecté à ce niveau.";return;}
-    document.getElementById("ppsTog").style.display="";
-    const on=tog.checked; wrap.style.display=on?"inline-flex":"none";
-    document.getElementById("ppsTog").classList.toggle("on",on);
-    const ci=+host.value, cc=compatCount(ci);
-    if(on) info.innerHTML = cc<ppsList.length
-      ? `${ppsList.length} élève(s) PPS regroupé(s) en <b>${classes[ci].nom}</b>. ⚠ ${ppsList.length-cc} y porterai(en)t une option non proposée (signalé en rouge).`
-      : `${ppsList.length} élève(s) PPS regroupé(s) en <b>${classes[ci].nom}</b> — aucune incompatibilité d'option.`;
-    else info.textContent=`${ppsList.length} élève(s) PPS détecté(s) — actuellement répartis comme les autres accompagnements.`;
-  }
-  tog.onchange=()=>{persistFromDOM();updatePPSInfo();autosave();syncLevelToServer();};
-  host.onchange=()=>{persistFromDOM();updatePPSInfo();autosave();syncLevelToServer();};
-  updatePPSInfo();
-}
-function refreshSliderVals(){["wEff","wSex","wAcc","wBrass","wBehav"].forEach(id=>{const el=document.getElementById(id);el.parentElement.querySelector(".val").textContent=el.value;});}
-["wEff","wSex","wAcc","wBrass","wBehav"].forEach(id=>{const el=document.getElementById(id);el.addEventListener("input",refreshSliderVals);el.addEventListener("change",()=>{if(state.level){persistFromDOM();autosave();syncLevelToServer();}});});
+function refreshSliderVals(){["wEff","wSex","wAcc","wBrass","wBehav","wRelation"].forEach(id=>{const el=document.getElementById(id);el.parentElement.querySelector(".val").textContent=el.value;});}
+["wEff","wSex","wAcc","wBrass","wBehav","wRelation"].forEach(id=>{const el=document.getElementById(id);el.addEventListener("input",refreshSliderVals);el.addEventListener("change",()=>{if(state.level){persistFromDOM();autosave();syncLevelToServer();}});});
 
 /* ---------- algorithme ---------- */
 function reqKW(s, binding){
-  const blob=norm([s.lv2,s.latin,s.cham,s.options].join(" | "));
-  return [...binding].filter(k=>blob.includes(k));
+  return [...binding].filter(k=>studentHasOption(s,k));
 }
 function accTokens(s){return ACC_TOKENS.filter(t=>norm(s.acc).includes(t));}
 function hasAcc(s){return s.acc&&s.acc.trim()!=="";}
@@ -2993,8 +3357,9 @@ function hydrate(lvl, binding, classes){
     return {...s,idx:i,req:reqKW(s,binding),accF:hasAcc(s),bhav:bhavOf(lvl,s),priority:!!meta.priority,pedProfile:meta.profile||"",sensitiveNote:meta.note||""};
   });
   students.forEach(s=>{
-    s.compat=classes.map((c,ci)=>s.req.every(k=>c.offers.includes(k))?ci:-1).filter(x=>x>=0);
-    if(!s.compat.length)s.compat=classes.map((_,i)=>i);
+    s.compat=classes.map((c,ci)=>s.req.every(k=>classOffersOption(c,k))?ci:-1).filter(x=>x>=0);
+    s.noCompatibleClass=s.req.length>0&&!s.compat.length;
+    if(!s.compat.length&&!s.req.length)s.compat=classes.map((_,i)=>i);
   });
   return students;
 }
@@ -3005,19 +3370,20 @@ function compute(){
   persistFromDOM();
   const cfg=getConfig(lvl);
   state.classes=classesFromConfig(lvl);
-  state.binding=new Set(cfg.binding);
+  state.binding=effectiveBindingForLevel(lvl, cfg, state.classes);
+  cfg.binding=[...state.binding];
   state.weights={...cfg.weights};
   const classes=state.classes;
   const students=hydrate(lvl, state.binding, classes);
   const C=classes.length, N=students.length;
   if (!N) { toast("Aucun élève à répartir. Veuillez en ajouter."); return; }
+  const incompatible=students.filter(s=>s.noCompatibleClass);
+  if(incompatible.length){
+    const detail=incompatible.slice(0,8).map(s=>`${s.nom} ${s.prenom||""} (${s.req.join(", ")})`).join("\n");
+    alert(`Impossible de générer : ${incompatible.length} élève(s) portent une option cochée comme contrainte forte, mais aucune classe cible ne propose cette option.\n\n${detail}${incompatible.length>8?"\n...":""}\n\nPour corriger : dans la structure ou en saisie manuelle, cochez CHAM sur la classe qui doit accueillir les élèves CHAM, ou décochez CHAM dans les contraintes fortes.`);
+    return;
+  }
   
-  const isPPS=s=>norm(s.acc).includes("PPS");
-  const ppsList=students.filter(isPPS);
-  const groupPPS=cfg.groupPPS && ppsList.length>0;
-  const ppsHostCi=Math.min(C-1, Math.max(0, parseInt(cfg.ppsHost||0)));
-  state.ppsHost=groupPPS? ppsHostCi : -1;
-
   const w=state.weights, rng=mulberry32(state.seed);
   const cl=classes.map(()=>({ids:[],nF:0,nM:0,nAcc:0,nBhav:0,nPriority:0,profiles:{},orig:{}}));
   const globalF=students.filter(s=>s.sexe==="F").length, fRatio=N? globalF/N:.5;
@@ -3040,17 +3406,72 @@ function compute(){
     const ln=lockOf(lvl,s);
     if(ln){const ci=classes.findIndex(c=>c.nom===ln); if(ci>=0)forced[s.idx]=ci;}
   });
-  if(groupPPS) ppsList.forEach(s=>{ if(forced[s.idx]==null) forced[s.idx]=ppsHostCi; });
   students.forEach(s=>{ if(forced[s.idx]!=null){s.locked=true; place(s,forced[s.idx]);} });
 
-  const lockedCi=(state.classLocks[lvl]||[]).map(nm=>classes.findIndex(c=>c.nom===nm)).filter(i=>i>=0);
-  if(lockedCi.length) students.forEach(s=>{
-    if(forced[s.idx]!=null)return;
-    const filtered=s.compat.filter(ci=>!lockedCi.includes(ci));
-    if(filtered.length)s.compat=filtered;
-  });
+	  const lockedCi=(state.classLocks[lvl]||[]).map(nm=>classes.findIndex(c=>c.nom===nm)).filter(i=>i>=0);
+	  if(lockedCi.length) students.forEach(s=>{
+	    if(forced[s.idx]!=null)return;
+	    const filtered=s.compat.filter(ci=>!lockedCi.includes(ci));
+	    if(filtered.length)s.compat=filtered;
+	  });
 
-  const pool=students.filter(s=>!s.locked).map(s=>s.idx);
+	  const placeTogetherGroups=()=>{
+	    if(!relationWeightFactor(lvl))return;
+	    const idx=relationIndexFor(lvl, students);
+	    const unplaced=students.filter(s=>!s.locked&&s.cls==null&&idx.together.has(skey(s)));
+	    const seen=new Set();
+	    const components=[];
+	    unplaced.forEach(start=>{
+	      const startKey=skey(start);
+	      if(seen.has(startKey))return;
+	      const stack=[start], comp=[];
+	      seen.add(startKey);
+	      while(stack.length){
+	        const s=stack.pop();
+	        comp.push(s);
+	        (idx.together.get(skey(s))||new Set()).forEach(pk=>{
+	          const p=students.find(x=>skey(x)===pk);
+	          const pKey=p?skey(p):"";
+	          if(p&&!p.locked&&p.cls==null&&!seen.has(pKey)){
+	            seen.add(pKey);
+	            stack.push(p);
+	          }
+	        });
+	      }
+	      if(comp.length>1)components.push(comp);
+	    });
+	    components.sort((a,b)=>b.length-a.length);
+	    components.forEach(comp=>{
+	      if(comp.some(s=>s.cls!=null))return;
+	      const chunks=comp.length<=6 ? [comp] : [];
+	      if(comp.length>6){
+	        const waiting=[...comp];
+	        while(waiting.length){
+	          const a=waiting.shift();
+	          const partnerIdx=waiting.findIndex(b=>(idx.together.get(skey(a))||new Set()).has(skey(b)));
+	          if(partnerIdx>=0)chunks.push([a,waiting.splice(partnerIdx,1)[0]]);
+	          else chunks.push([a]);
+	        }
+	      }
+	      chunks.forEach(group=>{
+	        if(group.length<2||group.some(s=>s.cls!=null))return;
+	        const candidates=classes.map((_,ci)=>ci).filter(ci=>
+	          group.every(s=>s.compat.includes(ci)) &&
+	          cl[ci].ids.length + group.length <= classCapacity(lvl, classes[ci].nom, Infinity)
+	        );
+	        if(!candidates.length)return;
+	        let best=candidates[0], bestCost=Infinity;
+	        candidates.forEach(ci=>{
+	          const c=group.reduce((sum,s)=>sum+costAdd(s,ci),0);
+	          if(c<bestCost){bestCost=c;best=ci;}
+	        });
+	        group.forEach(s=>place(s,best));
+	      });
+	    });
+	  };
+	  placeTogetherGroups();
+
+	  const pool=students.filter(s=>!s.locked&&s.cls==null).map(s=>s.idx);
   const order=pool.sort((a,b)=>{
     const d=students[a].compat.length-students[b].compat.length; if(d)return d;
     const bb=students[b].bhav-students[a].bhav; if(bb)return bb;
@@ -3069,42 +3490,118 @@ function compute(){
     const profiles=[...new Set(students.map(s=>s.pedProfile).filter(Boolean))];
     profiles.forEach(p=>sc+=variance(cl.map(c=>c.profiles[p]||0))*7);
     classes.forEach((c,ci)=>{const cap=classCapacity(lvl,c.nom,Infinity); if(cl[ci].ids.length>cap)sc+=(cl[ci].ids.length-cap)*400;});
-    relationsOf(lvl).forEach(rel=>{
-      const a=students.find(s=>skey(s)===rel.a), b=students.find(s=>skey(s)===rel.b);
-      if(!a||!b||a.cls==null||b.cls==null)return;
-      if(rel.type==="separate"&&a.cls===b.cls)sc+=220;
-      if(rel.type==="together"&&a.cls!==b.cls)sc+=120;
-    });
-    let osp=0;cl.forEach(c=>{for(const k in c.orig)if(c.orig[k]>0)osp+=c.orig[k]*c.orig[k];});
-    sc+=w.brass*osp*.12;
-    return sc;
-  };
-  
-  let cur=gscore();
-  const M=order.length;
-  const iters=Math.min(20000, 80*N);
-  if(M>1) for(let it=0;it<iters;it++){
+	    sc+=relationScorePenalty(lvl, students);
+	    let osp=0;cl.forEach(c=>{for(const k in c.orig)if(c.orig[k]>0)osp+=c.orig[k]*c.orig[k];});
+	    sc+=w.brass*osp*.12;
+	    return sc;
+	  };
+
+	  const relationIssues=()=>{
+	    const idx=relationIndexFor(lvl, students);
+	    const issues=[];
+	    idx.relations.forEach(rel=>{
+	      if(rel.type==="separate"&&rel.a.cls!=null&&rel.b.cls!=null&&rel.a.cls===rel.b.cls)issues.push({type:"separate",a:rel.a,b:rel.b});
+	    });
+	    students.forEach(s=>{
+	      if(s.cls==null)return;
+	      const partners=[...(idx.together.get(skey(s))||[])].map(k=>students.find(x=>skey(x)===k)).filter(p=>p&&p.cls!=null);
+	      if(partners.length&&!partners.some(p=>p.cls===s.cls))issues.push({type:"lonely",s,partners});
+	    });
+	    return issues;
+	  };
+	  const classHasRoom=ci=>cl[ci].ids.length<classCapacity(lvl, classes[ci].nom, Infinity);
+	  const canMoveTo=(s,ci)=>s && !s.locked && ci!==s.cls && s.compat.includes(ci) && classHasRoom(ci);
+	  const moveAndScore=(s,to)=>{
+	    const from=s.cls;
+	    unplace(s,from);place(s,to);
+	    const sc=gscore();
+	    if(sc<cur){cur=sc;return true;}
+	    unplace(s,to);place(s,from);
+	    return false;
+	  };
+	  const swapAndScore=(s,to)=>{
+	    if(!s || s.locked || !s.compat.includes(to) || to===s.cls)return false;
+	    const from=s.cls;
+	    const occupants=cl[to].ids.map(id=>students[id]).filter(t=>t && !t.locked && t.compat.includes(from));
+	    occupants.sort((a,b)=>relationPenaltyForPlacement(lvl,students,a,from)-relationPenaltyForPlacement(lvl,students,b,from));
+	    for(const t of occupants){
+	      unplace(s,from);unplace(t,to);place(s,to);place(t,from);
+	      const sc=gscore();
+	      if(sc<cur){cur=sc;return true;}
+	      unplace(t,from);unplace(s,to);place(t,to);place(s,from);
+	    }
+	    return false;
+	  };
+	  const trySendTo=(s,to)=>canMoveTo(s,to) ? moveAndScore(s,to) : swapAndScore(s,to);
+	  const repairRelations=()=>{
+	    if(!relationWeightFactor(lvl))return;
+	    for(let pass=0;pass<80;pass++){
+	      const issues=relationIssues();
+	      if(!issues.length)return;
+	      let fixed=false;
+	      for(const issue of issues){
+	        if(issue.type==="lonely"){
+	          const targets=issue.partners.map(p=>p.cls).filter(ci=>ci!=null&&issue.s.compat.includes(ci));
+	          for(const ci of targets){if(trySendTo(issue.s,ci)){fixed=true;break;}}
+	          if(!fixed){
+	            const partnerTargets=[...new Set(issue.s.compat)].sort((x,y)=>costAdd(issue.s,x)-costAdd(issue.s,y));
+	            for(const p of issue.partners.filter(p=>!p.locked)){
+	              for(const ci of partnerTargets){if(p.compat.includes(ci)&&trySendTo(p,ci)&&trySendTo(issue.s,ci)){fixed=true;break;}}
+	              if(fixed)break;
+	            }
+	          }
+	        }else if(issue.type==="separate"){
+	          const {a,b}=issue;
+	          const targetsA=a.compat.filter(ci=>ci!==a.cls).sort((x,y)=>costAdd(a,x)-costAdd(a,y));
+	          for(const ci of targetsA){if(trySendTo(a,ci)){fixed=true;break;}}
+	          if(!fixed){
+	            const targetsB=b.compat.filter(ci=>ci!==b.cls).sort((x,y)=>costAdd(b,x)-costAdd(b,y));
+	            for(const ci of targetsB){if(trySendTo(b,ci)){fixed=true;break;}}
+	          }
+	        }
+	        if(fixed)break;
+	      }
+	      if(!fixed)return;
+	    }
+	  };
+	  
+	  let cur=gscore();
+	  const M=order.length;
+	  const iters=Math.min(20000, 80*N);
+	  if(M>1) for(let it=0;it<iters;it++){
     const s=students[order[(rng()*M)|0]];
     if(s.compat.length<2)continue;
     const from=s.cls, to=s.compat[(rng()*s.compat.length)|0];
     if(to===from)continue;
     unplace(s,from);place(s,to);
-    const sc=gscore();
-    if(sc<=cur)cur=sc; else {unplace(s,to);place(s,from);}
-  }
-  
-  state.students=students;
+	    const sc=gscore();
+	    if(sc<=cur)cur=sc; else {unplace(s,to);place(s,from);}
+	  }
+	  repairRelations();
+	  
+	  state.students=students;
   state.result=cl.map((c,ci)=>({...classes[ci], ids:c.ids.slice()}));
-  state.resultByLevel[lvl]={level:lvl, ppsHost:state.ppsHost, classes:state.result.map(c=>({nom:c.nom,offers:[...c.offers],ids:c.ids.slice()}))};
-  
-  historyStack.clear();
-  render();
-  syncLevelToServer();
-}
+	  state.resultByLevel[lvl]={level:lvl, classes:state.result.map(c=>({nom:c.nom,offers:[...c.offers],ids:c.ids.slice()}))};
+	  
+	  historyStack.clear();
+	  render();
+	  const relSummary=relationOutcomeSummary(lvl, students);
+	  const genInfo=document.getElementById("genInfo");
+	  if(genInfo){
+	    const totalRelations=relationsOf(lvl).length;
+	    const chamStudents=students.filter(s=>studentHasOption(s,"CHAM"));
+	    const chamClasses=[...new Set(chamStudents.map(s=>classes[s.cls]?.nom).filter(Boolean))];
+	    const parts=[];
+	    if(chamStudents.length)parts.push(`CHAM : ${chamStudents.length} élève(s) placé(s) en ${chamClasses.join(", ") || "classe inconnue"}.`);
+	    if(totalRelations)parts.push(`Relations : ${relSummary.separateBad.length} séparation(s) non respectée(s), ${relSummary.togetherLonely.length} élève(s) sans partenaire demandé.`);
+	    genInfo.textContent=parts.join(" ");
+	  }
+	  syncLevelToServer();
+	}
 
 /* ---------- rendu ---------- */
 function studentById(i){return state.students[i];}
-function compatible(s,classObj){return s.req.every(k=>classObj.offers.includes(k));}
+function compatible(s,classObj){return s.req.every(k=>classOffersOption(classObj,k));}
 
 function classQuality(level, classObj, ci, result = state.result, students = state.students) {
   const ids = classObj.ids || [];
@@ -3129,15 +3626,18 @@ function classQuality(level, classObj, ci, result = state.result, students = sta
   const profileCounts = {};
   studs.forEach(s=>{const p=metaOf(level,s).profile;if(p)profileCounts[p]=(profileCounts[p]||0)+1;});
   Object.values(profileCounts).forEach(n=>{if(n>2) penalty += (n-2)*4;});
-  relationsOf(level).forEach(rel=>{
-    const a=students.find(s=>skey(s)===rel.a), b=students.find(s=>skey(s)===rel.b);
-    if(!a||!b)return;
-    const inA=ids.includes(a.idx), inB=ids.includes(b.idx);
-    if(rel.type==="separate" && inA && inB) penalty += 25;
-    if(rel.type==="together" && (inA || inB) && !(inA && inB)) penalty += 10;
-  });
-  return { score: Math.max(0, Math.round(100 - penalty)), total, f, m, acc, b1, b2, priority, cap: Number.isFinite(cap)?cap:null };
-}
+	  const relFactor=relationWeightFactor(level);
+	  const relIdx=relationIndexFor(level, students);
+	  relIdx.relations.forEach(rel=>{
+	    const inA=ids.includes(rel.a.idx), inB=ids.includes(rel.b.idx);
+	    if(rel.type==="separate" && inA && inB) penalty += 45*relFactor;
+	  });
+	  studs.forEach(s=>{
+	    const partners=[...(relIdx.together.get(skey(s))||[])].map(k=>students.find(x=>skey(x)===k)).filter(Boolean);
+	    if(partners.length&&!partners.some(p=>ids.includes(p.idx))) penalty += 30*relFactor;
+	  });
+	  return { score: Math.max(0, Math.round(100 - penalty)), total, f, m, acc, b1, b2, priority, cap: Number.isFinite(cap)?cap:null };
+	}
 
 function overallQuality() {
   if(!state.result||!state.students)return {score:0, rows:[]};
@@ -3229,7 +3729,7 @@ function renderSuggestions(){
     const s=suggestions[+btn.dataset.applySuggestion];
     historyStack.pushState("Suggestion de correction");
     moveInResult(state.result,s.id,s.to);
-    state.resultByLevel[state.level]={level:state.level,ppsHost:state.ppsHost,classes:state.result.map(c=>({nom:c.nom,offers:[...c.offers],ids:c.ids.slice()}))};
+    state.resultByLevel[state.level]={level:state.level,classes:state.result.map(c=>({nom:c.nom,offers:[...c.offers],ids:c.ids.slice()}))};
     render(false); syncLevelToServer(); toast("Suggestion appliquée.");
   });
 }
@@ -3348,8 +3848,6 @@ function render(scroll=true){
     const orig={};studs.forEach(s=>{if(s.origine)orig[s.origine]=(orig[s.origine]||0)+1;});
     const origStr=Object.keys(orig).sort().map(o=>`${o}:${orig[o]}`).join("  ");
     const offersHtml=c.offers.filter(o=>o!=="ESPAGNOL").map(o=>`<span class="ob">${optionLabel(o)}</span>`).join("")||`<span class="ob">tronc commun</span>`;
-    const ppsBadge = (ci===state.ppsHost)? `<span class="ob" style="background:var(--bad-light);border-color:var(--bad);color:var(--bad)">Pôle PPS</span>` : "";
-    
     const cards=studs.map(s=>{
       const bad=!compatible(s,c); if(bad)flags++;
       const opt=detectKW([s.lv2,s.latin,s.cham,s.chorale,s.options].join(" ")).map(o=>optionLabel(o));
@@ -3394,7 +3892,7 @@ function render(scroll=true){
             <span class="eff">${studs.length} <span style="color:${effs[ci]>target+0.5?'var(--warn)':(effs[ci]<target-0.5?'var(--c0)':'var(--ok)')}">élèves</span></span>
           </span>
         </div>
-        <div class="offers">${ppsBadge}${offersHtml}</div>
+        <div class="offers">${offersHtml}</div>
       </div>
       <div class="minibars">
         <div class="mbar"><span class="lbl">F / G</span><span class="track"><i style="width:${f/tot*100}%;background:var(--f)"></i><i style="width:${m/tot*100}%;background:var(--m)"></i></span><span class="num">${f}/${m}</span></div>
@@ -3422,13 +3920,12 @@ function render(scroll=true){
   else wb.classList.remove("show");
   
   if(scroll)res.scrollIntoView({behavior:"smooth",block:"start"});
-  if(state.level&&state.result) {
-    state.resultByLevel[state.level]={
-      level:state.level,
-      ppsHost:state.ppsHost,
-      classes:state.result.map(c=>({nom:c.nom,offers:[...c.offers],ids:c.ids.slice()}))
-    };
-  }
+	  if(state.level&&state.result) {
+	    state.resultByLevel[state.level]={
+	      level:state.level,
+	      classes:state.result.map(c=>({nom:c.nom,offers:[...c.offers],ids:c.ids.slice()}))
+	    };
+	  }
   renderQualityPanel();
   autosave();
 }
@@ -3849,6 +4346,7 @@ function renderHome(){
     ${currentUserRole === 'guru' ? `<button class="btn ghost" id="homeMeetingBtn">Mode réunion</button>` : ""}
     ${currentUserRole === 'guru' ? `<button class="btn ghost" id="homeExportClassesBtn">Fiches par classe</button>` : ""}
     <button class="btn ghost" id="homeVersionsBtn">Versions</button>
+    <a class="btn ghost" id="homeGuideBtn" href="docs/modes_emploi_enseignants/mode_emploi_complet.html" target="_blank" rel="noopener">Mode d'emploi général</a>
   `;
   const openBtn = document.getElementById("homeOpenLevelBtn");
   if (openBtn) openBtn.onclick = () => openLevelFromHome(primaryLevel);
@@ -4056,16 +4554,16 @@ function levelReviewItems(level) {
     else if (b1 + b2 >= 5) add("warn", `Profils à surveiller en ${c.nom}`, `${b1 + b2} élève(s) signalé(s) dans la même classe.`);
   });
 
-  relationsOf(level).forEach(rel => {
-    const a = students.find(s => skey(s) === rel.a);
-    const b = students.find(s => skey(s) === rel.b);
-    if (!a || !b) return;
-    const ca = result.classes.find(c => (c.ids || []).includes(students.indexOf(a)));
-    const cb = result.classes.find(c => (c.ids || []).includes(students.indexOf(b)));
-    if (!ca || !cb) return;
-    if (rel.type === "separate" && ca.nom === cb.nom) add("bad", "Contrainte à séparer non respectée", `${a.nom} ${a.prenom || ""} et ${b.nom} ${b.prenom || ""} sont en ${ca.nom}.`);
-    if (rel.type === "together" && ca.nom !== cb.nom) add("warn", "Contrainte à regrouper non respectée", `${a.nom} ${a.prenom || ""} est en ${ca.nom}, ${b.nom} ${b.prenom || ""} en ${cb.nom}.`);
-  });
+	  const reviewStudents = students.map((s, idx) => ({...s, idx, cls:null}));
+	  result.classes.forEach((c, ci) => (c.ids || []).forEach(id => { if(reviewStudents[id]) reviewStudents[id].cls = ci; }));
+	  const relSummary = relationOutcomeSummary(level, reviewStudents);
+	  relSummary.separateBad.forEach(rel => {
+	    add("bad", "Contrainte à séparer non respectée", `${rel.a.nom} ${rel.a.prenom || ""} et ${rel.b.nom} ${rel.b.prenom || ""} sont en ${result.classes[rel.a.cls]?.nom || "la même classe"}.`);
+	  });
+	  relSummary.togetherLonely.forEach(row => {
+	    const wanted = row.partners.map(p => `${p.nom} ${p.prenom || ""}`.trim()).join(", ");
+	    add("warn", "Contrainte à regrouper non respectée", `${row.student.nom} ${row.student.prenom || ""} n'a aucun partenaire demandé dans sa classe (${wanted}).`);
+	  });
 
   const optionCounts = {};
   students.forEach((s, idx) => {
@@ -4354,6 +4852,7 @@ function renderBhav(){
   const list=state.studentsByLevel[lvl] || [];
   let n1=0,n2=0,nSensitive=0,nProfile=0;list.forEach(s=>{const v=bhavOf(lvl,s);if(v===1)n1++;else if(v===2)n2++;const m=metaOf(lvl,s);if(m.priority)nSensitive++;if(m.profile)nProfile++;});
   document.getElementById("bhavCounts").innerHTML=`${list.length} élèves · <b>${n1}</b> à surveiller · <b>${n2}</b> perturbateur(s) · <b>${nSensitive}</b> sensible(s) · <b>${nProfile}</b> profilé(s)`;
+  renderBhavRelationsSummary(lvl);
   const body=document.getElementById("bhavBody");
   const rows=list.map((s,i)=>({s,i})).filter(({s})=>!filt||norm(s.nom+" "+s.prenom).includes(filt))
     .sort((a,b)=>a.s.nom.localeCompare(b.s.nom,'fr'));
@@ -4361,7 +4860,8 @@ function renderBhav(){
   body.innerHTML=rows.map(({s,i})=>{
     const v=bhavOf(lvl,s);
     const meta=metaOf(lvl,s);
-    const disableB = state.readOnly ? 'disabled' : '';
+    const canEditB = canEditBehaviourLevel(lvl);
+    const disableB = canEditB ? '' : 'disabled';
     const rClass = v === 1 ? 'bhav-row-warn' : (v === 2 ? 'bhav-row-danger' : '');
     return `<tr class="${rClass}"><td class="nm">${s.nom} <small>${s.prenom}</small></td><td style="color:var(--ink-soft)">${s.origine||"—"}</td>
       <td><span class="seg" data-i="${i}">
@@ -4380,29 +4880,56 @@ function renderBhav(){
   }).join("")||`<tr><td colspan="5" style="text-align:center;color:var(--ink-soft);padding:20px">Aucun élève ne correspond.</td></tr>`;
   
   body.querySelectorAll(".seg button").forEach(btn=>btn.onclick=()=>{
-    if (state.readOnly) return;
+    if (!canEditBehaviourLevel(lvl)) return;
     const i=+btn.parentElement.dataset.i, v=+btn.dataset.v;
     setBhav(lvl, state.studentsByLevel[lvl][i], v);
     autosave(); renderBhav();
     if(state.result) render(false);
-    syncLevelToServer();
+    syncBehaviourToServer(lvl);
   });
   body.querySelectorAll(".bhav-profile").forEach(sel=>sel.onchange=()=>{
-    if (state.readOnly) return;
+    if (!canEditBehaviourLevel(lvl)) return;
     const s=state.studentsByLevel[lvl][+sel.dataset.i];
     setMeta(lvl,s,{profile:sel.value});
     autosave(); renderBhav();
-    if(state.result) { state.students=hydrate(lvl,state.binding||new Set(getConfig(lvl).binding),state.classes||classesFromConfig(lvl)); render(false); }
-    syncLevelToServer();
+    if(state.result) { state.classes=state.classes||classesFromConfig(lvl); setEffectiveBinding(lvl,state.classes); state.students=hydrate(lvl,state.binding,state.classes); render(false); }
+    syncBehaviourToServer(lvl);
   });
   body.querySelectorAll(".bhav-sensitive").forEach(cb=>cb.onchange=()=>{
-    if (state.readOnly) return;
+    if (!canEditBehaviourLevel(lvl)) return;
     const s=state.studentsByLevel[lvl][+cb.dataset.i];
     setMeta(lvl,s,{priority:cb.checked});
     autosave(); renderBhav();
-    if(state.result) { state.students=hydrate(lvl,state.binding||new Set(getConfig(lvl).binding),state.classes||classesFromConfig(lvl)); render(false); }
-    syncLevelToServer();
+    if(state.result) { state.classes=state.classes||classesFromConfig(lvl); setEffectiveBinding(lvl,state.classes); state.students=hydrate(lvl,state.binding,state.classes); render(false); }
+    syncBehaviourToServer(lvl);
   });
+}
+
+function relationStudentLabel(level, key) {
+  const list = state.studentsByLevel[level] || [];
+  const s = relationStudentResolver(list)(key);
+  return s ? `${s.nom} ${s.prenom || ""}`.trim() : "Élève supprimé";
+}
+
+function renderBhavRelationsSummary(level) {
+  const host = document.getElementById("bhavRelationsSummary");
+  if (!host) return;
+  const rels = relationsOf(level);
+  const separate = rels.filter(r => r.type === "separate").length;
+  const together = rels.filter(r => r.type === "together").length;
+  const listHtml = rels.length
+    ? rels.map(r => `<div class="relation-chip">
+        <span><b>${escapeHtml(relationStudentLabel(level, r.a))}</b> ${r.type==="separate"?"à séparer de":"à regrouper avec"} <b>${escapeHtml(relationStudentLabel(level, r.b))}</b></span>
+      </div>`).join("")
+    : `<div class="bhav-relations-empty">Aucune contrainte relationnelle renseignée pour ce niveau.</div>`;
+  host.innerHTML = `<div class="bhav-relations-head">
+    <div class="bhav-relations-title">Contraintes relationnelles du niveau</div>
+    <div class="bhav-relations-counts">
+      <span class="relation-count-pill">${separate} à séparer</span>
+      <span class="relation-count-pill">${together} à regrouper</span>
+    </div>
+  </div>
+  <div class="bhav-relations-list">${listHtml}</div>`;
 }
 
 /* ---------- versions ---------- */
@@ -4437,12 +4964,12 @@ function restore(snap){
   state.resultByLevel=snap.resultByLevel||{};
   
   // compat anciens fichiers (v2) : ui + result uniques
-  if(!snap.config && snap.ui){
-    const lv=snap.ui.level; state.config[lv]=Object.assign(defaultConfig(lv),{
-      structMode:snap.ui.structMode, mNb:+snap.ui.mNb||4, binding:snap.ui.binding||[],
-      weights:snap.ui.weights||defaultConfig(lv).weights, groupPPS:!!snap.ui.groupPPS, ppsHost:snap.ui.ppsHost||0});
-    if(snap.result)state.resultByLevel[snap.result.level]=snap.result;
-  }
+	  if(!snap.config && snap.ui){
+	    const lv=snap.ui.level; state.config[lv]=Object.assign(defaultConfig(lv),{
+	      structMode:snap.ui.structMode, mNb:+snap.ui.mNb||4, binding:snap.ui.binding||[],
+	      weights:snap.ui.weights||defaultConfig(lv).weights});
+	    if(snap.result)state.resultByLevel[snap.result.level]=snap.result;
+	  }
   
   ["dropStudents","dropStructure"].forEach(id=>document.getElementById(id).classList.add("loaded"));
   document.getElementById("dropStudents").querySelector(".fn").textContent="version restaurée";
@@ -4760,6 +5287,7 @@ const openStudsBtn = document.getElementById("manageStudentsBtn");
 openStudsBtn.onclick = () => {
   if (!state.level) return;
   document.getElementById("studentModalLevelTitle").textContent = state.level.replace('e', 'ème');
+  updateStudentModalPermissions();
   renderStudentManagerList();
   studOverlay.classList.add("active");
 };
@@ -4770,11 +5298,25 @@ function closeStudentModal() {
 document.getElementById("closeStudentsModalBtn").onclick = closeStudentModal;
 document.getElementById("closeStudentsModalBtn2").onclick = closeStudentModal;
 
+function updateStudentModalPermissions() {
+  const relationOnly = isBehaviourRole(currentUserRole);
+  const form = document.querySelector("#studentsModalOverlay .student-form-grid");
+  if (form) form.style.display = relationOnly ? "none" : "grid";
+  const title = document.querySelector("#studentsModalOverlay .modal-header h3");
+  if (title) {
+    title.innerHTML = relationOnly
+      ? `Contraintes relationnelles (<span id="studentModalLevelTitle">${state.level ? state.level.replace('e', 'ème') : ''}</span>)`
+      : `Gérer la liste des élèves (<span id="studentModalLevelTitle">${state.level ? state.level.replace('e', 'ème') : ''}</span>)`;
+  }
+}
+
 function renderStudentManagerList() {
   const container = document.getElementById("studentListContainer");
   const list = state.studentsByLevel[state.level] || [];
   const relA = document.getElementById("relA");
   const relB = document.getElementById("relB");
+  const canEditBehaviour = canEditBehaviourLevel(state.level);
+  const canEditRelations = canEditRelationsLevel(state.level);
   
   document.getElementById("studentModalCount").textContent = list.length;
   const opts = list.map((s,i)=>`<option value="${i}">${escapeHtml(s.nom)} ${escapeHtml(s.prenom||"")}</option>`).join("");
@@ -4800,55 +5342,59 @@ function renderStudentManagerList() {
         <div class="name">${s.nom} ${s.prenom} <span style="color:${s.sexe==='F'?'var(--f)':'var(--m)'}">(${s.sexe})</span></div>
         <div class="meta">Origine: <b>${s.origine || '—'}</b> · Options: ${optLabel} · Dispositifs: ${accLabel}</div>
         <div class="student-meta-grid">
-          <select data-meta-idx="${origIdx}" data-meta-key="profile">
+          <select data-meta-idx="${origIdx}" data-meta-key="profile" ${canEditBehaviour ? "" : "disabled"}>
             <option value="">Profil pédagogique</option>
             <option value="autonome" ${meta.profile==="autonome"?"selected":""}>Autonome</option>
             <option value="fragile" ${meta.profile==="fragile"?"selected":""}>Fragile</option>
             <option value="moteur" ${meta.profile==="moteur"?"selected":""}>Moteur</option>
             <option value="cadre" ${meta.profile==="cadre"?"selected":""}>Besoin de cadre</option>
           </select>
-          <label class="tog ${meta.priority?'on':''}" style="margin:0"><input type="checkbox" data-meta-idx="${origIdx}" data-meta-key="priority" ${meta.priority?"checked":""}> Sensible</label>
-          <input type="text" data-meta-idx="${origIdx}" data-meta-key="note" value="${escapeHtml(meta.note||"")}" placeholder="Note courte interne">
+          <label class="tog ${meta.priority?'on':''}" style="margin:0"><input type="checkbox" data-meta-idx="${origIdx}" data-meta-key="priority" ${meta.priority?"checked":""} ${canEditBehaviour ? "" : "disabled"}> Sensible</label>
+          <input type="text" data-meta-idx="${origIdx}" data-meta-key="note" value="${escapeHtml(meta.note||"")}" placeholder="Note courte interne" ${canEditBehaviour ? "" : "disabled"}>
         </div>
       </div>
-      <div>
+      <div style="${isBehaviourRole(currentUserRole) ? "display:none" : ""}">
         <button class="btn sm danger" onclick="deleteStudent(${origIdx})" title="Supprimer cet élève">🗑</button>
       </div>
     </div>`;
   }).join("");
   container.querySelectorAll("[data-meta-idx]").forEach(el=>{
     el.onchange=()=>{
+      if (!canEditBehaviourLevel(state.level)) return;
       const s=list[+el.dataset.metaIdx];
       const key=el.dataset.metaKey;
       const value=key==="priority" ? el.checked : el.value;
       setMeta(state.level,s,{[key]:value});
       if(el.closest(".tog")) el.closest(".tog").classList.toggle("on", !!value);
       autosave();
-      syncLevelToServer();
-      if(state.result){state.students=hydrate(state.level,state.binding||new Set(getConfig(state.level).binding),state.classes||classesFromConfig(state.level));render(false);}
+      syncBehaviourToServer(state.level);
+      if(state.result){state.classes=state.classes||classesFromConfig(state.level);setEffectiveBinding(state.level,state.classes);state.students=hydrate(state.level,state.binding,state.classes);render(false);}
     };
+  });
+  ["relA","relB","relType","addRelationBtn"].forEach(id => {
+    const el = document.getElementById(id);
+    if (el) el.disabled = !canEditRelations;
   });
 }
 
-function renderRelationsList(){
-  const host=document.getElementById("relationList");
-  if(!host||!state.level)return;
-  const list=state.studentsByLevel[state.level]||[];
-  const byKey=Object.fromEntries(list.map(s=>[skey(s),`${s.nom} ${s.prenom||""}`]));
-  const rels=relationsOf(state.level);
-  if(!rels.length){host.innerHTML=`<div style="color:var(--ink-soft)">Aucune contrainte relationnelle.</div>`;return;}
-  host.innerHTML=rels.map((r,i)=>`<div class="relation-chip">
-    <span><b>${escapeHtml(byKey[r.a]||"Élève supprimé")}</b> ${r.type==="separate"?"à séparer de":"à regrouper avec"} <b>${escapeHtml(byKey[r.b]||"Élève supprimé")}</b></span>
-    <button class="btn ghost sm" data-del-rel="${i}">Suppr.</button>
-  </div>`).join("");
+	function renderRelationsList(){
+	  const host=document.getElementById("relationList");
+	  if(!host||!state.level)return;
+	  const rels=relationsOf(state.level);
+	  if(!rels.length){host.innerHTML=`<div style="color:var(--ink-soft)">Aucune contrainte relationnelle.</div>`;return;}
+	  host.innerHTML=rels.map((r,i)=>`<div class="relation-chip">
+	    <span><b>${escapeHtml(relationStudentLabel(state.level,r.a))}</b> ${r.type==="separate"?"à séparer de":"à regrouper avec"} <b>${escapeHtml(relationStudentLabel(state.level,r.b))}</b></span>
+	    ${canEditRelationsLevel(state.level) ? `<button class="btn ghost sm" data-del-rel="${i}">Suppr.</button>` : ""}
+	  </div>`).join("");
   host.querySelectorAll("[data-del-rel]").forEach(btn=>btn.onclick=()=>{
+    if (!canEditRelationsLevel(state.level)) return;
     relationsOf(state.level).splice(+btn.dataset.delRel,1);
-    renderRelationsList(); autosave(); syncLevelToServer(); if(state.result)render(false);
+    renderRelationsList(); renderBhavRelationsSummary(state.level); autosave(); syncRelationsToServer(state.level); if(state.result)render(false);
   });
 }
 
 document.getElementById("addRelationBtn").onclick=()=>{
-  if(!state.level||state.readOnly)return;
+  if(!state.level||!canEditRelationsLevel(state.level))return;
   const list=state.studentsByLevel[state.level]||[];
   const a=list[+document.getElementById("relA").value];
   const b=list[+document.getElementById("relB").value];
@@ -4858,7 +5404,21 @@ document.getElementById("addRelationBtn").onclick=()=>{
   const ka=skey(a), kb=skey(b);
   if(rels.some(r=>((r.a===ka&&r.b===kb)||(r.a===kb&&r.b===ka))&&r.type===type)){toast("Contrainte déjà présente.");return;}
   rels.push({a:ka,b:kb,type});
-  renderRelationsList(); autosave(); syncLevelToServer(); if(state.result)render(false);
+  renderRelationsList(); renderBhavRelationsSummary(state.level); autosave(); syncRelationsToServer(state.level); if(state.result)render(false);
+};
+
+document.getElementById("bhavRelationsBtn").onclick=()=>{
+  const lvl = document.getElementById("bhavLevel").value || state.level;
+  if (!lvl || !(state.studentsByLevel[lvl] || []).length) {
+    toast("Aucun élève disponible pour ce niveau.");
+    return;
+  }
+  state.level = lvl;
+  if (state.resultByLevel[lvl]) loadLevel(lvl);
+  document.getElementById("studentModalLevelTitle").textContent = lvl.replace('e', 'ème');
+  updateStudentModalPermissions();
+  renderStudentManagerList();
+  studOverlay.classList.add("active");
 };
 
 window.deleteStudent = (idx) => {
@@ -4877,7 +5437,7 @@ window.deleteStudent = (idx) => {
         c.ids = c.ids.map(id => id > idx ? id - 1 : id);
       });
       state.classes = classesFromConfig(state.level);
-      state.binding = new Set(getConfig(state.level).binding);
+      setEffectiveBinding(state.level, state.classes);
       state.students = hydrate(state.level, state.binding, state.classes);
     }
     
@@ -4931,7 +5491,7 @@ document.getElementById("addStudentSubmitBtn").onclick = () => {
     const newIdx = state.studentsByLevel[state.level].length - 1;
     state.result[0].ids.push(newIdx);
     state.classes = classesFromConfig(state.level);
-    state.binding = new Set(getConfig(state.level).binding);
+    setEffectiveBinding(state.level, state.classes);
     state.students = hydrate(state.level, state.binding, state.classes);
   }
   
@@ -4987,6 +5547,7 @@ document.getElementById("savePasswordsBtn").onclick = () => {
   const passwords = {
     guru: document.getElementById("pwGuru").value.trim(),
     reader: document.getElementById("pwReader").value.trim(),
+    'vie-scolaire': document.getElementById("pwVieScolaire").value.trim(),
     '6e': document.getElementById("pw6e").value.trim(),
     '5e': document.getElementById("pw5e").value.trim(),
     '4e': document.getElementById("pw4e").value.trim(),
@@ -4998,7 +5559,7 @@ document.getElementById("savePasswordsBtn").onclick = () => {
   }).then(payload => {
     securityFlags = payload.security || { defaultPasswordsActive: false };
     currentPasswords = null;
-    ["pwGuru","pwReader","pw6e","pw5e","pw4e","pw3e"].forEach(id => document.getElementById(id).value = "");
+    ["pwGuru","pwReader","pwVieScolaire","pw6e","pw5e","pw4e","pw3e"].forEach(id => document.getElementById(id).value = "");
     renderGuruDashboard();
     toast("Codes d'accès mis à jour sur le serveur.");
   }).catch(err => alert(err.message || "Mise à jour impossible."));
@@ -5133,17 +5694,16 @@ document.getElementById("portalConnectBtn").onclick = () => {
 };
 
 document.getElementById("portalBypassBtn").onclick = () => {
-  if (window.location.protocol === 'file:') {
-    document.getElementById("startupPortal").classList.remove("active");
-    if (ws) ws.close();
-  }
+  document.getElementById("startupPortal").classList.remove("active");
+  updateSaveIndicator("idle", SERVER_SYNC_ENABLED ? "Mode local" : "Mode local - serveur désactivé");
+  if (ws) ws.close();
 };
 
 window.onload = () => {
   const isLocalFile = window.location.protocol === 'file:';
   const portalBypassBtn = document.getElementById("portalBypassBtn");
 
-  if (isLocalFile) {
+  if (isLocalFile || !SERVER_SYNC_ENABLED) {
     portalBypassBtn.classList.remove("hidden");
   } else {
     portalBypassBtn.classList.add("hidden");
@@ -5168,8 +5728,9 @@ window.onload = () => {
   if (LS) LS.removeItem("__cc_sync_password");
 
   // Sans mot de passe stocké localement, le portail reste affiché actif.
-  if (isLocalFile) {
+  if (isLocalFile || !SERVER_SYNC_ENABLED) {
     document.getElementById("startupPortal").classList.remove("active");
+    updateSaveIndicator("idle", SERVER_SYNC_ENABLED ? "Mode local" : "Mode local - serveur désactivé");
   }
 };
 </script>

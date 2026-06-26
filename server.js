@@ -1415,6 +1415,51 @@ app.post('/api/admin/open', adminAuthMiddleware, (req, res) => {
   res.json({ ok: true, status: appStatus });
 });
 
+// POST /api/admin/purge - Supprimer toutes les données
+app.post('/api/admin/purge', adminAuthMiddleware, express.json(), (req, res) => {
+  try {
+    const confirm = req.body?.confirm;
+    if (confirm !== 'PURGE_ALL_DATA') {
+      return res.status(400).json({ error: 'Token de confirmation invalide.' });
+    }
+
+    // Supprimer toutes les sessions
+    const sessionsDir = path.join(__dirname, 'sessions');
+    if (fs.existsSync(sessionsDir)) {
+      const files = fs.readdirSync(sessionsDir);
+      for (const file of files) {
+        if (file !== 'backups') {
+          const filePath = path.join(sessionsDir, file);
+          if (fs.statSync(filePath).isFile()) {
+            fs.unlinkSync(filePath);
+          }
+        }
+      }
+    }
+
+    // Réinitialiser l'état de l'app
+    appStatus = {
+      isOpen: true,
+      closedAt: null,
+      closedBy: null,
+      message: null,
+    };
+    saveAppStatus(appStatus);
+
+    // Vider la sessions en mémoire
+    for (const code of Object.keys(loadedSessions)) {
+      delete loadedSessions[code];
+    }
+
+    auditLog('DATA_PURGED', { ip: clientIp(req) });
+    res.json({ ok: true, message: 'Toutes les données ont été supprimées.' });
+  } catch (err) {
+    console.error('[ERROR] Erreur lors de la purge:', err.message);
+    auditLog('DATA_PURGE_FAILED', { ip: clientIp(req), details: err.message });
+    res.status(500).json({ error: 'Erreur lors de la suppression des données.' });
+  }
+});
+
 app.use((err, req, res, next) => {
   if (err?.message?.startsWith('SESSION_UNREADABLE:')) {
     return res.status(503).json({

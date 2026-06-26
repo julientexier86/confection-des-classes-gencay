@@ -154,6 +154,24 @@ curl -H "X-Admin-Token: $ADMIN_TOKEN" \
 
 **Voir [FERMETURE_APPLICATION.md](FERMETURE_APPLICATION.md) pour les détails complets.**
 
+### 🗑️ Purger toutes les données
+
+Pour repartir de zéro entre deux campagnes, supprimez complètement toutes les données :
+
+**Via web :** `admin-panel.html` → Zone dangereuse → **« 🗑️ Supprimer toutes les données »**
+
+Double confirmation pour éviter les accidents. ⚠️ Action irréversible.
+
+**Via API :**
+```bash
+curl -X POST -H "X-Admin-Token: $ADMIN_TOKEN" \
+  -H "Content-Type: application/json" \
+  -d '{"confirm":"PURGE_ALL_DATA"}' \
+  https://jjclasses.lestexier.fr/api/admin/purge
+```
+
+---
+
 ## 📖 Mode d'emploi des enseignants
 
 **Consultez le [Mode d'emploi complet](docs/modes_emploi_enseignants/mode_emploi_complet.html)** disponible en :
