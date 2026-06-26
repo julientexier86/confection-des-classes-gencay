@@ -2,33 +2,76 @@
 <html lang="fr">
 <head>
 <meta charset="utf-8">
-<title>Application fermée</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Application fermée — Confection des classes</title>
 <style>
+  :root {
+    --accent: #246b63;
+    --ink: #0f1b29;
+    --ink-soft: #64748b;
+    --line: #e6eaf0;
+    --line-strong: #d4dbe3;
+  }
   * { box-sizing: border-box; margin: 0; padding: 0; }
   body {
-    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+    font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
     display: flex; align-items: center; justify-content: center;
-    min-height: 100vh; background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-    color: #333;
+    min-height: 100vh; background: #f4f6f8; color: var(--ink); padding: 24px;
   }
   .card {
-    background: white; padding: 48px 40px;
-    border-radius: 16px; box-shadow: 0 20px 60px rgba(0,0,0,0.3);
-    max-width: 480px; text-align: center;
+    background: #fff; border: 1px solid var(--line); border-radius: 20px;
+    box-shadow: 0 30px 70px rgba(15,27,41,0.14);
+    width: 100%; max-width: 880px; display: flex; overflow: hidden;
   }
-  h1 { font-size: 24px; margin-bottom: 16px; color: #1f4e79; }
-  .icon { font-size: 64px; margin-bottom: 24px; }
-  p { font-size: 16px; line-height: 1.6; color: #666; margin-bottom: 12px; }
-  .detail { font-size: 14px; color: #999; margin-top: 24px; font-style: italic; }
+  .side {
+    width: 44%; flex: none;
+    background: linear-gradient(155deg, #246b63, #163f3a); color: #fff;
+    padding: 44px 40px; display: flex; flex-direction: column; justify-content: center; gap: 16px;
+  }
+  .side img {
+    width: 220px; height: auto; background: #fff; border-radius: 9px; padding: 9px 11px;
+  }
+  .side .kicker { font-size: 11px; letter-spacing: .16em; text-transform: uppercase; color: #9fd8d0; font-weight: 700; }
+  .side h2 { font-size: 30px; font-weight: 800; letter-spacing: -.02em; line-height: 1.12; }
+  .side p { font-size: 14px; color: #cfeae6; line-height: 1.55; max-width: 320px; }
+  .body { flex: 1; min-width: 0; padding: 48px 44px; display: flex; flex-direction: column; align-items: flex-start; gap: 14px; }
+  .lock {
+    width: 56px; height: 56px; border-radius: 14px; background: #fff6df; border: 1px solid #ecd9a6;
+    display: grid; place-items: center; font-size: 28px; margin-bottom: 4px;
+  }
+  .body h1 { font-size: 24px; font-weight: 800; letter-spacing: -.01em; }
+  .body p { font-size: 15px; line-height: 1.6; color: var(--ink-soft); }
+  .body strong { color: var(--ink); }
+  .pill {
+    margin-top: 8px; display: inline-flex; align-items: center; gap: 8px;
+    font-size: 12.5px; font-weight: 700; color: var(--accent);
+    background: #eaf6f4; border: 1px solid #cde6e2; border-radius: 999px; padding: 7px 14px;
+  }
+  .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--accent); }
+  .detail { margin-top: 14px; font-size: 12.5px; color: #94a3b8; border-top: 1px solid var(--line); padding-top: 14px; width: 100%; }
+  @media (max-width: 720px) {
+    .card { flex-direction: column; max-width: 460px; }
+    .side { width: auto; padding: 34px 30px; }
+    .body { padding: 34px 30px; }
+  }
 </style>
 </head>
 <body>
-<div class="card">
-  <div class="icon">🔒</div>
-  <h1>Application fermée</h1>
-  <p>La confection des classes est actuellement <strong>indisponible</strong>.</p>
-  <p>Veuillez réessayer plus tard ou contactez l'administration.</p>
-  <div class="detail">Collège Jean Jaurès · Gençay</div>
-</div>
+  <div class="card">
+    <div class="side">
+      <img src="logo-etablissement.png" alt="Académie de Poitiers — Collège Jean Jaurès Gençay">
+      <span class="kicker">Collège Jean Jaurès — Gençay</span>
+      <h2>Confection<br>des classes</h2>
+      <p>Outil collaboratif de répartition et d'affectation des élèves.</p>
+    </div>
+    <div class="body">
+      <div class="lock">🔒</div>
+      <h1>Application fermée</h1>
+      <p>La confection des classes est actuellement <strong>indisponible</strong>.</p>
+      <p>Veuillez réessayer plus tard ou contacter l'administration de l'établissement.</p>
+      <span class="pill"><span class="dot"></span> L'application est volontairement fermée pour protéger les données</span>
+      <div class="detail">Collège Jean Jaurès · Gençay · Académie de Poitiers</div>
+    </div>
+  </div>
 </body>
 </html>
