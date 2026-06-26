@@ -242,7 +242,6 @@ Après ce test, changez votre token administrateur en quelque chose d'unique :
 ```
 ADMIN_TOKEN=a7kR2mP9xL5wQ8vN3tJ6yF1eS4oB0hG2
 ADMIN_TOKEN=Zt5KmX9nY2cD6pL8vR1wQ4sE3fA7jH0uB
-ADMIN_TOKEN=9mK3rJ7xL2cN5vT8pY1wS4eA6gF0hD1qZ
 ```
 
 2. Modifiez le fichier `.env` avec le nouveau token
