@@ -69,7 +69,7 @@ app.use((req, res, next) => {
   res.setHeader('Permissions-Policy', 'camera=(), microphone=(), geolocation=()');
   res.setHeader(
     'Content-Security-Policy',
-    "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; font-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self';"
+    "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: https://api.qrserver.com; connect-src 'self'; font-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self';"
   );
   next();
 });
@@ -88,6 +88,13 @@ setInterval(() => {
   }
   for (const [key, record] of loginFailures.entries()) {
     if (now - record.firstAt > LOGIN_WINDOW_MS) loginFailures.delete(key);
+  }
+  for (const code of Object.keys(loadedSessions)) {
+    const s = loadedSessions[code];
+    if (s && s._lastAccessedAt && now - s._lastAccessedAt > 60 * 60 * 1000) {
+      try { saveSession(code); } catch (_) {}
+      delete loadedSessions[code];
+    }
   }
 }, 15 * 60 * 1000).unref();
 
@@ -169,6 +176,66 @@ function defaultAliasPasswordMatches(role, password, stored) {
 
 function verifyRolePassword(role, password, stored) {
   return verifyPassword(password, stored) || defaultAliasPasswordMatches(role, password, stored);
+}
+
+function decodeBase32(str) {
+  const alphabet = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ234567';
+  const cleaned = str.replace(/=+$/, '').toUpperCase();
+  let bits = '';
+  const body = [];
+  for (let i = 0; i < cleaned.length; i++) {
+    const val = alphabet.indexOf(cleaned[i]);
+    if (val === -1) throw new Error('Invalid base32 character');
+    bits += val.toString(2).padStart(5, '0');
+  }
+  for (let i = 0; i + 8 <= bits.length; i += 8) {
+    body.push(parseInt(bits.slice(i, i + 8), 2));
+  }
+  return Buffer.from(body);
+}
+
+function getTOTP(secret, timeOffset = 0) {
+  const key = decodeBase32(secret);
+  const epoch = Math.floor(Date.now() / 1000);
+  const counter = Math.floor(epoch / 30) + timeOffset;
+
+  const buf = Buffer.alloc(8);
+  buf.writeUInt32BE(counter, 4);
+
+  const hmac = crypto.createHmac('sha1', key);
+  hmac.update(buf);
+  const hmacResult = hmac.digest();
+
+  const offset = hmacResult[hmacResult.length - 1] & 0xf;
+  const code = ((hmacResult[offset] & 0x7f) << 24) |
+               ((hmacResult[offset + 1] & 0xff) << 16) |
+               ((hmacResult[offset + 2] & 0xff) << 8) |
+               (hmacResult[offset + 3] & 0xff);
+
+  const otp = code % 1000000;
+  return String(otp).padStart(6, '0');
+}
+
+function verifyTOTP(secret, code) {
+  const sanitizedCode = String(code || '').trim();
+  for (let offset = -2; offset <= 2; offset++) {
+    if (getTOTP(secret, offset) === sanitizedCode) return true;
+  }
+  return false;
+}
+
+function generateBase32Secret() {
+  const alphabet = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ234567';
+  const buf = crypto.randomBytes(10);
+  let bin = '';
+  for (const b of buf) {
+    bin += b.toString(2).padStart(8, '0');
+  }
+  let secret = '';
+  for (let i = 0; i + 5 <= bin.length; i += 5) {
+    secret += alphabet[parseInt(bin.slice(i, i + 5), 2)];
+  }
+  return secret;
 }
 
 function passwordIsDefault(role, stored) {
@@ -289,6 +356,7 @@ function normalizeLoadedSession(parsed) {
     serverVersions: Array.isArray(parsed.serverVersions) ? parsed.serverVersions.slice(0, SERVER_VERSIONS_LIMIT) : [],
     users: {},
     lastBackupTime: parsed.lastBackupTime || 0,
+    totpSecret: parsed.totpSecret || null,
   };
 
   for (const level of Object.keys(session.levels)) {
@@ -326,12 +394,16 @@ function hasLegacyPasswords(parsed) {
 function loadSession(sessionCode, { createIfMissing = false } = {}) {
   const code = safeCode(sessionCode);
   if (!code) return null;
-  if (loadedSessions[code]) return loadedSessions[code];
+  if (loadedSessions[code]) {
+    loadedSessions[code]._lastAccessedAt = Date.now();
+    return loadedSessions[code];
+  }
 
   const filePath = path.join(SESSIONS_DIR, `${code}.json`);
   if (!fs.existsSync(filePath)) {
     if (!createIfMissing) return null;
     loadedSessions[code] = normalizeLoadedSession({ levels: {}, passwords: defaultPasswords() });
+    loadedSessions[code]._lastAccessedAt = Date.now();
     return loadedSessions[code];
   }
 
@@ -347,6 +419,7 @@ function loadSession(sessionCode, { createIfMissing = false } = {}) {
     throw Object.assign(new Error(`SESSION_UNREADABLE:${code}`), { sessionCode: code });
   }
   loadedSessions[code] = normalizeLoadedSession(parsed);
+  loadedSessions[code]._lastAccessedAt = Date.now();
   if (shouldPersist) saveSession(code);
   return loadedSessions[code];
 }
@@ -371,6 +444,7 @@ function serializableSession(session) {
     passwords: session.passwords,
     serverVersions: Array.isArray(session.serverVersions) ? session.serverVersions.slice(0, SERVER_VERSIONS_LIMIT) : [],
     lastBackupTime: session.lastBackupTime || 0,
+    totpSecret: session.totpSecret || null,
   };
 }
 
@@ -542,6 +616,7 @@ function securityPayload(session, auth) {
     defaultPasswordsActive: hasDefaultPasswords(session),
     encryptedStorage: !!ENC_KEY,
     sessionTtlHours: Math.round(SESSION_TTL_MS / (60 * 60 * 1000)),
+    totpActive: !!session.totpSecret,
   };
 }
 
@@ -689,13 +764,27 @@ function normalizeRelationList(value) {
 function normalizeStudentMetaMap(value) {
   const out = {};
   const allowedProfiles = new Set(['', 'autonome', 'fragile', 'moteur', 'cadre']);
+  const allowedAcademics = new Set(['', 'bon', 'moyen', 'faible']);
   if (!value || typeof value !== 'object' || Array.isArray(value)) return out;
   for (const [key, raw] of Object.entries(value)) {
     if (!raw || typeof raw !== 'object' || Array.isArray(raw)) continue;
     const profile = allowedProfiles.has(String(raw.profile || '')) ? String(raw.profile || '') : '';
+    const academic = allowedAcademics.has(String(raw.academic || '')) ? String(raw.academic || '') : '';
     const priority = !!raw.priority;
     const note = String(raw.note || '').trim().slice(0, 500);
-    out[String(key).slice(0, 220)] = { profile, priority, note };
+    const moyenneGen = raw.moyenneGen != null && !isNaN(Number(raw.moyenneGen)) ? Number(raw.moyenneGen) : null;
+    const hyperMoyenne = raw.hyperMoyenne != null && !isNaN(Number(raw.hyperMoyenne)) ? Number(raw.hyperMoyenne) : null;
+    const competenceScore = raw.competenceScore != null && !isNaN(Number(raw.competenceScore)) ? Number(raw.competenceScore) : null;
+    const competenceCounts = raw.competenceCounts && typeof raw.competenceCounts === 'object' && !Array.isArray(raw.competenceCounts)
+      ? {
+          ap: Math.max(0, Number(raw.competenceCounts.ap || 0) || 0),
+          a: Math.max(0, Number(raw.competenceCounts.a || 0) || 0),
+          c: Math.max(0, Number(raw.competenceCounts.c || 0) || 0),
+          e: Math.max(0, Number(raw.competenceCounts.e || 0) || 0),
+        }
+      : null;
+    const academicSource = ['average', 'competence'].includes(String(raw.academicSource || '')) ? String(raw.academicSource || '') : '';
+    out[String(key).slice(0, 220)] = { profile, priority, note, academic, moyenneGen, hyperMoyenne, competenceScore, competenceCounts, academicSource };
   }
   return out;
 }
@@ -796,6 +885,19 @@ app.post('/api/login', loginLimiter, (req, res) => {
     auditLog('AUTH_FAILURE', { sessionCode, username, ip: clientIp(req), details: 'code invalide' });
     return res.status(401).json({ error: 'Code d acces incorrect pour cette session.' });
   }
+
+  if (role === 'guru' && session.totpSecret) {
+    const otp = req.body.otp;
+    if (!otp) {
+      return res.json({ require2FA: true });
+    }
+    if (!verifyTOTP(session.totpSecret, otp)) {
+      recordLoginFailure(req, sessionCode);
+      auditLog('AUTH_FAILURE', { sessionCode, username, ip: clientIp(req), details: 'code 2FA invalide' });
+      return res.status(401).json({ error: 'Code de double authentification incorrect.' });
+    }
+  }
+
   clearLoginFailures(req, sessionCode);
 
   const token = crypto.randomBytes(32).toString('hex');
@@ -1133,6 +1235,62 @@ app.put('/api/session/:code/level/:level/workflow', authMiddleware, csrfMiddlewa
   res.json({ ok: true, level, workflow: entry.workflow, locks: publicLocks(session, req.auth) });
 });
 
+app.get('/api/session/:code/level/:level/student/:id/history', authMiddleware, requireLevel, requireSession, (req, res) => {
+  const level = req.params.level;
+  const studentSkey = Buffer.from(req.params.id, 'hex').toString('utf8');
+  const session = req.sessionData;
+  const entry = session.levels[level];
+  if (!entry) return res.status(404).json({ error: 'Niveau introuvable.' });
+
+  const history = [];
+
+  function getStudentClassFromState(state, skey) {
+    if (!state || !state.data || !state.data.studentsByLevel) return null;
+    const students = state.data.studentsByLevel[level] || [];
+    const studentIndex = students.findIndex(s => {
+      const norm = str => String(str || '').trim().toUpperCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+      const sKey = `${norm(s.nom)}|${norm(s.prenom)}|${norm(s.origine)}`;
+      return sKey === skey;
+    });
+    if (studentIndex === -1) return null;
+
+    const result = state.resultByLevel?.[level];
+    if (result && Array.isArray(result.classes)) {
+      const cls = result.classes.find(c => Array.isArray(c.ids) && c.ids.includes(studentIndex));
+      if (cls) return cls.nom;
+    }
+    return 'Non affecté';
+  }
+
+  if (entry.state) {
+    const currentClass = getStudentClassFromState(entry.state, studentSkey);
+    if (currentClass) {
+      history.push({
+        revision: entry.revision,
+        updatedAt: entry.updatedAt,
+        updatedBy: entry.updatedBy,
+        classe: currentClass
+      });
+    }
+  }
+
+  if (Array.isArray(entry.history)) {
+    for (const h of entry.history) {
+      const cls = getStudentClassFromState(h.state, studentSkey);
+      if (cls) {
+        history.push({
+          revision: h.revision,
+          updatedAt: h.savedAt,
+          updatedBy: h.username,
+          classe: cls
+        });
+      }
+    }
+  }
+
+  res.json({ skey: studentSkey, history });
+});
+
 app.get('/api/session/:code/level/:level/comments', authMiddleware, requireLevel, requireSession, (req, res) => {
   const level = req.params.level;
   if (!canAccessLevel(req.auth, level)) return res.status(403).json({ error: `Vous ne pouvez pas consulter les commentaires du niveau ${level}.` });
@@ -1198,6 +1356,41 @@ app.put('/api/session/:code/passwords', authMiddleware, csrfMiddleware, requireS
   saveSession(req.sessionCode);
   auditLog('UPDATE_PASSWORDS', { sessionCode: req.sessionCode, username: req.auth.username, role: req.auth.role, ip: clientIp(req) });
   res.json({ ok: true, security: securityPayload(session, req.auth) });
+});
+
+app.post('/api/session/:code/2fa/setup', authMiddleware, requireSession, (req, res) => {
+  if (req.auth.role !== 'guru') return res.status(403).json({ error: 'Acces refuse.' });
+  const secret = generateBase32Secret();
+  const otpauthUrl = `otpauth://totp/ClassesConfection:${req.sessionCode}?secret=${secret}&issuer=ClassesConfection`;
+  res.json({ secret, otpauthUrl });
+});
+
+app.post('/api/session/:code/2fa/enable', authMiddleware, csrfMiddleware, requireSession, (req, res) => {
+  if (req.auth.role !== 'guru') return res.status(403).json({ error: 'Acces refuse.' });
+  const { secret, code } = req.body;
+  if (!secret || !code) return res.status(400).json({ error: 'Secret et code OTP obligatoires.' });
+  if (!verifyTOTP(secret, code)) {
+    return res.status(400).json({ error: 'Code de validation incorrect.' });
+  }
+  req.sessionData.totpSecret = secret;
+  saveSession(req.sessionCode);
+  auditLog('ENABLE_2FA', { sessionCode: req.sessionCode, username: req.auth.username, role: req.auth.role, ip: clientIp(req) });
+  res.json({ ok: true, security: securityPayload(req.sessionData, req.auth) });
+});
+
+app.post('/api/session/:code/2fa/disable', authMiddleware, csrfMiddleware, requireSession, (req, res) => {
+  if (req.auth.role !== 'guru') return res.status(403).json({ error: 'Acces refuse.' });
+  const { code } = req.body;
+  if (req.sessionData.totpSecret) {
+    if (!code) return res.status(400).json({ error: 'Code OTP obligatoire pour desactiver la 2FA.' });
+    if (!verifyTOTP(req.sessionData.totpSecret, code)) {
+      return res.status(400).json({ error: 'Code de validation incorrect.' });
+    }
+  }
+  req.sessionData.totpSecret = null;
+  saveSession(req.sessionCode);
+  auditLog('DISABLE_2FA', { sessionCode: req.sessionCode, username: req.auth.username, role: req.auth.role, ip: clientIp(req) });
+  res.json({ ok: true, security: securityPayload(req.sessionData, req.auth) });
 });
 
 app.get('/api/session/:code/audit', authMiddleware, requireSession, (req, res) => {
@@ -1467,6 +1660,36 @@ app.post('/api/admin/purge', adminAuthMiddleware, express.json(), (req, res) => 
     auditLog('DATA_PURGE_FAILED', { ip: clientIp(req), details: err.message });
     res.status(500).json({ error: 'Erreur lors de la suppression des données.' });
   }
+});
+
+function getDirSize(dirPath) {
+  try {
+    let size = 0;
+    if (fs.existsSync(dirPath)) {
+      const files = fs.readdirSync(dirPath);
+      for (const file of files) {
+        const filePath = path.join(dirPath, file);
+        const stat = fs.statSync(filePath);
+        if (stat.isFile()) size += stat.size;
+        else if (stat.isDirectory()) size += getDirSize(filePath);
+      }
+    }
+    return size;
+  } catch (_) { return 0; }
+}
+
+app.get('/health', (req, res) => {
+  const sessionsSize = getDirSize(SESSIONS_DIR);
+  const logsSize = getDirSize(LOGS_DIR);
+  res.json({
+    status: 'UP',
+    timestamp: new Date().toISOString(),
+    uptime: process.uptime(),
+    memory: process.memoryUsage(),
+    sessionsSize,
+    logsSize,
+    appStatus: appStatus.isOpen ? 'open' : 'closed',
+  });
 });
 
 app.use((err, req, res, next) => {

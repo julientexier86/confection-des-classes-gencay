@@ -74,6 +74,24 @@ Les accents et variantes simples de noms de colonnes sont acceptes.
 
 Apres import, un rapport de controle signale les feuilles ignorees, les eleves sans sexe ou sans classe d'origine, les options reconnues et les options non reconnues.
 
+## Import du niveau scolaire
+
+L'onglet `Niveau scolaire` permet d'enrichir les eleves avec un profil `bon`, `moyen` ou `faible`, utilise ensuite pour l'equilibrage des repartitions et pour les mini-graphiques par classe.
+
+Deux formats sont pris en charge :
+
+- Notes : export des donnees d'HyperNotes de Pronote, avec `Moyenne Generale` et `Hyper Moyenne`. L'application utilise prioritairement l'hyper-moyenne quand elle est disponible.
+- Competences : export des bilans de cycle de Pronote, avec les positionnements `A+`, `A`, `C` et `E`.
+
+Pour les competences, le barème interne est :
+
+- `A+` : tres bonne maitrise ;
+- `A` : satisfaisant ;
+- `C` : fragile ;
+- `E` : insuffisant.
+
+Les fichiers de competences peuvent contenir les classes d'origine de l'annee en cours. Par exemple, un fichier de `5e` sert a enrichir les futurs `4e`.
+
 ## Options personnalisées
 
 L'application reconnait maintenant aussi des options frequentes comme `Section sportive`, `Bilangue`, `Theatre`, `Euro anglais`, `LCE` et `Classe orchestre`.

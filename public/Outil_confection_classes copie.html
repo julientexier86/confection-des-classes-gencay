@@ -348,6 +348,41 @@
   .quality-score { font-family: Georgia; font-size: 34px; font-weight: 700; line-height: 1; }
   .quality-list { display: grid; gap: 7px; font-size: 12.5px; }
   .quality-row { display: grid; grid-template-columns: 90px 1fr auto; gap: 8px; align-items: center; }
+  
+  /* Tooltips */
+  .has-tooltip { position: relative; cursor: pointer; }
+  .has-tooltip .tooltip-text {
+    visibility: hidden;
+    background: #1e293b;
+    color: #fff;
+    border-radius: 6px;
+    padding: 8px 12px;
+    position: absolute;
+    z-index: 100;
+    bottom: 115%;
+    left: 50%;
+    transform: translateX(-50%);
+    opacity: 0;
+    transition: opacity 0.15s ease;
+    font-size: 11.5px;
+    line-height: 1.4;
+    white-space: pre-line;
+    box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+    pointer-events: none;
+    width: 240px;
+    font-weight: normal;
+  }
+  .has-tooltip:hover .tooltip-text { visibility: visible; opacity: 1; }
+  .has-tooltip .tooltip-text::after {
+    content: "";
+    position: absolute;
+    top: 100%;
+    left: 50%;
+    margin-left: -5px;
+    border-width: 5px;
+    border-style: solid;
+    border-color: #1e293b transparent transparent transparent;
+  }
   .suggestion-list { display: grid; gap: 8px; margin: 12px 0 16px; }
   .suggestion-row { border: 1px solid var(--line); border-radius: 8px; background: var(--card); padding: 10px 12px; display: flex; justify-content: space-between; gap: 12px; align-items: center; font-size: 13px; }
   .simulation-strip { display: none; align-items: center; justify-content: space-between; gap: 12px; margin: 12px 0; padding: 10px 12px; background: var(--gold-light); border: 1px solid var(--gold); color: var(--gold); border-radius: 8px; font-weight: 800; font-size: 13px; }
@@ -401,6 +436,20 @@
   .scard.locked { border-color: var(--gold); box-shadow: inset 3px 0 0 var(--gold); }
   .scard.locked .nm { padding-right: 22px; }
 
+  /* Couleurs de niveau scolaire sur les cartes de répartition */
+  .scard.academic-bon::before,
+  .scard.academic-moyen::before,
+  .scard.academic-faible::before { content: ""; position: absolute; left: 0; right: 0; top: 0; height: 5px; border-radius: 7px 7px 0 0; }
+  .scard.academic-bon::before { background: var(--ok); }
+  .scard.academic-moyen::before { background: #facc15; }
+  .scard.academic-faible::before { background: #f97316; }
+  .scard.academic-bon,
+  .scard.academic-moyen,
+  .scard.academic-faible { padding-top: 11px; }
+  .tg.academic-bon { background: var(--ok-light); color: var(--ok); border: 1px solid rgba(37,118,75,.25); }
+  .tg.academic-moyen { background: #fff7cc; color: #8a5a00; border: 1px solid rgba(250,204,21,.45); }
+  .tg.academic-faible { background: #fff1e8; color: #b45309; border: 1px solid rgba(249,115,22,.4); }
+
   /* Couleurs de comportement */
   .scard.bhav-warn { background-color: var(--gold-light) !important; }
   .scard.bhav-danger { background-color: var(--bad-light) !important; }
@@ -446,6 +495,15 @@
   .bhav-table tr:hover td { background: var(--accent-light); }
   .bhav-table .nm { font-weight: 600; }
   .bhav-table .nm small { font-weight: 400; color: var(--ink-soft); margin-left: 4px; }
+  .academic-cell { position: relative; overflow: hidden; }
+  .academic-cell::before { content: ""; position: absolute; inset: 0 auto 0 0; width: 25%; opacity: .42; pointer-events: none; }
+  .academic-cell > * { position: relative; z-index: 1; }
+  .academic-cell.academic-bon::before { background: var(--ok); }
+  .academic-cell.academic-moyen::before { background: #facc15; }
+  .academic-cell.academic-faible::before { background: #f97316; }
+  .scolaire-academic-select.academic-bon { background: linear-gradient(90deg, rgba(37,118,75,.28) 0 25%, var(--paper) 25% 100%) !important; }
+  .scolaire-academic-select.academic-moyen { background: linear-gradient(90deg, rgba(250,204,21,.36) 0 25%, var(--paper) 25% 100%) !important; }
+  .scolaire-academic-select.academic-faible { background: linear-gradient(90deg, rgba(249,115,22,.34) 0 25%, var(--paper) 25% 100%) !important; }
   
   .seg { display: inline-flex; border: 1px solid var(--line-strong); border-radius: 8px; overflow: hidden; }
   .seg button { background: var(--card); border: none; padding: 5px 11px; font-size: 12.5px; cursor: pointer; border-right: 1px solid var(--line); color: var(--ink-soft); transition: var(--transition); font-weight: 500; }
@@ -735,6 +793,11 @@
           </div>
         </div>
         
+        <div class="field hidden" id="portal2FAField" style="margin-bottom:14px">
+          <label for="portalOTP">Code de double authentification (2FA)</label>
+          <input type="text" id="portalOTP" placeholder="Code à 6 chiffres" maxlength="6" pattern="[0-9]*" inputmode="numeric" style="width: 100%;">
+        </div>
+        
         <div class="portal-actions">
           <button class="btn accent" id="portalConnectBtn">Accéder à l'outil</button>
           <button class="btn ghost hidden" id="portalBypassBtn">Continuer hors-ligne (mode local)</button>
@@ -755,7 +818,7 @@
       <div class="brand">
         <span class="kicker">Collège Jean Jaurès — Gençay · Académie de Poitiers</span>
         <h1>Confection des classes</h1>
-        <div class="sub">Affectation des élèves dans la structure de l'établissement, dans le respect des options et avec équilibrage paritaire, brassage et répartition des accompagnements. Version collaborative CHAM 2026-06-23.</div>
+        <div class="sub">Affectation des élèves dans la structure de l'établissement, dans le respect des options et avec équilibrage paritaire, brassage et répartition des accompagnements.</div>
       </div>
     </div>
     
@@ -793,6 +856,7 @@
     <button data-tab="supervision" id="supervisionTabBtn" style="display:none"><span class="ti">S</span><span class="tl">Supervision</span></button>
     <button data-tab="repartition"><span class="ti">R</span><span class="tl">Répartition</span></button>
     <button data-tab="comportement"><span class="ti">C</span><span class="tl">Comportement</span></button>
+    <button data-tab="scolaire" id="scolaireTabBtn"><span class="ti">N</span><span class="tl">Niveau Scolaire</span></button>
     <button data-tab="versions"><span class="ti">V</span><span class="tl">Versions</span></button>
   </nav>
 
@@ -969,6 +1033,7 @@
           <div class="slider-row"><span>Brassage classes d'origine</span><input type="range" min="0" max="10" value="5" id="wBrass"><span class="val"></span></div>
           <div class="slider-row"><span>Équilibrage comportement</span><input type="range" min="0" max="10" value="6" id="wBehav"><span class="val"></span></div>
           <div class="slider-row"><span>Contraintes relationnelles</span><input type="range" min="0" max="10" value="8" id="wRelation"><span class="val"></span></div>
+          <div class="slider-row"><span>Équilibre niveau scolaire</span><input type="range" min="0" max="10" value="5" id="wAcademic"><span class="val"></span></div>
         </div>
       </div>
     </div>
@@ -993,12 +1058,15 @@
         <button class="btn gold sm" id="simulationBtn">Mode simulation</button>
         <button class="btn ghost sm" id="unlockBtn" style="display:none">🔓 Tout déverrouiller</button>
         <button class="btn ghost sm" id="resetBtn" style="color:var(--bad)">↺ Remise à zéro</button>
+        <input type="search" id="globalStudentSearch" placeholder="Rechercher un élève..." style="padding: 6px 12px; border-radius: 6px; border: 1px solid var(--line); font-size: 13px; width: 180px; margin-right: 8px;">
         <span class="density-toggle" id="densityToggle">
           <button data-density="compact">Compact</button>
           <button data-density="normal" class="active">Normal</button>
           <button data-density="detailed">Détail</button>
         </span>
         <button class="btn ghost sm" id="printBtn">⎙ Imprimer</button>
+        <button class="btn ghost sm" id="exportCsvBtn">⬇ CSV</button>
+        <button class="btn ghost sm" id="exportXmlBtn">⬇ XML (Pronote)</button>
         <button class="btn accent sm" id="exportBtn">⬇ Exporter en Excel</button>
       </div>
     </div>
@@ -1052,6 +1120,64 @@
 	    </div>
 	  </div>
 
+  <div class="tabpane" id="tab-scolaire">
+    <div id="scolaireEmpty" class="pane-empty">Importez d'abord une liste d'élèves dans l'onglet <b>Répartition</b>.</div>
+    <div id="scolaireMain" style="display:none">
+      <div class="bhav-head">
+        <h2>Niveau Scolaire des Élèves</h2>
+        <div class="legend">
+          <span class="ldot"><i style="background:var(--ok)"></i> Bon</span>
+          <span class="ldot"><i style="background:var(--gold)"></i> Moyen</span>
+          <span class="ldot"><i style="background:var(--bad)"></i> Faible</span>
+        </div>
+      </div>
+      
+      <div class="import-section" style="margin-bottom: 20px; display: grid; grid-template-columns: 1fr 1fr; gap: 16px;">
+        <div class="dropzone" id="scolaireDropzone" style="border: 2px dashed var(--line-strong); border-radius: 12px; padding: 24px; text-align: center; cursor: pointer; transition: all 0.2s ease;">
+          <span class="fn" style="font-weight:600; font-size:14px;">Glissez-déposez le fichier d'évaluation (.xlsx)</span>
+          <p style="font-size:12px; color:var(--ink-soft); margin-top:6px;">Moyennes Pronote ou compétences A+ / A / C / E</p>
+          <input type="file" id="scolaireImport" accept=".xlsx" style="display:none">
+        </div>
+        
+        <div class="thresholds-panel" style="border: 1px solid var(--line); border-radius: 12px; padding: 16px; background: var(--card);">
+          <h4 style="margin-bottom: 12px; font-size:13.5px; text-transform:uppercase; color:var(--ink-soft);">Seuils de Moyenne</h4>
+          <div style="display: flex; gap: 16px;">
+            <div style="flex:1;">
+              <label style="font-size:12px; color:var(--ink-soft); display:block; margin-bottom:4px;">Seuil "Bon" (>=)</label>
+              <input type="number" id="thBon" value="14" min="0" max="20" step="0.5" style="width:100%; padding:6px; border:1px solid var(--line); border-radius:6px; font-weight:600; color:var(--ink);">
+            </div>
+            <div style="flex:1;">
+              <label style="font-size:12px; color:var(--ink-soft); display:block; margin-bottom:4px;">Seuil "Moyen" (>=)</label>
+              <input type="number" id="thMoyen" value="10" min="0" max="20" step="0.5" style="width:100%; padding:6px; border:1px solid var(--line); border-radius:6px; font-weight:600; color:var(--ink);">
+            </div>
+          </div>
+          <p style="font-size:11px; color:var(--ink-soft); margin-top:8px;">Les élèves sous le seuil moyen sont classés comme "Faible".</p>
+        </div>
+      </div>
+
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px; gap: 16px;">
+        <div style="display:flex; gap:16px; align-items:center;">
+          <select id="scolaireLevel" style="padding:6px 12px; border-radius:6px; border:1px solid var(--line); background:var(--card); font-size:13px; font-weight:600; color:var(--ink);"></select>
+          <input type="search" id="scolaireFilter" placeholder="Rechercher un élève…" style="padding:6px 12px; border-radius:6px; border:1px solid var(--line); font-size:13px; width:220px; color:var(--ink); background:var(--paper);">
+        </div>
+        <div id="scolaireCounts" style="font-size:12.5px; color:var(--ink-soft); font-weight:600;"></div>
+      </div>
+
+      <table class="bhav-table">
+        <thead>
+          <tr>
+            <th>Élève</th>
+            <th>Origine</th>
+            <th>Score / Moyenne</th>
+            <th>Détail</th>
+            <th style="width:250px">Niveau Scolaire</th>
+          </tr>
+        </thead>
+        <tbody id="scolaireBody"></tbody>
+      </table>
+    </div>
+  </div>
+
   <div class="tabpane" id="tab-versions">
     <div class="bhav-head"><h2>Versions de travail</h2></div>
     <p style="color:var(--ink-soft);font-size:13.5px;margin-bottom:6px">
@@ -1094,6 +1220,32 @@
         <p style="color:var(--ink-soft);font-size:12.5px;margin-bottom:10px;">Copiez ce lien pour préremplir la session. Les codes d'accès doivent être communiqués séparément.</p>
         <div id="shareLinksList" style="display:flex; flex-direction:column; gap:8px;"></div>
         <button class="btn ghost" style="margin-top:10px; font-size:12.5px;" onclick="generateShareLinks()">🔄 Régénérer les liens</button>
+      </div>
+      
+      <div id="guru2faSection" style="margin-top:20px; border-top:1px solid var(--line); padding-top:16px;">
+        <h4 style="font-size:14px; margin-bottom:8px;">🔑 Double Authentification (2FA) Guru</h4>
+        <p style="color:var(--ink-soft);font-size:12.5px;margin-bottom:10px;">Renforcez la sécurité de votre accès administrateur en exigeant un code OTP à usage unique.</p>
+        <div id="guru2faStatus" style="font-weight:600; margin-bottom:10px;">Statut : <span id="guru2faStatusText" style="color:var(--bad)">Désactivé</span></div>
+        
+        <div id="guru2faSetupArea" class="hidden" style="background:var(--card); padding:12px; border-radius:6px; margin-bottom:10px; border:1.5px dashed var(--line); text-align:center;">
+          <p style="font-size:12px; margin-bottom:8px; text-align:left;">1. Scannez ce QR Code avec votre application OTP (Google Authenticator, Authy, etc.) :</p>
+          <div style="margin-bottom:12px; display:flex; justify-content:center;">
+            <img id="guru2faQr" src="" alt="Chargement du QR Code..." style="border: 6px solid white; box-shadow: 0 4px 10px rgba(0,0,0,0.1); width:150px; height:150px; background:#eee;">
+          </div>
+          <p style="font-size:12px; margin-bottom:4px; text-align:left;">Ou saisissez manuellement cette clé secrète :</p>
+          <div style="font-family:monospace; font-weight:bold; background:var(--body); padding:6px; border-radius:4px; margin-bottom:12px; word-break:break-all; text-align:center; font-size:14px;" id="guru2faSecret"></div>
+          <p style="font-size:12px; margin-bottom:8px; text-align:left;">2. Entrez le code à 6 chiffres généré par l'application pour valider :</p>
+          <div style="display:flex; gap:10px; align-items:center;">
+            <input type="text" id="guru2faValidationCode" placeholder="ex. 123456" maxlength="6" style="padding:6px; font-size:13px; width:120px;">
+            <button class="btn sm accent" id="guru2faValidateBtn">Valider et Activer 2FA</button>
+          </div>
+        </div>
+
+        <button class="btn sm accent" id="guru2faToggleBtn">Configurer la 2FA</button>
+        <div id="guru2faDisableArea" class="hidden" style="margin-top:10px;">
+          <input type="text" id="guru2faDisableCode" placeholder="Code OTP actuel" maxlength="6" style="padding:6px; font-size:13px; width:120px; margin-right:10px;">
+          <button class="btn sm bad" id="guru2faDisableBtn">Désactiver la 2FA</button>
+        </div>
       </div>
     </div>
     <div class="compare-panel" id="comparePanel">
@@ -1521,10 +1673,10 @@ function setLock(level,s,classNom){if(s) (state.locks[level]=state.locks[level]|
 function clearLock(level,s){if(s && state.locks[level])delete state.locks[level][skey(s)];}
 function isClassLocked(level,nom){return (state.classLocks[level]||[]).includes(nom);}
 function metaOf(level,s){
-  if(!s)return {priority:false, note:"", profile:""};
+  if(!s)return {priority:false, note:"", profile:"", academic:""};
   const bucket=state.studentMeta[level]=state.studentMeta[level]||{};
   const key=skey(s);
-  bucket[key]=Object.assign({priority:false, note:"", profile:""}, bucket[key]||{});
+  bucket[key]=Object.assign({priority:false, note:"", profile:"", academic:""}, bucket[key]||{});
   return bucket[key];
 }
 function setMeta(level,s,patch){if(s)Object.assign(metaOf(level,s),patch||{});}
@@ -1717,7 +1869,7 @@ function markHttpOnline() {
   ws = { readyState: 1, close: disconnectCollaborativeServer };
 }
 
-function connectCollaborativeServer(serverUrl, sessionCode, password, username) {
+function connectCollaborativeServer(serverUrl, sessionCode, password, username, otp = "") {
   if (pollTimer) clearInterval(pollTimer);
   
   let url = serverUrl.trim();
@@ -1729,10 +1881,34 @@ function connectCollaborativeServer(serverUrl, sessionCode, password, username) 
   serverBaseUrl = url;
   
   setPortalLoadingState(true);
+  const body = { sessionCode, password, username };
+  if (otp) body.otp = otp;
+  
   apiFetch("/api/login", {
     method: "POST",
-    body: { sessionCode, password, username }
+    body
   }).then(payload => {
+    if (payload.require2FA) {
+      setPortalLoadingState(false);
+      const f = document.getElementById("portal2FAField");
+      if (f) {
+        f.classList.remove("hidden");
+        const otpInput = document.getElementById("portalOTP");
+        otpInput.focus();
+        showPortalError("Veuillez saisir votre code de double authentification (2FA).");
+      } else {
+        const promptOtp = prompt("Entrez votre code 2FA :");
+        if (promptOtp) {
+          connectCollaborativeServer(serverUrl, sessionCode, password, username, promptOtp);
+        }
+      }
+      return;
+    }
+    const f = document.getElementById("portal2FAField");
+    if (f) {
+      f.classList.add("hidden");
+      document.getElementById("portalOTP").value = "";
+    }
     markHttpOnline();
     currentSessionCode = payload.sessionCode || sessionCode;
     currentUsername = username;
@@ -1771,6 +1947,22 @@ function processSessionPayload(payload, { initial = false, password = "", url = 
       document.getElementById("pw3e").value = "";
       generateShareLinks();
     }
+    const totpActive = !!(securityFlags && securityFlags.totpActive);
+    const statusText = document.getElementById("guru2faStatusText");
+    if (statusText) {
+      statusText.textContent = totpActive ? "Activé" : "Désactivé";
+      statusText.style.color = totpActive ? "var(--good)" : "var(--bad)";
+    }
+    const toggleBtn = document.getElementById("guru2faToggleBtn");
+    if (toggleBtn) {
+      toggleBtn.style.display = totpActive ? "none" : "";
+    }
+    const disableArea = document.getElementById("guru2faDisableArea");
+    if (disableArea) {
+      disableArea.className = totpActive ? "" : "hidden";
+    }
+    const setupArea = document.getElementById("guru2faSetupArea");
+    if (setupArea && totpActive) setupArea.classList.add("hidden");
   } else {
     document.getElementById("guruSecuritySection").style.display = "none";
   }
@@ -1854,7 +2046,27 @@ function processSessionPayload(payload, { initial = false, password = "", url = 
     toast(`Session connectée (${roleLabel}). Synchronisation HTTP active.`);
     renderHome();
     setupBhavLevels();
-    switchTab(isBehaviourRole(currentUserRole) ? "comportement" : "accueil");
+    
+    let levelToLoad = null;
+    if (isLevelRole(currentUserRole)) {
+      levelToLoad = currentUserRole;
+    } else {
+      levelToLoad = state.level || Object.keys(state.studentsByLevel)[0];
+    }
+    
+    if (levelToLoad && state.studentsByLevel[levelToLoad]) {
+      state.level = levelToLoad;
+      loadLevel(levelToLoad);
+    }
+
+    if (isBehaviourRole(currentUserRole)) {
+      switchTab("comportement");
+    } else if (isLevelRole(currentUserRole)) {
+      switchTab("repartition");
+      openConfig();
+    } else {
+      switchTab("accueil");
+    }
     resetIdleTimer();
   }
 }
@@ -3141,7 +3353,8 @@ function defaultConfig(lvl){
   return {structMode:hasStruct?"auto":"manual", mNb:n, manualOffers,
     capacities,
     binding:kws.filter(k=>k!=="ESPAGNOL" && k!=="CHANT CHORAL COLLECT" && k!=="FORMATION VOCALE"),
-    weights:{eff:8,sex:7,acc:6,brass:5,behav:6,relation:8}};
+    weights:{eff:8,sex:7,acc:6,brass:5,behav:6,relation:8,academic:5},
+    academicThresholds:{bon:14,moyen:10}};
 }
 function autoForcedOptionBindings(lvl, cfg){
   const students=state.studentsByLevel[lvl]||[];
@@ -3177,6 +3390,7 @@ function normalizeConfig(lvl, cfg){
   const base = defaultConfig(lvl);
   cfg = Object.assign({}, base, cfg || {});
   cfg.weights = Object.assign({}, base.weights, cfg.weights || {});
+  cfg.academicThresholds = Object.assign({}, base.academicThresholds, cfg.academicThresholds || {});
   cfg.binding = Array.isArray(cfg.binding) ? cfg.binding : base.binding;
   const forced = autoForcedOptionBindings(lvl, cfg);
   cfg.binding = [...new Set([...(cfg.binding || []), ...forced])];
@@ -3206,6 +3420,28 @@ function classesFromConfig(lvl){
   return out;
 }
 function currentClasses(){return classesFromConfig(state.level);}
+
+function normalizeResultClassNames(lvl, result) {
+  if (!lvl || !result || !Array.isArray(result.classes)) return result;
+  const names = result.classes.map(c => String(c?.nom || ""));
+  const unique = new Set(names);
+  const expectedPrefix = String(lvl)[0];
+  const hasWrongLevelNames = names.some(name => name && !name.startsWith(expectedPrefix));
+  const hasDuplicateNames = unique.size !== names.length;
+  if (!hasWrongLevelNames && !hasDuplicateNames) return result;
+
+  const targetClasses = classesFromConfig(lvl);
+  result.classes = result.classes.map((c, i) => {
+    const target = targetClasses[i];
+    const fallbackName = expectedPrefix + String.fromCharCode(65 + i);
+    return {
+      ...c,
+      nom: target?.nom || fallbackName,
+      offers: target?.offers ? [...target.offers] : [...(c.offers || [])]
+    };
+  });
+  return result;
+}
 
 function openConfig(){
   const levels=Object.keys(state.studentsByLevel);
@@ -3248,6 +3484,7 @@ function loadLevel(lvl){
   
   const r=state.resultByLevel[lvl];
   if(r){
+    normalizeResultClassNames(lvl, r);
     state.classes=r.classes.map(c=>({nom:c.nom,offers:[...c.offers]}));
     setEffectiveBinding(lvl, state.classes);
     const studs=hydrate(lvl, state.binding, state.classes);
@@ -3279,7 +3516,11 @@ function persistFromDOM(){
     }
   });
   cfg.binding=[...document.querySelectorAll("#bindToggles input:checked")].map(c=>c.value);
-  cfg.weights={eff:+document.getElementById("wEff").value,sex:+document.getElementById("wSex").value,acc:+document.getElementById("wAcc").value,brass:+document.getElementById("wBrass").value,behav:+document.getElementById("wBehav").value,relation:+document.getElementById("wRelation").value};
+  cfg.weights={eff:+document.getElementById("wEff").value,sex:+document.getElementById("wSex").value,acc:+document.getElementById("wAcc").value,brass:+document.getElementById("wBrass").value,behav:+document.getElementById("wBehav").value,relation:+document.getElementById("wRelation").value,academic:+document.getElementById("wAcademic").value};
+  cfg.academicThresholds={
+    bon:+(document.getElementById("thBon")?.value || cfg.academicThresholds?.bon || 14),
+    moyen:+(document.getElementById("thMoyen")?.value || cfg.academicThresholds?.moyen || 10)
+  };
 }
 function rebuildConfigUI(){
   const lvl=state.level, cfg=getConfig(lvl);
@@ -3351,7 +3592,11 @@ function rebuildConfigUI(){
     syncLevelToServer();
   });
   
-  const w=cfg.weights;["eff","sex","acc","brass","behav","relation"].forEach(k=>{document.getElementById("w"+k[0].toUpperCase()+k.slice(1)).value=w[k];});
+  const w=cfg.weights;["eff","sex","acc","brass","behav","relation","academic"].forEach(k=>{document.getElementById("w"+k[0].toUpperCase()+k.slice(1)).value=w[k] !== undefined ? w[k] : (k === "academic" ? 5 : 6);});
+  const thBon=document.getElementById("thBon");
+  const thMoyen=document.getElementById("thMoyen");
+  if(thBon)thBon.value=cfg.academicThresholds?.bon ?? 14;
+  if(thMoyen)thMoyen.value=cfg.academicThresholds?.moyen ?? 10;
   refreshSliderVals();
   updateSrcInfo();
   document.getElementById("genInfo").textContent="";
@@ -3380,8 +3625,8 @@ function updateSrcInfo(){
   const lvl=state.level, classes=classesFromConfig(lvl), studs=state.studentsByLevel[lvl]||[];
   document.getElementById("srcInfo").innerHTML=`Classes cibles : <b>${classes.map(c=>c.nom).join(", ")}</b> &nbsp;·&nbsp; cible ≈ <b>${Math.round(studs.length/classes.length)}</b> élèves/classe`;
 }
-function refreshSliderVals(){["wEff","wSex","wAcc","wBrass","wBehav","wRelation"].forEach(id=>{const el=document.getElementById(id);el.parentElement.querySelector(".val").textContent=el.value;});}
-["wEff","wSex","wAcc","wBrass","wBehav","wRelation"].forEach(id=>{const el=document.getElementById(id);el.addEventListener("input",refreshSliderVals);el.addEventListener("change",()=>{if(state.level){persistFromDOM();autosave();syncLevelToServer();}});});
+function refreshSliderVals(){["wEff","wSex","wAcc","wBrass","wBehav","wRelation","wAcademic"].forEach(id=>{const el=document.getElementById(id);el.parentElement.querySelector(".val").textContent=el.value;});}
+["wEff","wSex","wAcc","wBrass","wBehav","wRelation","wAcademic"].forEach(id=>{const el=document.getElementById(id);el.addEventListener("input",refreshSliderVals);el.addEventListener("change",()=>{if(state.level){persistFromDOM();autosave();syncLevelToServer();}});});
 
 /* ---------- algorithme ---------- */
 function reqKW(s, binding){
@@ -3394,7 +3639,7 @@ function hydrate(lvl, binding, classes){
   const list = state.studentsByLevel[lvl] || [];
   const students=list.map((s,i)=>{
     const meta=metaOf(lvl,s);
-    return {...s,idx:i,req:reqKW(s,binding),accF:hasAcc(s),bhav:bhavOf(lvl,s),priority:!!meta.priority,pedProfile:meta.profile||"",sensitiveNote:meta.note||""};
+    return {...s,idx:i,req:reqKW(s,binding),accF:hasAcc(s),bhav:bhavOf(lvl,s),priority:!!meta.priority,pedProfile:meta.profile||"",sensitiveNote:meta.note||"",academic:meta.academic||""};
   });
   students.forEach(s=>{
     s.compat=classes.map((c,ci)=>s.req.every(k=>classOffersOption(c,k))?ci:-1).filter(x=>x>=0);
@@ -3425,18 +3670,19 @@ function compute(){
   }
   
   const w=state.weights, rng=mulberry32(state.seed);
-  const cl=classes.map(()=>({ids:[],nF:0,nM:0,nAcc:0,nBhav:0,nPriority:0,profiles:{},orig:{}}));
+  const cl=classes.map(()=>({ids:[],nF:0,nM:0,nAcc:0,nBhav:0,nPriority:0,profiles:{},orig:{},academic:{bon:0,moyen:0,faible:0}}));
   const globalF=students.filter(s=>s.sexe==="F").length, fRatio=N? globalF/N:.5;
   const target=N/C;
 
-  const place=(s,ci)=>{const c=cl[ci];c.ids.push(s.idx);if(s.sexe==="F")c.nF++;else if(s.sexe==="M")c.nM++;if(s.accF)c.nAcc++;c.nBhav+=s.bhav;if(s.priority)c.nPriority++;if(s.pedProfile)c.profiles[s.pedProfile]=(c.profiles[s.pedProfile]||0)+1;c.orig[s.origine]=(c.orig[s.origine]||0)+1;s.cls=ci;};
-  const unplace=(s,ci)=>{const c=cl[ci];c.ids.splice(c.ids.indexOf(s.idx),1);if(s.sexe==="F")c.nF--;else if(s.sexe==="M")c.nM--;if(s.accF)c.nAcc--;c.nBhav-=s.bhav;if(s.priority)c.nPriority--;if(s.pedProfile)c.profiles[s.pedProfile]--;c.orig[s.origine]--;};
+  const place=(s,ci)=>{const c=cl[ci];c.ids.push(s.idx);if(s.sexe==="F")c.nF++;else if(s.sexe==="M")c.nM++;if(s.accF)c.nAcc++;c.nBhav+=s.bhav;if(s.priority)c.nPriority++;if(s.pedProfile)c.profiles[s.pedProfile]=(c.profiles[s.pedProfile]||0)+1;if(s.academic)c.academic[s.academic]=(c.academic[s.academic]||0)+1;c.orig[s.origine]=(c.orig[s.origine]||0)+1;s.cls=ci;};
+  const unplace=(s,ci)=>{const c=cl[ci];c.ids.splice(c.ids.indexOf(s.idx),1);if(s.sexe==="F")c.nF--;else if(s.sexe==="M")c.nM--;if(s.accF)c.nAcc--;c.nBhav-=s.bhav;if(s.priority)c.nPriority--;if(s.pedProfile)c.profiles[s.pedProfile]--;if(s.academic)c.academic[s.academic]--;c.orig[s.origine]--;};
   const costAdd=(s,ci)=>{
     const c=cl[ci], cap=classCapacity(lvl, classes[ci].nom, Infinity);
     let cost=w.eff*c.ids.length + w.sex*(s.sexe==="F"?c.nF:c.nM) + w.acc*(s.accF?c.nAcc:0) + w.brass*(c.orig[s.origine]||0) + w.behav*c.nBhav*s.bhav;
     if(c.ids.length>=cap)cost+=1000+(c.ids.length-cap+1)*250;
     if(s.priority)cost+=w.acc*c.nPriority*2;
     if(s.pedProfile)cost+=(c.profiles[s.pedProfile]||0)*6;
+    if(s.academic)cost+=(w.academic??5)*(c.academic[s.academic]||0)*2;
     cost+=relationPenaltyForPlacement(lvl, students, s, ci);
     return cost;
   };
@@ -3666,18 +3912,38 @@ function classQuality(level, classObj, ci, result = state.result, students = sta
   const profileCounts = {};
   studs.forEach(s=>{const p=metaOf(level,s).profile;if(p)profileCounts[p]=(profileCounts[p]||0)+1;});
   Object.values(profileCounts).forEach(n=>{if(n>2) penalty += (n-2)*4;});
-	  const relFactor=relationWeightFactor(level);
-	  const relIdx=relationIndexFor(level, students);
-	  relIdx.relations.forEach(rel=>{
-	    const inA=ids.includes(rel.a.idx), inB=ids.includes(rel.b.idx);
-	    if(rel.type==="separate" && inA && inB) penalty += 45*relFactor;
-	  });
-	  studs.forEach(s=>{
-	    const partners=[...(relIdx.together.get(skey(s))||[])].map(k=>students.find(x=>skey(x)===k)).filter(Boolean);
-	    if(partners.length&&!partners.some(p=>ids.includes(p.idx))) penalty += 30*relFactor;
-	  });
-	  return { score: Math.max(0, Math.round(100 - penalty)), total, f, m, acc, b1, b2, priority, cap: Number.isFinite(cap)?cap:null };
-	}
+  
+  // Academic balancing penalty
+  const numClasses = Math.max(1, result?.length || 1);
+  const allBons = students.filter(s => metaOf(level, s).academic === "bon").length;
+  const allMoyens = students.filter(s => metaOf(level, s).academic === "moyen").length;
+  const allFaibles = students.filter(s => metaOf(level, s).academic === "faible").length;
+  
+  const classBons = studs.filter(s => metaOf(level, s).academic === "bon").length;
+  const classMoyens = studs.filter(s => metaOf(level, s).academic === "moyen").length;
+  const classFaibles = studs.filter(s => metaOf(level, s).academic === "faible").length;
+  
+  const targetBons = allBons / numClasses;
+  const targetMoyens = allMoyens / numClasses;
+  const targetFaibles = allFaibles / numClasses;
+  
+  const wAcademic = Number(getConfig(level)?.weights?.academic ?? 5);
+  penalty += Math.abs(classBons - targetBons) * (wAcademic * 0.8);
+  penalty += Math.abs(classMoyens - targetMoyens) * (wAcademic * 0.8);
+  penalty += Math.abs(classFaibles - targetFaibles) * (wAcademic * 0.8);
+
+  const relFactor=relationWeightFactor(level);
+  const relIdx=relationIndexFor(level, students);
+  relIdx.relations.forEach(rel=>{
+    const inA=ids.includes(rel.a.idx), inB=ids.includes(rel.b.idx);
+    if(rel.type==="separate" && inA && inB) penalty += 45*relFactor;
+  });
+  studs.forEach(s=>{
+    const partners=[...(relIdx.together.get(skey(s))||[])].map(k=>students.find(x=>skey(x)===k)).filter(Boolean);
+    if(partners.length&&!partners.some(p=>ids.includes(p.idx))) penalty += 30*relFactor;
+  });
+  return { score: Math.max(0, Math.round(100 - penalty)), total, f, m, acc, b1, b2, priority, cap: Number.isFinite(cap)?cap:null, bons: classBons, moyens: classMoyens, faibles: classFaibles };
+}
 
 function overallQuality() {
   if(!state.result||!state.students)return {score:0, rows:[]};
@@ -3690,21 +3956,32 @@ function renderQualityPanel(){
   const host=document.getElementById("qualityPanel");
   if(!host||!state.result){if(host)host.innerHTML="";return;}
   const q=overallQuality();
-  host.innerHTML=`<div class="quality-panel">
-    <div class="quality-card">
-      <h3>Qualité globale</h3>
-      <div class="quality-score" style="color:${q.score>=80?'var(--ok)':(q.score>=60?'var(--gold)':'var(--bad)')}">${q.score}%</div>
-      <div style="font-size:12.5px;color:var(--ink-soft);margin-top:6px">Effectifs, parité, accompagnements, comportements, relations, capacités et profils.</div>
-    </div>
-    <div class="quality-card">
-      <h3>Score par classe</h3>
-      <div class="quality-list">
-        ${q.rows.map(r=>`<div class="quality-row">
-          <b>${escapeHtml(r.className)}</b>
-          <span class="progress-track"><span class="progress-fill ${r.score>=80?'validated':(r.score>=60?'submitted':'draft')}" style="width:${r.score}%"></span></span>
-          <span>${r.score}%</span>
-        </div>`).join("")}
+  host.innerHTML=`
+    <div class="quality-panel">
+      <div class="quality-card">
+        <h3>Qualité globale</h3>
+        <div class="quality-score" style="color:${q.score>=80?'var(--ok)':(q.score>=60?'var(--gold)':'var(--bad)')}">${q.score}%</div>
+        <div style="font-size:12.5px;color:var(--ink-soft);margin-top:6px">Effectifs, parité, accompagnements, comportements, relations, capacités et profils.</div>
       </div>
+      <div class="quality-card">
+        <h3>Score par classe</h3>
+        <div class="quality-list">
+          ${q.rows.map(r => {
+            const tooltip = `Détail du score pour ${r.className} :\n` +
+              `- Effectif : ${r.total} élèves${r.cap ? ` (Capacité : ${r.cap})` : ""}\n` +
+              `- Parité : ${r.f} F / ${r.m} G\n` +
+              `- Accompagnements : ${r.acc}\n` +
+              `- Profils sensibles : ${r.priority}\n` +
+              `- Comportement : ${r.b1} à surveiller, ${r.b2} perturbateur(s)\n` +
+              `- Niveau scolaire : ${r.bons} bon(s), ${r.moyens} moyen(s), ${r.faibles} faible(s)`;
+            return `<div class="quality-row has-tooltip">
+              <b>${escapeHtml(r.className)}</b>
+              <span class="progress-track"><span class="progress-fill ${r.score>=80?'validated':(r.score>=60?'submitted':'draft')}" style="width:${r.score}%"></span></span>
+              <span>${r.score}%</span>
+              <span class="tooltip-text">${escapeHtml(tooltip)}</span>
+            </div>`;
+          }).join("")}
+        </div>
     </div>
   </div>`;
 }
@@ -3785,6 +4062,7 @@ function applyCardDensity() {
 function studentDetailRows(s) {
   const bhav = ["Neutre", "À surveiller", "Perturbateur"][bhavOf(state.level, s)] || "Neutre";
   const meta = metaOf(state.level, s);
+  const academic = meta.academic === "bon" ? "Bon" : (meta.academic === "moyen" ? "Moyen" : (meta.academic === "faible" ? "Faible" : "—"));
   return [
     ["Classe", state.result?.find(c => (c.ids || []).includes(s.idx))?.nom || "Non affecté"],
     ["Sexe", s.sexe || "—"],
@@ -3796,11 +4074,19 @@ function studentDetailRows(s) {
     ["Chorale", s.chorale || "—"],
     ["Options", s.options || "—"],
     ["Comportement", bhav],
+    ["Niveau scolaire", academic],
+    ["Compétences", meta.competenceScore != null ? `${Number(meta.competenceScore).toFixed(2)}/3 (${competenceSummary(meta.competenceCounts)})` : "—"],
     ["Profil pédagogique", meta.profile || "—"],
     ["Prioritaire/sensible", meta.priority ? "Oui" : "Non"],
     ["Note interne", meta.note || "—"],
     ["Contraintes", (s.req || []).map(k => optionLabel(k)).join(", ") || "—"],
   ];
+}
+
+function stringToHex(str) {
+  const encoder = new TextEncoder();
+  const arr = encoder.encode(str);
+  return Array.from(arr).map(b => b.toString(16).padStart(2, '0')).join('');
 }
 
 function openStudentDetail(id) {
@@ -3811,6 +4097,46 @@ function openStudentDetail(id) {
     .map(([k,v]) => `<div class="k">${escapeHtml(k)}</div><div class="v">${escapeHtml(v)}</div>`)
     .join("");
   document.getElementById("studentDetailOverlay").classList.add("active");
+
+  const histContainerId = "studentDetailHistory";
+  let histContainer = document.getElementById(histContainerId);
+  if (!histContainer) {
+    histContainer = document.createElement("div");
+    histContainer.id = histContainerId;
+    histContainer.style.gridColumn = "1 / -1";
+    histContainer.style.marginTop = "16px";
+    histContainer.style.borderTop = "1px solid var(--line)";
+    histContainer.style.paddingTop = "12px";
+    document.getElementById("studentDetailBody").appendChild(histContainer);
+  }
+  histContainer.innerHTML = `<h4 style="margin-bottom:8px">📜 Historique des mouvements</h4><p style="color:var(--ink-soft); font-size:12px;">Chargement...</p>`;
+
+  if (!ws || ws.readyState !== 1) {
+    histContainer.innerHTML = `<h4 style="margin-bottom:8px">📜 Historique des mouvements</h4><p style="color:var(--ink-soft); font-size:12px;">Historique disponible uniquement en mode collaboratif.</p>`;
+    return;
+  }
+
+  const key = skey(s);
+  const hex = stringToHex(key);
+
+  apiFetch(`/api/session/${encodeURIComponent(currentSessionCode)}/level/${state.level}/student/${hex}/history`)
+    .then(res => {
+      if (!res.history || !res.history.length) {
+        histContainer.innerHTML = `<h4 style="margin-bottom:8px">📜 Historique des mouvements</h4><p style="color:var(--ink-soft); font-size:12px;">Aucun historique pour cet élève.</p>`;
+        return;
+      }
+      const listHtml = res.history.map(h => {
+        const dateStr = new Date(h.updatedAt).toLocaleString('fr-FR');
+        return `<div style="font-size:12.5px; margin-bottom:6px; display:flex; justify-content:space-between; border-bottom:1px dashed var(--line); padding-bottom:4px;">
+          <span><b>Rev ${h.revision}</b> (${dateStr}) par ${escapeHtml(h.updatedBy || 'Inconnu')} :</span>
+          <span style="font-weight:600; color:var(--accent)">${escapeHtml(h.classe)}</span>
+        </div>`;
+      }).join("");
+      histContainer.innerHTML = `<h4 style="margin-bottom:8px">📜 Historique des mouvements</h4>` + listHtml;
+    })
+    .catch(err => {
+      histContainer.innerHTML = `<h4 style="margin-bottom:8px">📜 Historique des mouvements</h4><p style="color:var(--bad); font-size:12px;">Erreur de chargement : ${escapeHtml(err.message)}</p>`;
+    });
 }
 
 function closeStudentDetail() {
@@ -3846,6 +4172,9 @@ function render(scroll=true){
   if (!state.result) { res.classList.add("hidden"); return; }
   res.classList.remove("hidden");
   document.getElementById("resTitle").textContent=`Répartition proposée — ${state.level.replace('e','ème')}`;
+  
+  const searchInput = document.getElementById("globalStudentSearch");
+  const searchQuery = searchInput ? String(searchInput.value || "").trim().toUpperCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '') : "";
   
   const N=state.students.length, C=state.result.length;
   const target=N/C;
@@ -3889,6 +4218,13 @@ function render(scroll=true){
     const origStr=Object.keys(orig).sort().map(o=>`${o}:${orig[o]}`).join("  ");
     const offersHtml=c.offers.filter(o=>o!=="ESPAGNOL").map(o=>`<span class="ob">${optionLabel(o)}</span>`).join("")||`<span class="ob">tronc commun</span>`;
     const cards=studs.map(s=>{
+      const meta = metaOf(state.level, s);
+      if (searchQuery) {
+        const matches = [s.nom, s.prenom, s.origine, s.lv2, s.latin, s.cham, s.chorale, s.options, meta.profile, meta.note]
+          .map(str => String(str || '').trim().toUpperCase().normalize('NFD').replace(/[\u0300-\u036f]/g, ''))
+          .some(val => val.includes(searchQuery));
+        if (!matches) return "";
+      }
       const bad=!compatible(s,c); if(bad)flags++;
       const opt=detectKW([s.lv2,s.latin,s.cham,s.chorale,s.options].join(" ")).map(o=>optionLabel(o));
       const accs=accTokens(s);
@@ -3899,14 +4235,16 @@ function render(scroll=true){
       const bVal = bhavOf(state.level, s) || s.bhav || 0;
       const bdot = bVal>0 ? `<span class="bflag" title="${bVal === 2 ? 'Perturbateur' : 'À surveiller'}" style="background:${bVal===2?'var(--bad)':'var(--warn)'}"></span>` : "";
       const bClass = bVal === 1 ? 'bhav-warn' : (bVal === 2 ? 'bhav-danger' : '');
+      const academicClass = ["bon","moyen","faible"].includes(meta.academic) ? `academic-${meta.academic}` : "";
+      const academicLabel = meta.academic === "bon" ? "Bon" : (meta.academic === "moyen" ? "Moyen" : (meta.academic === "faible" ? "Faible" : ""));
       const detail = [s.origine, s.acc, [s.lv2, s.latin, s.cham, s.chorale].filter(Boolean).join(" · ")].filter(Boolean).join(" · ");
-      const meta = metaOf(state.level, s);
       
-      return `<div class="scard ${bad?'flag':''} ${locked?'locked':''} ${bClass}" draggable="${state.readOnly ? 'false' : 'true'}" data-id="${s.idx}" data-from="${ci}" style="--sx:${s.sexe==='F'?'var(--f)':'var(--m)'}">
+      return `<div class="scard ${bad?'flag':''} ${locked?'locked':''} ${bClass} ${academicClass}" draggable="${state.readOnly ? 'false' : 'true'}" data-id="${s.idx}" data-from="${ci}" style="--sx:${s.sexe==='F'?'var(--f)':'var(--m)'}">
         ${bdot}${lockBtn}
         <div class="nm">${escapeHtml(s.nom)} <span class="pr">${escapeHtml(s.prenom)}</span></div>
         <div class="detail-line">${escapeHtml(detail || "Aucun détail renseigné")}</div>
         <div class="tags">
+          ${academicLabel?`<span class="tg ${academicClass}">${academicLabel}</span>`:""}
           ${s.origine?`<span class="tg org">${escapeHtml(s.origine)}</span>`:""}
           ${opt.map(o=>`<span class="tg opt">${escapeHtml(o)}</span>`).join("")}
           ${accs.map(a=>`<span class="tg acc">${escapeHtml(a)}</span>`).join("")}
@@ -3921,6 +4259,10 @@ function render(scroll=true){
     const b2=studs.filter(s=>bhavValue(s)===2).length;
     const bSum=studs.reduce((a,s)=>a+bhavValue(s),0);
     const bN=b1+b2;
+    const academicValue = s => metaOf(state.level, s).academic || "";
+    const acadBon=studs.filter(s=>academicValue(s)==="bon").length;
+    const acadMoyen=studs.filter(s=>academicValue(s)==="moyen").length;
+    const acadFaible=studs.filter(s=>academicValue(s)==="faible").length;
     const clocked=isClassLocked(state.level,c.nom);
     const lockDisplay = state.readOnly ? "none" : "";
     
@@ -3944,6 +4286,15 @@ function render(scroll=true){
             <i style="width:${b2/tot*100}%;background:var(--bad)"></i>
           </span>
           <span class="num">${b1}/${b2}</span>
+        </div>
+        <div class="mbar" title="${acadBon} bon(s), ${acadMoyen} moyen(s), ${acadFaible} faible(s)">
+          <span class="lbl">Scol.</span>
+          <span class="track">
+            <i style="width:${acadBon/tot*100}%;background:var(--ok)"></i>
+            <i style="width:${acadMoyen/tot*100}%;background:#facc15"></i>
+            <i style="width:${acadFaible/tot*100}%;background:#f97316"></i>
+          </span>
+          <span class="num">${acadBon}/${acadMoyen}/${acadFaible}</span>
         </div>
         ${origStr?`<div class="mbar"><span class="lbl">Origine</span><span style="font-size:10.5px;color:var(--ink-soft); font-weight:700">${origStr}</span><span></span></div>`:""}
       </div>
@@ -4005,14 +4356,23 @@ function renderOptionsChart() {
       const pct = studentsWithOpt.length ? (countInClass / studentsWithOpt.length) * 100 : 0;
       const offersThis = c.offers.includes(opt);
       
-      html += `<div class="bar-row">
+      const checkIcon = `<svg style="width:12px;height:12px;color:var(--ok);display:inline-block;vertical-align:middle;margin-left:4px;" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"></polyline></svg>`;
+      const crossIcon = `<svg style="width:12px;height:12px;color:var(--bad);display:inline-block;vertical-align:middle;margin-left:4px;" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>`;
+      
+      const tooltipText = `Option ${optionLabel(opt)} pour la classe ${c.nom} :\n` +
+        `- ${countInClass} élève(s) avec cette option dans la classe\n` +
+        `- Représente ${Math.round(pct)}% des élèves avec cette option (${studentsWithOpt.length} au total)\n` +
+        `- Option ${offersThis ? 'proposée (compatible)' : 'non proposée (incompatible)'}`;
+      
+      html += `<div class="bar-row has-tooltip">
         <div class="info">
-          <span>${c.nom} ${offersThis ? '✔' : '✗'}</span>
+          <span>${c.nom} ${offersThis ? checkIcon : crossIcon}</span>
           <span><b>${countInClass}</b> (${Math.round(pct)}%)</span>
         </div>
         <div class="bar-track">
           <div class="bar-fill" style="width: ${pct}%; background: ${offersThis ? 'var(--ok)' : 'var(--bad)'}"></div>
         </div>
+        <span class="tooltip-text">${escapeHtml(tooltipText)}</span>
       </div>`;
     });
     
@@ -4765,13 +5125,56 @@ function renderReviewPanel() {
 async function refreshAuditLog(){
   const list = document.getElementById("auditList");
   if (!list || currentUserRole !== 'guru' || !currentSessionCode) return;
-  list.textContent = "Chargement...";
+  list.innerHTML = `<p style="color:var(--ink-soft); font-size:12.5px;">Chargement...</p>`;
   try {
     const payload = await apiFetch(`/api/session/${encodeURIComponent(currentSessionCode)}/audit`);
-    const entries = payload.entries || [];
-    list.textContent = entries.length ? entries.join("\n") : "Aucune activité enregistrée pour cette session aujourd'hui.";
+    const entries = (payload.entries || [])
+      .map(line => {
+        try { return line.trim() ? JSON.parse(line) : null; } catch(_) { return null; }
+      })
+      .filter(Boolean);
+      
+    if (!entries.length) {
+      list.innerHTML = `<p style="color:var(--ink-soft); font-size:12.5px; padding:12px; text-align:center;">Aucune activité enregistrée pour cette session aujourd'hui.</p>`;
+      return;
+    }
+
+    const rows = entries.map(e => {
+      const date = new Date(e.ts).toLocaleTimeString('fr-FR');
+      let actionDisplay = e.action;
+      let badgeColor = "var(--line)";
+      if (e.action === "AUTH_SUCCESS") { actionDisplay = "Connexion réussie"; badgeColor = "var(--good-light)"; }
+      else if (e.action === "AUTH_FAILURE") { actionDisplay = "Échec connexion"; badgeColor = "var(--bad-light)"; }
+      else if (e.action === "UPDATE_LEVEL") { actionDisplay = "Sauvegarde niveau"; badgeColor = "var(--accent-light)"; }
+      else if (e.action === "ACQUIRE_LOCK") { actionDisplay = "Verrouillage"; badgeColor = "var(--gold-light)"; }
+      else if (e.action === "RELEASE_LOCK") { actionDisplay = "Déverrouillage"; badgeColor = "var(--line)"; }
+      else if (e.action === "WORKFLOW_LEVEL") { actionDisplay = "Statut change"; badgeColor = "var(--good-light)"; }
+
+      return `<tr style="border-bottom:1px solid var(--line); font-size:12.5px;">
+        <td style="padding:8px; color:var(--ink-soft);">${date}</td>
+        <td style="padding:8px; font-weight:600;">${escapeHtml(e.user || 'Système')} <span style="font-weight:normal; color:var(--ink-soft)">(${escapeHtml(e.role || 'sys')})</span></td>
+        <td style="padding:8px;"><span style="background:${badgeColor}; padding:2px 6px; border-radius:4px; font-size:11px; font-weight:600;">${actionDisplay}</span></td>
+        <td style="padding:8px; font-family:monospace; color:var(--ink-soft); font-size:11.5px;">${escapeHtml(e.details || '')}</td>
+        <td style="padding:8px; color:var(--ink-soft); font-size:11px;">${escapeHtml(e.ip || '')}</td>
+      </tr>`;
+    }).join("");
+
+    list.innerHTML = `<table style="width:100%; border-collapse:collapse; text-align:left;">
+      <thead>
+        <tr style="border-bottom:2px solid var(--line); font-weight:600; font-size:13px;">
+          <th style="padding:8px;">Heure</th>
+          <th style="padding:8px;">Utilisateur</th>
+          <th style="padding:8px;">Action</th>
+          <th style="padding:8px;">Détails</th>
+          <th style="padding:8px;">IP</th>
+        </tr>
+      </thead>
+      <tbody>
+        ${rows}
+      </tbody>
+    </table>`;
   } catch (err) {
-    list.textContent = err.message || "Journal indisponible.";
+    list.innerHTML = `<p style="color:var(--bad); font-size:12.5px; padding:12px; text-align:center;">Erreur : ${escapeHtml(err.message || "Journal indisponible.")}</p>`;
   }
 }
 
@@ -4845,6 +5248,7 @@ function switchTab(name){
   if(name==="accueil")renderHome();
   if(name==="supervision"){renderGuruDashboard(); refreshAuditLog();}
   if(name==="comportement")renderBhav();
+  if(name==="scolaire")renderScolaire();
   if(name==="versions")renderVersions();
 }
 document.querySelectorAll("nav.tabs button").forEach(b=>b.onclick=()=>switchTab(b.dataset.tab));
@@ -4970,6 +5374,400 @@ function renderBhavRelationsSummary(level) {
     </div>
   </div>
   <div class="bhav-relations-list">${listHtml}</div>`;
+}
+
+/* ---------- Niveau Scolaire ---------- */
+function renderScolaire() {
+  const levels = Object.keys(state.studentsByLevel);
+  const emptyEl = document.getElementById("scolaireEmpty");
+  const mainEl = document.getElementById("scolaireMain");
+  if (emptyEl) emptyEl.style.display = levels.length ? "none" : "block";
+  if (mainEl) mainEl.style.display = levels.length ? "block" : "none";
+  if (!levels.length) return;
+
+  const select = document.getElementById("scolaireLevel");
+  if (select) {
+    const wanted = levels.join("|");
+    if (select.dataset.levels !== wanted) {
+      select.innerHTML = levels.map(lvl => `<option value="${lvl}">${levelDisplay(lvl)}</option>`).join("");
+      select.dataset.levels = wanted;
+    }
+    if (!select.value || !levels.includes(select.value)) {
+      select.value = state.level && levels.includes(state.level) ? state.level : levels[0];
+    }
+  }
+  const lvl = (select && select.value) || state.level || levels[0];
+
+  const filterInput = document.getElementById("scolaireFilter");
+  const filt = filterInput ? norm(filterInput.value) : "";
+  const list = state.studentsByLevel[lvl] || [];
+
+  let nBon = 0, nMoyen = 0, nFaible = 0, nUndef = 0;
+  list.forEach(s => {
+    const meta = metaOf(lvl, s);
+    if (meta.academic === "bon") nBon++;
+    else if (meta.academic === "moyen") nMoyen++;
+    else if (meta.academic === "faible") nFaible++;
+    else nUndef++;
+  });
+
+  const countsEl = document.getElementById("scolaireCounts");
+  if (countsEl) {
+    countsEl.innerHTML = `${list.length} élève(s) · <span style="color:var(--ok)"><b>${nBon}</b> Bon(s)</span> · <span style="color:var(--gold)"><b>${nMoyen}</b> Moyen(s)</span> · <span style="color:var(--bad)"><b>${nFaible}</b> Faible(s)</span>${nUndef ? ` · <b>${nUndef}</b> Non défini(s)` : ""}`;
+  }
+
+  const body = document.getElementById("scolaireBody");
+  if (!body) return;
+
+  const rows = list.map((s, idx) => ({ s, idx }))
+    .filter(({ s }) => !filt || norm(s.nom + " " + s.prenom).includes(filt))
+    .sort((a, b) => a.s.nom.localeCompare(b.s.nom, 'fr'));
+
+  const canEdit = !state.readOnly;
+  const disableAttr = canEdit ? "" : "disabled";
+
+  body.innerHTML = rows.map(({ s, idx }) => {
+    const meta = metaOf(lvl, s);
+    const avgGen = meta.competenceScore != null ? `${Number(meta.competenceScore).toFixed(2)}/3` : (meta.moyenneGen != null ? Number(meta.moyenneGen).toFixed(2) : "—");
+    const avgHyper = meta.competenceCounts ? competenceSummary(meta.competenceCounts) : (meta.hyperMoyenne != null ? Number(meta.hyperMoyenne).toFixed(2) : "—");
+    const academicClass = ["bon","moyen","faible"].includes(meta.academic) ? `academic-${meta.academic}` : "";
+
+    return `<tr>
+      <td class="nm">${escapeHtml(s.nom)} <small>${escapeHtml(s.prenom)}</small></td>
+      <td style="color:var(--ink-soft)">${escapeHtml(s.origine || "—")}</td>
+      <td style="font-weight:600; font-family:monospace;">${avgGen}</td>
+      <td style="font-weight:600; font-family:monospace;">${avgHyper}</td>
+      <td class="academic-cell ${academicClass}">
+        <select class="scolaire-academic-select ${academicClass}" data-idx="${idx}" ${disableAttr} style="padding:4px 8px; border-radius:6px; border:1px solid var(--line); font-size:12.5px; width:100%; font-weight:600; background:var(--paper); color:var(--ink);">
+          <option value="" ${meta.academic === "" ? "selected" : ""}>Non défini</option>
+          <option value="bon" ${meta.academic === "bon" ? "selected" : ""} style="color:var(--ok)">Bon</option>
+          <option value="moyen" ${meta.academic === "moyen" ? "selected" : ""} style="color:var(--gold)">Moyen</option>
+          <option value="faible" ${meta.academic === "faible" ? "selected" : ""} style="color:var(--bad)">Faible</option>
+        </select>
+      </td>
+    </tr>`;
+  }).join("") || `<tr><td colspan="5" style="text-align:center; color:var(--ink-soft); padding:20px;">Aucun élève ne correspond.</td></tr>`;
+
+  // Bind manual change events
+  body.querySelectorAll(".scolaire-academic-select").forEach(sel => {
+    sel.onchange = () => {
+      if (state.readOnly) return;
+      const studentIdx = +sel.dataset.idx;
+      const student = state.studentsByLevel[lvl][studentIdx];
+      setMeta(lvl, student, { academic: sel.value });
+      autosave();
+      renderScolaire();
+      if (lvl === state.level && state.result) {
+        state.classes = state.classes || classesFromConfig(lvl);
+        setEffectiveBinding(lvl, state.classes);
+        state.students = hydrate(lvl, state.binding, state.classes);
+        render(false);
+      }
+      syncBehaviourToServer(lvl);
+    };
+  });
+}
+
+function recalculateAcademicLevels(lvl) {
+  const list = state.studentsByLevel[lvl] || [];
+  const cfg = getConfig(lvl);
+  const thBon = parseFloat(document.getElementById("thBon")?.value || cfg.academicThresholds?.bon || 14);
+  const thMoyen = parseFloat(document.getElementById("thMoyen")?.value || cfg.academicThresholds?.moyen || 10);
+  cfg.academicThresholds = { bon: thBon, moyen: thMoyen };
+
+  list.forEach(s => {
+    const meta = metaOf(lvl, s);
+    if (meta.competenceScore != null) {
+      if (meta.competenceScore >= 2) {
+        meta.academic = "bon";
+      } else if (meta.competenceScore >= 1.25) {
+        meta.academic = "moyen";
+      } else {
+        meta.academic = "faible";
+      }
+      return;
+    }
+    const score = meta.hyperMoyenne != null ? meta.hyperMoyenne : meta.moyenneGen;
+    if (score != null) {
+      if (score >= thBon) {
+        meta.academic = "bon";
+      } else if (score >= thMoyen) {
+        meta.academic = "moyen";
+      } else {
+        meta.academic = "faible";
+      }
+    }
+  });
+
+  autosave();
+  renderScolaire();
+  if (lvl === state.level && state.result) {
+    state.classes = state.classes || classesFromConfig(lvl);
+    setEffectiveBinding(lvl, state.classes);
+    state.students = hydrate(lvl, state.binding, state.classes);
+    render(false);
+  }
+  syncBehaviourToServer(lvl);
+}
+
+function cleanNameToken(value) {
+  return norm(value).replace(/[^A-Z]/g, "");
+}
+
+function splitNameTokens(value) {
+  return norm(value).split(/[\s\-']+/).map(cleanNameToken).filter(Boolean);
+}
+
+function parseAverageValue(value) {
+  if (value == null || value === "") return null;
+  if (typeof value === "number" && Number.isFinite(value)) return value;
+  const text = String(value).replace(",", ".").replace(/[^0-9.\-]/g, "");
+  if (!text) return null;
+  const n = Number(text);
+  return Number.isFinite(n) ? n : null;
+}
+
+function parseCompetenceValue(value) {
+  const v = norm(value).replace(/\s+/g, "");
+  if (v === "A+") return { code: "ap", score: 3 };
+  if (v === "A") return { code: "a", score: 2 };
+  if (v === "C") return { code: "c", score: 1 };
+  if (v === "E") return { code: "e", score: 0 };
+  return null;
+}
+
+function academicFromCompetenceScore(score) {
+  if (score >= 2) return "bon";
+  if (score >= 1.25) return "moyen";
+  return "faible";
+}
+
+function competenceSummary(counts) {
+  if (!counts) return "";
+  return `A+ ${counts.ap || 0} · A ${counts.a || 0} · C ${counts.c || 0} · E ${counts.e || 0}`;
+}
+
+function studentNameVariants(s) {
+  const nom = cleanNameToken(s.nom);
+  const prenom = cleanNameToken(s.prenom);
+  const fullA = nom + prenom;
+  const fullB = prenom + nom;
+  return { nom, prenom, fullA, fullB, tokens: [...splitNameTokens(s.nom), ...splitNameTokens(s.prenom)] };
+}
+
+function matchStudent(excelName, studentsList) {
+  if (!excelName || typeof excelName === "number") return null;
+  const raw = String(excelName).trim();
+  const rawTokens = splitNameTokens(raw);
+  if (rawTokens.length < 2) return null;
+  const joined = rawTokens.join("");
+
+  const candidates = studentsList.map(s => ({ s, v: studentNameVariants(s) }));
+
+  for (const { s, v } of candidates) {
+    if (joined === v.fullA || joined === v.fullB) return s;
+  }
+
+  for (const { s, v } of candidates) {
+    if (rawTokens.includes(v.nom) && rawTokens.includes(v.prenom)) return s;
+  }
+
+  for (const { s, v } of candidates) {
+    const everyStudentTokenFound = v.tokens.length && v.tokens.every(t => rawTokens.includes(t));
+    const everyRawTokenFound = rawTokens.every(t => v.tokens.includes(t));
+    if (everyStudentTokenFound || everyRawTokenFound) return s;
+  }
+
+  return null;
+}
+
+function findScolaireHeader(matrix) {
+  for (let r = 0; r < Math.min(matrix.length, 20); r++) {
+    const row = matrix[r] || [];
+    const normalized = row.map(norm);
+    const hasName = normalized.some(v => v.includes("ELEVE") || v === "NOM" || v.includes("NOM PRENOM"));
+    const hasAverage = normalized.some(v => v.includes("MOYENNE"));
+    const hasCompetence = normalized.some(v => /^D[1-5](\.[1-9])?$/.test(v));
+    if (hasName && (hasAverage || hasCompetence)) return r;
+  }
+  return 0;
+}
+
+function findScolaireColumn(headers, predicates, fallback = -1) {
+  const idx = headers.findIndex(h => predicates.some(fn => fn(norm(h))));
+  return idx >= 0 ? idx : fallback;
+}
+
+function targetLevelFromSourceClassName(value) {
+  const source = levelFromName(value);
+  const next = { "6e": "5e", "5e": "4e", "4e": "3e" };
+  return next[source] || source || null;
+}
+
+function extractScolaireRows(wb, preferredLevel = null) {
+  const shName = wb.SheetNames.find(n => preferredLevel && levelFromName(n) === preferredLevel) || wb.SheetNames[0];
+  const matrix = XLSX.utils.sheet_to_json(wb.Sheets[shName], { header: 1, defval: "", raw: false });
+
+  if (!matrix.length) {
+    return { error: "Le fichier excel semble vide.", rows: [] };
+  }
+
+  const headerRow = findScolaireHeader(matrix);
+  const headers = matrix[headerRow] || [];
+  const secondaryHeaders = matrix[headerRow + 1] || [];
+  const nameCol = findScolaireColumn(headers, [
+    h => h.includes("ELEVE"),
+    h => h === "NOM",
+    h => h.includes("NOM PRENOM")
+  ], 0);
+  const classCol = findScolaireColumn(headers, [
+    h => h === "CLASSE",
+    h => h === "DIVISION"
+  ]);
+  const avgGenCol = findScolaireColumn(headers, [
+    h => h === "MOYENNE GENERALE",
+    h => h.includes("MOYENNE GENERALE"),
+    h => h === "MOYENNE"
+  ]);
+  const avgHyperCol = findScolaireColumn(headers, [
+    h => h === "HYPER MOYENNE",
+    h => h === "HYPERMOYENNE",
+    h => h.includes("HYPER")
+  ]);
+  const competenceCols = headers
+    .map((h, i) => ({ h: norm(h || secondaryHeaders[i]), i }))
+    .filter(({ h }) => /^D[1-5](\.[1-9])?$/.test(h))
+    .map(({ i }) => i);
+  const isCompetenceFormat = competenceCols.length >= 3;
+
+  if (nameCol < 0 || (!isCompetenceFormat && avgGenCol < 0 && avgHyperCol < 0)) {
+    return { error: "Colonnes d'évaluation non reconnues : nom élève, moyenne ou compétences introuvables.", rows: [] };
+  }
+
+  const rows = [];
+  const inferredLevels = {};
+  matrix.slice(headerRow + 1).forEach(r => {
+    const rawName = r[nameCol];
+    if (!rawName || typeof rawName === "number") return;
+    const normalizedName = norm(rawName);
+    if (normalizedName === "NOM" || normalizedName.includes("MOYENNE") || normalizedName.includes("ELEVE")) return;
+    const rawClass = classCol >= 0 ? String(r[classCol] || "").trim() : "";
+    const inferredLevel = targetLevelFromSourceClassName(rawClass);
+    if (inferredLevel) inferredLevels[inferredLevel] = (inferredLevels[inferredLevel] || 0) + 1;
+
+    if (isCompetenceFormat) {
+      const counts = { ap: 0, a: 0, c: 0, e: 0 };
+      let total = 0, n = 0;
+      competenceCols.forEach(col => {
+        const parsed = parseCompetenceValue(r[col]);
+        if (!parsed) return;
+        counts[parsed.code]++;
+        total += parsed.score;
+        n++;
+      });
+      if (!n) return;
+      const competenceScore = total / n;
+      rows.push({
+        rawName: String(rawName).trim(),
+        rawClass,
+        competenceScore,
+        competenceCounts: counts,
+        academic: academicFromCompetenceScore(competenceScore),
+        source: "competence"
+      });
+      return;
+    }
+
+    const rawAvg = avgGenCol >= 0 ? r[avgGenCol] : null;
+    const rawHyper = avgHyperCol >= 0 ? r[avgHyperCol] : null;
+    const moyenneGen = parseAverageValue(rawAvg);
+    const hyperMoyenne = parseAverageValue(rawHyper);
+    if (moyenneGen == null && hyperMoyenne == null) return;
+    rows.push({ rawName: String(rawName).trim(), rawClass, moyenneGen, hyperMoyenne, source: "average" });
+  });
+
+  const inferredLevel = Object.entries(inferredLevels).sort((a,b) => b[1] - a[1])[0]?.[0] || null;
+  return { rows, sheetName: shName, headerRow, nameCol, classCol, avgGenCol, avgHyperCol, competenceCols, inferredLevel, source: isCompetenceFormat ? "competence" : "average" };
+}
+
+function scoreScolaireLevel(rows, lvl) {
+  const studentsList = state.studentsByLevel[lvl] || [];
+  if (!studentsList.length) return { level: lvl, matched: 0, total: rows.length };
+  let matched = 0;
+  rows.forEach(row => { if (matchStudent(row.rawName, studentsList)) matched++; });
+  return { level: lvl, matched, total: rows.length };
+}
+
+function chooseScolaireLevel(rows, selectedLevel, inferredLevel = null) {
+  const levels = Object.keys(state.studentsByLevel);
+  if (!levels.length) return null;
+  if (inferredLevel && levels.includes(inferredLevel)) return inferredLevel;
+  const scores = levels.map(lvl => scoreScolaireLevel(rows, lvl)).sort((a,b) => b.matched - a.matched);
+  const selectedScore = selectedLevel ? scores.find(s => s.level === selectedLevel) : null;
+  const best = scores[0];
+  if (!selectedScore) return best.level;
+  if (best && best.level !== selectedLevel && best.matched > Math.max(0, selectedScore.matched)) return best.level;
+  return selectedLevel;
+}
+
+function parseScolaireExcel(wb) {
+  const select = document.getElementById("scolaireLevel");
+  const selectedLevel = select ? select.value : state.level;
+  const extracted = extractScolaireRows(wb, selectedLevel);
+  if (extracted.error) {
+    toast(extracted.error);
+    return;
+  }
+  if (!extracted.rows.length) {
+    toast("Aucune ligne élève exploitable n'a été trouvée dans le fichier.");
+    return;
+  }
+
+  const lvl = chooseScolaireLevel(extracted.rows, selectedLevel, extracted.inferredLevel);
+  if (!lvl) {
+    toast("Importez d'abord la liste des élèves.");
+    return;
+  }
+  if (select) select.value = lvl;
+
+  const studentsList = state.studentsByLevel[lvl] || [];
+  if (!studentsList.length) {
+    toast("Importez d'abord la liste des élèves.");
+    return;
+  }
+
+  const unmatched = [];
+  let matchedCount = 0;
+
+  extracted.rows.forEach(row => {
+    const matched = matchStudent(row.rawName, studentsList);
+    if (matched) {
+      const meta = metaOf(lvl, matched);
+      if (row.source === "competence") {
+        meta.competenceScore = row.competenceScore;
+        meta.competenceCounts = row.competenceCounts;
+        meta.academic = row.academic;
+        meta.academicSource = "competence";
+        meta.moyenneGen = null;
+        meta.hyperMoyenne = null;
+      } else {
+        if (row.moyenneGen != null) meta.moyenneGen = row.moyenneGen;
+        if (row.hyperMoyenne != null) meta.hyperMoyenne = row.hyperMoyenne;
+        meta.competenceScore = null;
+        meta.competenceCounts = null;
+        meta.academicSource = "average";
+      }
+      matchedCount++;
+    } else {
+      unmatched.push(row.rawName);
+    }
+  });
+
+  recalculateAcademicLevels(lvl);
+  if (unmatched.length) console.warn("Élèves Pronote non associés", unmatched);
+  const missed = unmatched.length ? ` · ${unmatched.length} non associé(s)` : "";
+  const sourceLabel = extracted.source === "competence" ? "compétences" : "moyennes";
+  toast(`Import ${sourceLabel} ${levelDisplay(lvl)} : ${matchedCount}/${extracted.rows.length} élève(s) associés${missed}.`);
 }
 
 /* ---------- versions ---------- */
@@ -5604,8 +6402,61 @@ document.getElementById("savePasswordsBtn").onclick = () => {
     toast("Codes d'accès mis à jour sur le serveur.");
   }).catch(err => alert(err.message || "Mise à jour impossible."));
 };
+
+document.getElementById("guru2faToggleBtn").onclick = () => {
+  apiFetch(`/api/session/${encodeURIComponent(currentSessionCode)}/2fa/setup`, {
+    method: "POST"
+  }).then(res => {
+    document.getElementById("guru2faSecret").textContent = res.secret;
+    document.getElementById("guru2faQr").src = `https://api.qrserver.com/v1/create-qr-code/?size=150x150&data=${encodeURIComponent(res.otpauthUrl)}`;
+    document.getElementById("guru2faSetupArea").classList.remove("hidden");
+  }).catch(err => {
+    toast("Erreur d'initialisation 2FA : " + err.message);
+  });
+};
+
+document.getElementById("guru2faValidateBtn").onclick = () => {
+  const secret = document.getElementById("guru2faSecret").textContent;
+  const code = document.getElementById("guru2faValidationCode").value.trim();
+  if (!code) {
+    alert("Veuillez saisir le code OTP.");
+    return;
+  }
+  apiFetch(`/api/session/${encodeURIComponent(currentSessionCode)}/2fa/enable`, {
+    method: "POST",
+    body: { secret, code }
+  }).then(res => {
+    toast("Double authentification activee avec succes !");
+    document.getElementById("guru2faValidationCode").value = "";
+    securityFlags = res.security || securityFlags;
+    processSessionPayload({ security: securityFlags });
+  }).catch(err => {
+    alert("Code incorrect ou erreur d'activation : " + err.message);
+  });
+};
+
+document.getElementById("guru2faDisableBtn").onclick = () => {
+  const code = document.getElementById("guru2faDisableCode").value.trim();
+  if (!code) {
+    alert("Saisissez le code OTP actuel pour desactiver la 2FA.");
+    return;
+  }
+  apiFetch(`/api/session/${encodeURIComponent(currentSessionCode)}/2fa/disable`, {
+    method: "POST",
+    body: { code }
+  }).then(res => {
+    toast("Double authentification desactivee.");
+    document.getElementById("guru2faDisableCode").value = "";
+    securityFlags = res.security || securityFlags;
+    processSessionPayload({ security: securityFlags });
+  }).catch(err => {
+    alert("Code incorrect ou erreur : " + err.message);
+  });
+};
+
 document.getElementById("refreshAuditBtn").onclick = refreshAuditLog;
 document.getElementById("idleReconnectBtn").onclick = unlockToPortal;
+document.getElementById("globalStudentSearch").oninput = () => render(false);
 
 // Fermer les fenêtres d'édition globales
 document.getElementById("closeGlobalStudentsEditorBtn").onclick = () => closeGlobalStudentsEditor();
@@ -5661,7 +6512,91 @@ document.getElementById("resetBtn").onclick=()=>{
   toast("Répartition effacée");
 };
 
+function exportCsv() {
+  const lvl = state.level;
+  if (!lvl) return;
+  const res = state.resultByLevel[lvl] || (lvl === state.level ? { classes: state.result || [] } : null);
+  const slist = state.studentsByLevel[lvl] || [];
+  if (!res || !res.classes || !res.classes.length) {
+    toast("Aucune répartition générée à exporter");
+    return;
+  }
+
+  let csvContent = "\ufeffClasse;Nom;Prenom;Sexe;Origine;LV2;Latin;CHAM;Chorale;Options\n";
+  res.classes.forEach(c => {
+    c.ids.map(id => slist[id]).filter(Boolean).sort((a,b)=>a.nom.localeCompare(b.nom,'fr')).forEach(s => {
+      const line = [
+        c.nom, s.nom, s.prenom, s.sexe, s.origine, s.lv2, s.latin, s.cham, s.chorale, s.options
+      ].map(val => `"${String(val || '').replace(/"/g, '""')}"`).join(";");
+      csvContent += line + "\n";
+    });
+  });
+
+  const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = `Affectation_${lvl}_${new Date().toISOString().slice(0,10)}.csv`;
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+}
+
+function exportXml() {
+  const lvl = state.level;
+  if (!lvl) return;
+  const res = state.resultByLevel[lvl] || (lvl === state.level ? { classes: state.result || [] } : null);
+  const slist = state.studentsByLevel[lvl] || [];
+  if (!res || !res.classes || !res.classes.length) {
+    toast("Aucune répartition générée à exporter");
+    return;
+  }
+
+  let xml = '<?xml version="1.0" encoding="UTF-8"?>\n<IMPORT_PRONOTE>\n  <ELEVES>\n';
+  res.classes.forEach(c => {
+    c.ids.map(id => slist[id]).filter(Boolean).sort((a,b)=>a.nom.localeCompare(b.nom,'fr')).forEach(s => {
+      xml += '    <ELEVE>\n';
+      xml += `      <NOM>${escapeXml(s.nom)}</NOM>\n`;
+      xml += `      <PRENOM>${escapeXml(s.prenom)}</PRENOM>\n`;
+      xml += `      <SEXE>${escapeXml(s.sexe)}</SEXE>\n`;
+      xml += `      <CLASSE>${escapeXml(c.nom)}</CLASSE>\n`;
+      xml += `      <ORIGINE>${escapeXml(s.origine)}</ORIGINE>\n`;
+      if (s.lv2) xml += `      <LV2>${escapeXml(s.lv2)}</LV2>\n`;
+      if (s.latin) xml += `      <LATIN>${escapeXml(s.latin)}</LATIN>\n`;
+      if (s.cham) xml += `      <CHAM>${escapeXml(s.cham)}</CHAM>\n`;
+      if (s.chorale) xml += `      <CHORALE>${escapeXml(s.chorale)}</CHORALE>\n`;
+      if (s.options) xml += `      <OPTIONS>${escapeXml(s.options)}</OPTIONS>\n`;
+      xml += '    </ELEVE>\n';
+    });
+  });
+  xml += '  </ELEVES>\n</IMPORT_PRONOTE>\n';
+
+  function escapeXml(unsafe) {
+    return String(unsafe || '').replace(/[<>&'"]/g, c => {
+      switch (c) {
+        case '<': return '&lt;';
+        case '>': return '&gt;';
+        case '&': return '&amp;';
+        case '\'': return '&apos;';
+        case '"': return '&quot;';
+        default: return c;
+      }
+    });
+  }
+
+  const blob = new Blob([xml], { type: 'application/xml;charset=utf-8;' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = `Affectation_${lvl}_${new Date().toISOString().slice(0,10)}.xml`;
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+}
+
 document.getElementById("exportBtn").onclick=exportXlsx;
+document.getElementById("exportCsvBtn").onclick=exportCsv;
+document.getElementById("exportXmlBtn").onclick=exportXml;
 document.getElementById("printBtn").onclick=()=>window.print();
 refreshSliderVals();
 
@@ -5730,7 +6665,9 @@ document.getElementById("portalConnectBtn").onclick = () => {
   
   // Utiliser l'URL sauvegardée ou vide pour l'auto-détection
   const url = (LS && LS.getItem("__cc_sync_url")) || "";
-  connectCollaborativeServer(url, session, pass, user);
+  const otpInput = document.getElementById("portalOTP");
+  const otp = otpInput ? otpInput.value.trim() : "";
+  connectCollaborativeServer(url, session, pass, user, otp);
 };
 
 document.getElementById("portalBypassBtn").onclick = () => {
@@ -5772,6 +6709,57 @@ window.onload = () => {
     document.getElementById("startupPortal").classList.remove("active");
     updateSaveIndicator("idle", SERVER_SYNC_ENABLED ? "Mode local" : "Mode local - serveur désactivé");
   }
+
+  // Scolaire listeners
+  const scolLevel = document.getElementById("scolaireLevel");
+  if (scolLevel) scolLevel.onchange = () => renderScolaire();
+  const scolFilter = document.getElementById("scolaireFilter");
+  if (scolFilter) scolFilter.oninput = () => renderScolaire();
+  const thBon = document.getElementById("thBon");
+  if (thBon) thBon.onchange = () => { const lvl=document.getElementById("scolaireLevel")?.value || state.level; if(lvl) recalculateAcademicLevels(lvl); };
+  const thMoyen = document.getElementById("thMoyen");
+  if (thMoyen) thMoyen.onchange = () => { const lvl=document.getElementById("scolaireLevel")?.value || state.level; if(lvl) recalculateAcademicLevels(lvl); };
+
+  // Drag & drop for academic file
+  (function() {
+    const z = document.getElementById("scolaireDropzone");
+    const input = document.getElementById("scolaireImport");
+    if (!z || !input) return;
+    
+    z.onclick = () => input.click();
+    
+    ["dragover","dragenter"].forEach(e => z.addEventListener(e, ev => { 
+      ev.preventDefault(); 
+      z.style.borderColor = "var(--accent)"; 
+      z.style.background = "var(--line-strong)";
+    }));
+    ["dragleave","drop"].forEach(e => z.addEventListener(e, ev => { 
+      ev.preventDefault(); 
+      z.style.borderColor = "var(--line-strong)"; 
+      z.style.background = "transparent";
+    }));
+    
+    z.addEventListener("drop", ev => {
+      if (ev.dataTransfer.files[0]) readScolaireFile(ev.dataTransfer.files[0]);
+    });
+    input.onchange = () => {
+      if (input.files[0]) readScolaireFile(input.files[0]);
+    };
+
+    function readScolaireFile(file) {
+      const r = new FileReader();
+      r.onload = e => {
+        try {
+          const wb = XLSX.read(new Uint8Array(e.target.result), { type: "array" });
+          parseScolaireExcel(wb);
+          z.querySelector(".fn").textContent = file.name;
+        } catch (err) {
+          alert("Erreur lors de la lecture du fichier : " + err.message);
+        }
+      };
+      r.readAsArrayBuffer(file);
+    }
+  })();
 };
 </script>
 </body>

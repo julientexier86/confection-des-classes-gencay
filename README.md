@@ -237,6 +237,17 @@ Deux fichiers peuvent être importés :
 
 La structure est facultative : elle peut être saisie manuellement dans l'application.
 
+### 3 bis. Importer le niveau scolaire
+
+Dans l'onglet `Niveau scolaire`, il est possible d'ajouter un profil scolaire aux élèves pour équilibrer les classes.
+
+Deux types de fichiers sont acceptés :
+
+- pour les niveaux évalués avec des notes : export des données d'HyperNotes de Pronote, avec moyennes et hyper-moyennes ;
+- pour les niveaux évalués par compétences : export des bilans de cycle de Pronote, avec les positionnements `A+`, `A`, `C` et `E`.
+
+Ces données ne déplacent pas les élèves toutes seules : elles alimentent seulement les profils `Bon`, `Moyen` et `Faible`, ensuite utilisés par l'algorithme et visibles dans les graphiques d'équilibre.
+
 ### 4. Choisir le niveau
 
 Après import, ouvrir le niveau à travailler :
