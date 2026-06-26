@@ -1,28 +1,34 @@
-# Confection des classes Gençay
+# 📚 Confection des classes — Gençay
 
-Application web collaborative pour préparer la composition des classes du **Collège Jean Jaurès de Gençay**.
+Application web collaborative pour la répartition et la composition des classes du **Collège Jean Jaurès de Gençay** (Académie de Poitiers).
 
-Cette version est pensée pour un usage réel en établissement : plusieurs enseignants peuvent travailler en même temps, chacun sur son niveau, pendant qu'un profil **Guru** supervise l'ensemble, valide les niveaux, archive les versions importantes et prépare les exports.
+## ✨ Points forts
 
-L'application fonctionne avec une synchronisation HTTP classique, sans WebSocket, afin de rester compatible avec un hébergement mutualisé de type o2switch/cPanel.
+✅ **Équilibre intelligent** — Répartition par effectifs, parité, comportement, niveaux scolaires, options  
+✅ **Collaboration temps réel** — Plusieurs enseignants travaillent simultanément par niveau  
+✅ **Contrôle d'accès** — Fermeture/réouverture de l'application à la demande (pour maintenance ou hors-saison)  
+✅ **Historique & versioning** — Sauvegarde nommées et export JSON  
+✅ **Supervision complète** — Dashboard Guru, audit, journal d'activité  
+✅ **Compatible hébergement mutualisé** — Fonctionne sur O2Switch, cPanel, Heroku, VPS  
+✅ **Sécurité intégrée** — Chiffrement AES-256, mots de passe PBKDF2, logs d'audit  
+
+Cette version est pensée pour un usage réel en établissement : plusieurs enseignants peuvent travailler en même temps, chacun sur son niveau, pendant qu'un profil **Guru** supervise l'ensemble, valide les niveaux et prépare les exports.
 
 ## Sommaire
 
-- [Fonctions principales](#fonctions-principales)
-- [Rôles et accès](#rôles-et-accès)
-- [Démarrage rapide côté utilisateur](#démarrage-rapide-côté-utilisateur)
-- [Mode d'emploi détaillé](#mode-demploi-détaillé)
-- [Préparer les fichiers Excel](#préparer-les-fichiers-excel)
-- [Comprendre le moteur de répartition](#comprendre-le-moteur-de-répartition)
-- [Supervision Guru](#supervision-guru)
-- [Mode réunion plénière](#mode-réunion-plénière)
-- [Sauvegardes, versions et exports](#sauvegardes-versions-et-exports)
-- [Sécurité et données sensibles](#sécurité-et-données-sensibles)
-- [Installation locale pas à pas au terminal](#installation-locale-pas-à-pas-au-terminal)
-- [Installation sur un hébergement externe](#installation-sur-un-hébergement-externe)
-- [Installation o2switch / cPanel pas à pas](#installation-o2switch--cpanel-pas-à-pas)
-- [Mise à jour de l'application](#mise-à-jour-de-lapplication)
-- [Dépannage](#dépannage)
+- [🎯 Fonctions principales](#fonctions-principales)
+- [👥 Rôles et accès](#rôles-et-accès)
+- [📖 Mode d'emploi des enseignants](#mode-demploi-des-enseignants)
+- [🔐 Contrôle d'accès — Fermer/rouvrir l'app](#contrôle-daccès--fermerrouvrir-lapp)
+- [⚙️ Démarrage rapide côté utilisateur](#démarrage-rapide-côté-utilisateur)
+- [📋 Mode d'emploi détaillé](#mode-demploi-détaillé)
+- [📊 Supervision Guru](#supervision-guru)
+- [💾 Sauvegardes, versions et exports](#sauvegardes-versions-et-exports)
+- [🚀 Installation locale](#installation-locale-pas-à-pas-au-terminal)
+- [🌐 Installation sur O2Switch (pas à pas pour débutants)](#installation-o2switch-débutants)
+- [📝 Installation sur un hébergement externe](#installation-sur-un-hébergement-externe)
+- [🔄 Mise à jour](#mise-à-jour-de-lapplication)
+- [🆘 Dépannage](#dépannage)
 
 ## Fonctions principales
 
@@ -118,7 +124,49 @@ Les nouveaux codes doivent respecter ces règles :
 - au moins un chiffre ;
 - ne pas reprendre un code par défaut.
 
-## Démarrage rapide côté utilisateur
+## 🔐 Contrôle d'accès — Fermer/rouvrir l'app
+
+**Nouvelle fonctionnalité** : Vous pouvez maintenant rendre l'application inaccessible quand vous n'en avez plus besoin (maintenance, fin de saison, etc.).
+
+### Trois façons de fermer l'app
+
+#### 1. Interface web (plus simple)
+- Allez à : `https://jjclasses.lestexier.fr/admin-panel.html`
+- Saisissez votre **token administrateur**
+- Ajoutez un message optionnel (ex. "Maintenance jusqu'à 18h")
+- Cliquez **« 🔒 Fermer »**
+
+**Pour rouvrir :** Cliquez **« 🔓 Ouvrir »**
+
+#### 2. Script bash (automatisable)
+```bash
+export ADMIN_TOKEN="votre_token"
+./admin-control.sh close "Maintenance en cours"
+./admin-control.sh open
+./admin-control.sh status
+```
+
+#### 3. API REST (pour intégration)
+```bash
+curl -H "X-Admin-Token: $ADMIN_TOKEN" \
+  https://jjclasses.lestexier.fr/api/admin/status
+```
+
+**Voir [FERMETURE_APPLICATION.md](FERMETURE_APPLICATION.md) pour les détails complets.**
+
+## 📖 Mode d'emploi des enseignants
+
+**Consultez le [Mode d'emploi complet](docs/modes_emploi_enseignants/mode_emploi_complet.html)** disponible en :
+- **HTML** : lisible dans le navigateur
+- **DOCX** : téléchargeable et modifiable
+
+Le document inclut :
+- Guide pas à pas illustré
+- Spécificités par niveau (6e, 5e, 4e, 3e)
+- Problèmes fréquents et solutions
+- Explications des menus et fonctionnalités
+
+## ⚙️ Démarrage rapide côté utilisateur
 
 1. Ouvrir l'adresse de l'application.
 2. Renseigner son nom.
@@ -677,9 +725,21 @@ PORT=passenger
 
 ou aucun `PORT` si l'hébergeur le définit automatiquement.
 
-## Installation o2switch / cPanel pas à pas
+## Installation O2Switch — Débutants
 
-Les intitulés peuvent varier selon l'interface, mais le principe reste le même.
+**Guide simplifié step-by-step pour O2Switch.** Les intitulés peuvent varier selon votre version.
+
+### ⚡ Guide rapide (5 étapes)
+
+1. **Créer le dossier** `/public_html/JJclasses` (ou autre)
+2. **Uploader les fichiers** via le gestionnaire de fichiers ou FTP
+3. **Créer le fichier `.env`** avec votre token admin
+4. **Créer l'app Node.js** dans le panel O2Switch
+5. **Redémarrer** et tester sur `https://jjclasses.lestexier.fr/`
+
+**[Lire le guide complet O2Switch ici](INSTALLATION_O2SWITCH.md)** — Pour débutants, avec captures d'écran.
+
+### Détail des étapes
 
 ### 1. Préparer le domaine
 
@@ -689,7 +749,7 @@ Choisir une adresse dédiée, par exemple :
 classes.votre-domaine.fr
 ```
 
-Activer HTTPS via cPanel si ce n'est pas déjà fait.
+Activer HTTPS via le panel O2Switch si ce n'est pas déjà fait.
 
 ### 2. Déposer le projet
 

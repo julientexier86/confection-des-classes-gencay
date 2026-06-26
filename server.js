@@ -2,10 +2,13 @@ const express = require('express');
 const path = require('path');
 const fs = require('fs');
 const crypto = require('crypto');
+const rateLimit = require('express-rate-limit');
 
 const app = express();
 
 const PORT = process.env.PORT || 'passenger';
+const ALLOWED_LEVELS = new Set(['6e', '5e', '4e', '3e']);
+const BEHAVIOUR_ROLE = 'vie-scolaire';
 const SESSIONS_DIR = path.join(__dirname, 'sessions');
 const BACKUPS_DIR = path.join(SESSIONS_DIR, 'backups');
 const LOGS_DIR = path.join(__dirname, 'logs');
@@ -17,26 +20,23 @@ const SERVER_VERSIONS_LIMIT = 30;
 const AUTO_SERVER_VERSION_MIN_INTERVAL_MS = 5 * 60 * 1000;
 const LOGIN_WINDOW_MS = 15 * 60 * 1000;
 const LOGIN_MAX_FAILURES = 8;
+const BACKUP_KEEP_LIMIT = 20;
+const LOG_KEEP_DAYS = 30;
 
 for (const dir of [SESSIONS_DIR, BACKUPS_DIR, LOGS_DIR]) {
   if (!fs.existsSync(dir)) fs.mkdirSync(dir, { recursive: true });
 }
 
-app.use(express.json({ limit: '50mb' }));
-app.use((req, res, next) => {
-  res.setHeader('X-Content-Type-Options', 'nosniff');
-  res.setHeader('X-Frame-Options', 'SAMEORIGIN');
-  res.setHeader('Referrer-Policy', 'same-origin');
-  res.setHeader('Permissions-Policy', 'camera=(), microphone=(), geolocation=()');
-  next();
-});
-app.use(['/sessions', '/logs'], (req, res) => res.status(404).send('Not found'));
-app.use(express.static(__dirname));
+cleanOldLogs();
 
 const ENC_KEY_HEX = process.env.SESSION_ENCRYPTION_KEY || null;
 const ENC_KEY = ENC_KEY_HEX ? Buffer.from(ENC_KEY_HEX, 'hex') : null;
 
 if (!ENC_KEY) {
+  if (process.env.NODE_ENV === 'production') {
+    console.error('[securite] SESSION_ENCRYPTION_KEY obligatoire en production. Arret.');
+    process.exit(1);
+  }
   console.warn('[securite] SESSION_ENCRYPTION_KEY non definie : sessions stockees en clair.');
 } else if (ENC_KEY.length !== 32) {
   console.error('SESSION_ENCRYPTION_KEY invalide : 64 caracteres hexadecimaux attendus.');
@@ -45,10 +45,51 @@ if (!ENC_KEY) {
   console.log('[securite] Chiffrement AES-256-GCM des sessions active.');
 }
 
+const apiLimiter = rateLimit({
+  windowMs: 60 * 1000,
+  max: 120,
+  standardHeaders: true,
+  legacyHeaders: false,
+  message: { error: 'Trop de requetes. Reessayez dans une minute.' },
+});
+
+const loginLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  max: 20,
+  standardHeaders: true,
+  legacyHeaders: false,
+  message: { error: 'Trop de tentatives de connexion. Reessayez dans 15 minutes.' },
+});
+
+app.use(express.json({ limit: '50mb' }));
+app.use((req, res, next) => {
+  res.setHeader('X-Content-Type-Options', 'nosniff');
+  res.setHeader('X-Frame-Options', 'SAMEORIGIN');
+  res.setHeader('Referrer-Policy', 'same-origin');
+  res.setHeader('Permissions-Policy', 'camera=(), microphone=(), geolocation=()');
+  res.setHeader(
+    'Content-Security-Policy',
+    "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; font-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self';"
+  );
+  next();
+});
+app.use('/api/', apiLimiter);
+app.use(express.static(path.join(__dirname, 'public')));
+
 const activeTokens = new Map();
 const loadedSessions = {};
 const loginFailures = new Map();
 const LOG_FILE = path.join(LOGS_DIR, `access_${new Date().toISOString().slice(0, 10)}.log`);
+
+setInterval(() => {
+  const now = Date.now();
+  for (const [token, auth] of activeTokens.entries()) {
+    if (auth.expiresAt <= now) activeTokens.delete(token);
+  }
+  for (const [key, record] of loginFailures.entries()) {
+    if (now - record.firstAt > LOGIN_WINDOW_MS) loginFailures.delete(key);
+  }
+}, 15 * 60 * 1000).unref();
 
 function encryptData(plaintext) {
   if (!ENC_KEY) return plaintext;
@@ -61,33 +102,37 @@ function encryptData(plaintext) {
 
 function decryptData(ciphertext) {
   if (!ENC_KEY) return ciphertext;
+  const buf = Buffer.from(ciphertext, 'base64');
+  const iv = buf.subarray(0, 12);
+  const authTag = buf.subarray(12, 28);
+  const encrypted = buf.subarray(28);
+  const decipher = crypto.createDecipheriv('aes-256-gcm', ENC_KEY, iv);
+  decipher.setAuthTag(authTag);
+  return decipher.update(encrypted, undefined, 'utf8') + decipher.final('utf8');
+}
+
+function cleanOldLogs() {
   try {
-    const buf = Buffer.from(ciphertext, 'base64');
-    const iv = buf.subarray(0, 12);
-    const authTag = buf.subarray(12, 28);
-    const encrypted = buf.subarray(28);
-    const decipher = crypto.createDecipheriv('aes-256-gcm', ENC_KEY, iv);
-    decipher.setAuthTag(authTag);
-    return decipher.update(encrypted, undefined, 'utf8') + decipher.final('utf8');
-  } catch (err) {
-    return ciphertext;
-  }
+    const cutoff = Date.now() - LOG_KEEP_DAYS * 24 * 60 * 60 * 1000;
+    for (const file of fs.readdirSync(LOGS_DIR)) {
+      const full = path.join(LOGS_DIR, file);
+      if (fs.statSync(full).mtimeMs < cutoff) fs.unlinkSync(full);
+    }
+  } catch (_) {}
 }
 
 function auditLog(action, { sessionCode, username, role, ip, details } = {}) {
-  const ts = new Date().toISOString().replace('T', ' ').slice(0, 19);
-  const parts = [
-    `[${ts}]`,
-    action.padEnd(18),
-    sessionCode ? `session=${sessionCode}` : '',
-    username ? `user="${username}"` : '',
-    role ? `role=${role}` : '',
-    ip ? `ip=${ip}` : '',
-    details ? `| ${details}` : '',
-  ].filter(Boolean);
-  const line = parts.join('  ') + '\n';
-  fs.appendFile(LOG_FILE, line, () => {});
-  console.log(line.trimEnd());
+  const entry = {
+    ts: new Date().toISOString(),
+    action,
+    ...(sessionCode && { session: sessionCode }),
+    ...(username && { user: username }),
+    ...(role && { role }),
+    ...(ip && { ip }),
+    ...(details && { details }),
+  };
+  fs.appendFile(LOG_FILE, JSON.stringify(entry) + '\n', () => {});
+  console.log(`[${entry.ts.slice(0, 19)}] ${action.padEnd(20)} ${sessionCode || ''} ${username ? `"${username}"` : ''} ${role || ''} ${ip || ''} ${details || ''}`.trimEnd());
 }
 
 function safeCode(sessionCode) {
@@ -111,7 +156,19 @@ function verifyPassword(password, stored) {
     const candidate = crypto.pbkdf2Sync(String(password), salt, Number(iterations), 32, 'sha256');
     return crypto.timingSafeEqual(Buffer.from(digest, 'hex'), candidate);
   }
-  return String(password) === String(stored);
+  return false;
+}
+
+function defaultAliasPasswordMatches(role, password, stored) {
+  if (role !== BEHAVIOUR_ROLE || !passwordIsDefault(role, stored)) return false;
+  const normalized = String(password || '').toLowerCase().normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .replace(/[^a-z0-9]/g, '');
+  return normalized === 'viescolaire' || normalized === 'viescol';
+}
+
+function verifyRolePassword(role, password, stored) {
+  return verifyPassword(password, stored) || defaultAliasPasswordMatches(role, password, stored);
 }
 
 function passwordIsDefault(role, stored) {
@@ -164,6 +221,7 @@ function defaultPasswords() {
   return {
     guru: 'guru',
     reader: 'lecteur',
+    [BEHAVIOUR_ROLE]: 'viescolaire',
     '6e': 'sixieme',
     '5e': 'cinquieme',
     '4e': 'quatrieme',
@@ -220,9 +278,14 @@ function ensureLevel(session, level) {
 }
 
 function normalizeLoadedSession(parsed) {
+  const rawPasswords = Object.assign(defaultPasswords(), parsed.passwords || {});
+  const passwords = {};
+  for (const [role, value] of Object.entries(rawPasswords)) {
+    passwords[role] = String(value).startsWith('pbkdf2_sha256$') ? value : hashPassword(value);
+  }
   const session = {
     levels: parsed.levels || {},
-    passwords: Object.assign(defaultPasswords(), parsed.passwords || {}),
+    passwords,
     serverVersions: Array.isArray(parsed.serverVersions) ? parsed.serverVersions.slice(0, SERVER_VERSIONS_LIMIT) : [],
     users: {},
     lastBackupTime: parsed.lastBackupTime || 0,
@@ -247,23 +310,44 @@ function normalizeLoadedSession(parsed) {
   return session;
 }
 
-function loadSession(sessionCode) {
+function readSessionPayload(raw, code) {
+  const trimmed = raw.trim();
+  if (!ENC_KEY || trimmed.startsWith('{') || trimmed.startsWith('[')) {
+    return { parsed: JSON.parse(raw), shouldPersist: !!ENC_KEY };
+  }
+  return { parsed: JSON.parse(decryptData(raw)), shouldPersist: false };
+}
+
+function hasLegacyPasswords(parsed) {
+  const passwords = parsed?.passwords || {};
+  return Object.values(passwords).some(value => !String(value).startsWith('pbkdf2_sha256$'));
+}
+
+function loadSession(sessionCode, { createIfMissing = false } = {}) {
   const code = safeCode(sessionCode);
   if (!code) return null;
   if (loadedSessions[code]) return loadedSessions[code];
 
   const filePath = path.join(SESSIONS_DIR, `${code}.json`);
-  if (fs.existsSync(filePath)) {
-    try {
-      const raw = fs.readFileSync(filePath, 'utf8');
-      loadedSessions[code] = normalizeLoadedSession(JSON.parse(decryptData(raw)));
-      return loadedSessions[code];
-    } catch (err) {
-      console.error(`Erreur chargement session ${code}:`, err);
-    }
+  if (!fs.existsSync(filePath)) {
+    if (!createIfMissing) return null;
+    loadedSessions[code] = normalizeLoadedSession({ levels: {}, passwords: defaultPasswords() });
+    return loadedSessions[code];
   }
 
-  loadedSessions[code] = normalizeLoadedSession({ levels: {}, passwords: defaultPasswords() });
+  const raw = fs.readFileSync(filePath, 'utf8');
+  let parsed;
+  let shouldPersist = false;
+  try {
+    const payload = readSessionPayload(raw, code);
+    parsed = payload.parsed;
+    shouldPersist = payload.shouldPersist || hasLegacyPasswords(parsed);
+  } catch (err) {
+    console.error(`[session] Impossible de dechiffrer la session "${code}". Cle incorrecte ou fichier corrompu.`, err.message);
+    throw Object.assign(new Error(`SESSION_UNREADABLE:${code}`), { sessionCode: code });
+  }
+  loadedSessions[code] = normalizeLoadedSession(parsed);
+  if (shouldPersist) saveSession(code);
   return loadedSessions[code];
 }
 
@@ -302,6 +386,38 @@ function exportableSession(sessionCode, session) {
   };
 }
 
+function pruneBackups(sessionCode) {
+  try {
+    const prefix = `${sessionCode}_`;
+    const files = fs.readdirSync(BACKUPS_DIR)
+      .filter(f => f.startsWith(prefix))
+      .sort();
+    for (const old of files.slice(0, -BACKUP_KEEP_LIMIT)) {
+      fs.unlinkSync(path.join(BACKUPS_DIR, old));
+    }
+  } catch (_) {}
+}
+
+const sseClients = new Map();
+
+function sseSubscribe(sessionCode, res) {
+  if (!sseClients.has(sessionCode)) sseClients.set(sessionCode, new Set());
+  sseClients.get(sessionCode).add(res);
+}
+
+function sseUnsubscribe(sessionCode, res) {
+  sseClients.get(sessionCode)?.delete(res);
+}
+
+function notifySession(sessionCode, event, data) {
+  const clients = sseClients.get(sessionCode);
+  if (!clients?.size) return;
+  const payload = `event: ${event}\ndata: ${JSON.stringify(data)}\n\n`;
+  for (const res of clients) {
+    try { res.write(payload); } catch (_) { clients.delete(res); }
+  }
+}
+
 function saveSession(sessionCode) {
   const session = loadedSessions[sessionCode];
   if (!session) return;
@@ -315,6 +431,7 @@ function saveSession(sessionCode) {
     const dateStr = new Date().toISOString().replace(/:/g, '-').slice(0, 16).replace('T', '_');
     const backupPath = path.join(BACKUPS_DIR, `${sessionCode}_${dateStr}.json`);
     fs.writeFileSync(backupPath, encryptData(plaintext), 'utf8');
+    pruneBackups(sessionCode);
   }
 }
 
@@ -403,7 +520,7 @@ function publicLocks(session, auth) {
 function visibleLevels(session, auth) {
   const levels = {};
   for (const [level, entry] of Object.entries(session.levels)) {
-    if (auth.role !== 'guru' && auth.role !== 'reader' && auth.role !== level) continue;
+    if (auth.role !== 'guru' && auth.role !== 'reader' && auth.role !== BEHAVIOUR_ROLE && auth.role !== level) continue;
     levels[level] = {
       state: entry.state,
       revision: entry.revision || 0,
@@ -468,6 +585,10 @@ function authMiddleware(req, res, next) {
   req.auth = Object.assign({ token }, auth);
 
   const session = loadSession(auth.sessionCode);
+  if (!session) {
+    activeTokens.delete(token);
+    return res.status(404).json({ error: 'Session introuvable.' });
+  }
   if (session?.users?.[token]) {
     session.users[token].expiresAt = auth.expiresAt;
     session.users[token].lastSeenAt = auth.lastSeenAt;
@@ -492,6 +613,14 @@ function csrfMiddleware(req, res, next) {
   next();
 }
 
+function requireLevel(req, res, next) {
+  const level = req.params.level;
+  if (level !== undefined && !ALLOWED_LEVELS.has(level)) {
+    return res.status(400).json({ error: 'Niveau invalide.' });
+  }
+  next();
+}
+
 function requireSession(req, res, next) {
   const code = safeCode(req.params.code);
   if (!code || code !== req.auth.sessionCode) {
@@ -499,12 +628,14 @@ function requireSession(req, res, next) {
   }
   req.sessionCode = code;
   req.sessionData = loadSession(code);
+  if (!req.sessionData) return res.status(404).json({ error: 'Session introuvable.' });
   cleanupLocks(req.sessionData);
   next();
 }
 
 function canEdit(auth, level, entry = null) {
   if (auth.role === 'guru') return true;
+  if (auth.role === BEHAVIOUR_ROLE) return false;
   if (auth.role === 'reader') return false;
   if (auth.role !== level) return false;
   const status = normalizeWorkflow(entry?.workflow).status;
@@ -512,14 +643,132 @@ function canEdit(auth, level, entry = null) {
 }
 
 function canAccessLevel(auth, level) {
-  return auth.role === 'guru' || auth.role === 'reader' || auth.role === level;
+  return auth.role === 'guru' || auth.role === 'reader' || auth.role === BEHAVIOUR_ROLE || auth.role === level;
 }
 
+function canEditBehaviour(auth, level) {
+  return auth.role === 'guru' || auth.role === BEHAVIOUR_ROLE || auth.role === level;
+}
+
+function canEditRelations(auth, level, entry = null) {
+  if (auth.role === 'guru' || auth.role === BEHAVIOUR_ROLE) return true;
+  if (auth.role !== level) return false;
+  const status = normalizeWorkflow(entry?.workflow).status;
+  return status === 'draft';
+}
+
+function normalizeBehaviourMap(value) {
+  const out = {};
+  if (!value || typeof value !== 'object' || Array.isArray(value)) return out;
+  for (const [key, raw] of Object.entries(value)) {
+    const behaviour = Number(raw);
+    if ([0, 1, 2].includes(behaviour)) out[String(key).slice(0, 220)] = behaviour;
+  }
+  return out;
+}
+
+function normalizeRelationList(value) {
+  if (!Array.isArray(value)) return [];
+  const seen = new Set();
+  const out = [];
+  for (const raw of value) {
+    if (!raw || typeof raw !== 'object') continue;
+    const type = raw.type === 'together' ? 'together' : 'separate';
+    const a = String(raw.a || '').trim().slice(0, 220);
+    const b = String(raw.b || '').trim().slice(0, 220);
+    if (!a || !b || a === b) continue;
+    const pair = [a, b].sort().join('::');
+    const key = `${type}::${pair}`;
+    if (seen.has(key)) continue;
+    seen.add(key);
+    out.push({ a, b, type });
+  }
+  return out.slice(0, 500);
+}
+
+function normalizeStudentMetaMap(value) {
+  const out = {};
+  const allowedProfiles = new Set(['', 'autonome', 'fragile', 'moteur', 'cadre']);
+  if (!value || typeof value !== 'object' || Array.isArray(value)) return out;
+  for (const [key, raw] of Object.entries(value)) {
+    if (!raw || typeof raw !== 'object' || Array.isArray(raw)) continue;
+    const profile = allowedProfiles.has(String(raw.profile || '')) ? String(raw.profile || '') : '';
+    const priority = !!raw.priority;
+    const note = String(raw.note || '').trim().slice(0, 500);
+    out[String(key).slice(0, 220)] = { profile, priority, note };
+  }
+  return out;
+}
+
+// === Gestion du statut de l'application (ouverte/fermée) ===
+const APP_STATUS_FILE = path.join(__dirname, 'app_status.json');
+
+function loadAppStatus() {
+  try {
+    if (fs.existsSync(APP_STATUS_FILE)) {
+      const data = JSON.parse(fs.readFileSync(APP_STATUS_FILE, 'utf8'));
+      return { isOpen: !!data.isOpen, closedAt: data.closedAt, closedBy: data.closedBy, message: data.message };
+    }
+  } catch (e) {}
+  return { isOpen: true, closedAt: null, closedBy: null, message: null };
+}
+
+function saveAppStatus(status) {
+  try {
+    fs.writeFileSync(APP_STATUS_FILE, JSON.stringify(status, null, 2), 'utf8');
+    auditLog('APP_STATUS_CHANGED', { details: `isOpen=${status.isOpen}` });
+  } catch (e) {
+    console.error('[ERROR] Impossible de sauvegarder app_status.json:', e.message);
+  }
+}
+
+let appStatus = loadAppStatus();
+
+// Middleware : vérifier si l'app est ouverte (sauf pour les endpoints d'administration)
+function checkAppStatus(req, res, next) {
+  if (!appStatus.isOpen && !req.path.startsWith('/api/admin')) {
+    return res.status(503).sendFile(path.join(__dirname, 'public', 'closed.html'));
+  }
+  next();
+}
+
+app.use(checkAppStatus);
+
 app.get('/', (req, res) => {
-  res.sendFile(path.join(__dirname, 'Outil_confection_classes copie.html'));
+  res.sendFile(path.join(__dirname, 'public', 'Outil_confection_classes copie.html'));
 });
 
-app.post('/api/login', (req, res) => {
+app.post('/api/sessions', (req, res) => {
+  const sessionCode = safeCode(req.body.sessionCode);
+  if (!sessionCode) return res.status(400).json({ error: 'Code de session invalide.' });
+  const filePath = path.join(SESSIONS_DIR, `${sessionCode}.json`);
+  if (fs.existsSync(filePath)) return res.status(409).json({ error: 'Une session avec ce code existe deja.' });
+  loadedSessions[sessionCode] = normalizeLoadedSession({ levels: {}, passwords: defaultPasswords() });
+  saveSession(sessionCode);
+  auditLog('SESSION_CREATED', { sessionCode, ip: clientIp(req) });
+  res.status(201).json({ ok: true, sessionCode });
+});
+
+app.get('/api/session/:code/events', authMiddleware, requireSession, (req, res) => {
+  res.setHeader('Content-Type', 'text/event-stream');
+  res.setHeader('Cache-Control', 'no-cache');
+  res.setHeader('Connection', 'keep-alive');
+  res.flushHeaders();
+  res.write(': connected\n\n');
+
+  sseSubscribe(req.sessionCode, res);
+
+  const heartbeat = setInterval(() => {
+    try { res.write(': ping\n\n'); } catch (_) { clearInterval(heartbeat); }
+  }, 25000);
+
+  req.on('close', () => {
+    clearInterval(heartbeat);
+    sseUnsubscribe(req.sessionCode, res);
+  });
+});
+
+app.post('/api/login', loginLimiter, (req, res) => {
   const sessionCode = safeCode(req.body.sessionCode);
   const password = String(req.body.password || '').trim();
   const username = String(req.body.username || 'Enseignant').trim().slice(0, 80) || 'Enseignant';
@@ -533,7 +782,12 @@ app.post('/api/login', (req, res) => {
   }
 
   const session = loadSession(sessionCode);
-  const role = Object.keys(defaultPasswords()).find(key => verifyPassword(password, session.passwords[key]));
+  if (!session) {
+    recordLoginFailure(req, sessionCode);
+    auditLog('AUTH_FAILURE', { sessionCode, username, ip: clientIp(req), details: 'session introuvable' });
+    return res.status(404).json({ error: 'Session introuvable. Creez-la d abord depuis l ecran de connexion.' });
+  }
+  const role = Object.keys(defaultPasswords()).find(key => verifyRolePassword(key, password, session.passwords[key]));
 
   if (!role) {
     recordLoginFailure(req, sessionCode);
@@ -571,6 +825,11 @@ app.post('/api/login', (req, res) => {
 
 app.post('/api/logout', authMiddleware, csrfMiddleware, (req, res) => {
   const session = loadSession(req.auth.sessionCode);
+  if (!session) {
+    activeTokens.delete(req.auth.token);
+    res.clearCookie('cc_session', { path: '/' });
+    return res.status(404).json({ error: 'Session introuvable.' });
+  }
   delete session.users[req.auth.token];
   for (const entry of Object.values(session.levels)) {
     if (entry.lock?.token === req.auth.token) entry.lock = null;
@@ -595,7 +854,7 @@ app.get('/api/session/:code', authMiddleware, requireSession, (req, res) => {
   });
 });
 
-app.post('/api/session/:code/level/:level/lock', authMiddleware, csrfMiddleware, requireSession, (req, res) => {
+app.post('/api/session/:code/level/:level/lock', authMiddleware, csrfMiddleware, requireLevel, requireSession, (req, res) => {
   const level = req.params.level;
   const session = req.sessionData;
   const entry = ensureLevel(session, level);
@@ -607,6 +866,7 @@ app.post('/api/session/:code/level/:level/lock', authMiddleware, csrfMiddleware,
   if (action === 'release') {
     if (entry.lock?.token === req.auth.token || req.auth.role === 'guru') entry.lock = null;
     auditLog('RELEASE_LOCK', { sessionCode: req.sessionCode, username: req.auth.username, role: req.auth.role, ip: clientIp(req), details: `level=${level}` });
+    notifySession(req.sessionCode, 'locks', publicLocks(session, req.auth));
     return res.json({ ok: true, locks: publicLocks(session, req.auth) });
   }
 
@@ -621,10 +881,11 @@ app.post('/api/session/:code/level/:level/lock', authMiddleware, csrfMiddleware,
     expiresAt: Date.now() + LOCK_TTL_MS,
   };
   auditLog('ACQUIRE_LOCK', { sessionCode: req.sessionCode, username: req.auth.username, role: req.auth.role, ip: clientIp(req), details: `level=${level}` });
+  notifySession(req.sessionCode, 'locks', publicLocks(session, req.auth));
   res.json({ ok: true, locks: publicLocks(session, req.auth) });
 });
 
-app.put('/api/session/:code/level/:level', authMiddleware, csrfMiddleware, requireSession, (req, res) => {
+app.put('/api/session/:code/level/:level', authMiddleware, csrfMiddleware, requireLevel, requireSession, (req, res) => {
   const level = req.params.level;
   const session = req.sessionData;
   const entry = ensureLevel(session, level);
@@ -635,8 +896,9 @@ app.put('/api/session/:code/level/:level', authMiddleware, csrfMiddleware, requi
     return res.status(409).json({ error: `Niveau verrouille par ${entry.lock.username}.` });
   }
 
+  const forceUpdate = req.body.force === true;
   const baseRevision = Number(req.body.baseRevision ?? entry.revision);
-  if (entry.revision && baseRevision !== entry.revision) {
+  if (!forceUpdate && entry.revision && baseRevision !== entry.revision) {
     return res.status(409).json({
       error: 'Une version plus recente existe deja sur le serveur.',
       revision: entry.revision,
@@ -660,10 +922,10 @@ app.put('/api/session/:code/level/:level', authMiddleware, csrfMiddleware, requi
   entry.updatedBy = req.auth.username;
   if (entry.lock?.token === req.auth.token) entry.lock.expiresAt = Date.now() + LOCK_TTL_MS;
 
-  saveSession(req.sessionCode);
   maybeAutoServerVersion(session, entry, level, req.auth, 'sauvegarde');
   saveSession(req.sessionCode);
   auditLog('UPDATE_LEVEL', { sessionCode: req.sessionCode, username: req.auth.username, role: req.auth.role, ip: clientIp(req), details: `level=${level} rev=${entry.revision}` });
+  notifySession(req.sessionCode, 'level_updated', { level, revision: entry.revision, updatedAt: entry.updatedAt, updatedBy: entry.updatedBy });
 
   res.json({
     ok: true,
@@ -676,7 +938,129 @@ app.put('/api/session/:code/level/:level', authMiddleware, csrfMiddleware, requi
   });
 });
 
-app.post('/api/session/:code/level/:level/restore', authMiddleware, csrfMiddleware, requireSession, (req, res) => {
+app.put('/api/session/:code/level/:level/behaviour', authMiddleware, csrfMiddleware, requireLevel, requireSession, (req, res) => {
+  const level = req.params.level;
+  const session = req.sessionData;
+  const entry = ensureLevel(session, level);
+  if (!canEditBehaviour(req.auth, level)) {
+    return res.status(403).json({ error: `Vous ne pouvez pas modifier le comportement du niveau ${level}.` });
+  }
+  if (!entry.state || entry.state._type !== 'confection-classes-version') {
+    return res.status(400).json({ error: 'Aucun etat de niveau disponible pour enregistrer le comportement.' });
+  }
+
+  const forceUpdate = req.body.force === true;
+  const baseRevision = Number(req.body.baseRevision ?? entry.revision);
+  if (!forceUpdate && entry.revision && baseRevision !== entry.revision) {
+    return res.status(409).json({
+      error: 'Une version plus recente existe deja sur le serveur.',
+      revision: entry.revision,
+      state: entry.state,
+    });
+  }
+
+  entry.history.unshift({
+    savedAt: new Date().toISOString(),
+    username: req.auth.username,
+    revision: entry.revision,
+    state: entry.state,
+  });
+  entry.history = entry.history.slice(0, HISTORY_LIMIT);
+
+  const nextState = JSON.parse(JSON.stringify(entry.state));
+  nextState.behaviour = nextState.behaviour || {};
+  nextState.studentMeta = nextState.studentMeta || {};
+  nextState.behaviour[level] = normalizeBehaviourMap(req.body.behaviour);
+  nextState.studentMeta[level] = normalizeStudentMetaMap(req.body.studentMeta);
+  nextState.savedAt = new Date().toISOString();
+
+  entry.state = nextState;
+  entry.revision = (entry.revision || 0) + 1;
+  entry.updatedAt = new Date().toISOString();
+  entry.updatedBy = req.auth.username;
+
+  saveSession(req.sessionCode);
+  auditLog('UPDATE_BEHAVIOUR', {
+    sessionCode: req.sessionCode,
+    username: req.auth.username,
+    role: req.auth.role,
+    ip: clientIp(req),
+    details: `level=${level} rev=${entry.revision}`,
+  });
+  notifySession(req.sessionCode, 'level_updated', { level, revision: entry.revision, updatedAt: entry.updatedAt, updatedBy: entry.updatedBy });
+
+  res.json({
+    ok: true,
+    level,
+    revision: entry.revision,
+    updatedAt: entry.updatedAt,
+    updatedBy: entry.updatedBy,
+    hasHistory: entry.history.length > 0,
+    locks: publicLocks(session, req.auth),
+  });
+});
+
+app.put('/api/session/:code/level/:level/relations', authMiddleware, csrfMiddleware, requireLevel, requireSession, (req, res) => {
+  const level = req.params.level;
+  const session = req.sessionData;
+  const entry = ensureLevel(session, level);
+  if (!canEditRelations(req.auth, level, entry)) {
+    return res.status(403).json({ error: `Vous ne pouvez pas modifier les contraintes relationnelles du niveau ${level}.` });
+  }
+  if (!entry.state || entry.state._type !== 'confection-classes-version') {
+    return res.status(400).json({ error: 'Aucun etat de niveau disponible pour enregistrer les contraintes relationnelles.' });
+  }
+
+  const forceUpdate = req.body.force === true;
+  const baseRevision = Number(req.body.baseRevision ?? entry.revision);
+  if (!forceUpdate && entry.revision && baseRevision !== entry.revision) {
+    return res.status(409).json({
+      error: 'Une version plus recente existe deja sur le serveur.',
+      revision: entry.revision,
+      state: entry.state,
+    });
+  }
+
+  entry.history.unshift({
+    savedAt: new Date().toISOString(),
+    username: req.auth.username,
+    revision: entry.revision,
+    state: entry.state,
+  });
+  entry.history = entry.history.slice(0, HISTORY_LIMIT);
+
+  const nextState = JSON.parse(JSON.stringify(entry.state));
+  nextState.relations = nextState.relations || {};
+  nextState.relations[level] = normalizeRelationList(req.body.relations);
+  nextState.savedAt = new Date().toISOString();
+
+  entry.state = nextState;
+  entry.revision = (entry.revision || 0) + 1;
+  entry.updatedAt = new Date().toISOString();
+  entry.updatedBy = req.auth.username;
+
+  saveSession(req.sessionCode);
+  auditLog('UPDATE_RELATIONS', {
+    sessionCode: req.sessionCode,
+    username: req.auth.username,
+    role: req.auth.role,
+    ip: clientIp(req),
+    details: `level=${level} rev=${entry.revision}`,
+  });
+  notifySession(req.sessionCode, 'level_updated', { level, revision: entry.revision, updatedAt: entry.updatedAt, updatedBy: entry.updatedBy });
+
+  res.json({
+    ok: true,
+    level,
+    revision: entry.revision,
+    updatedAt: entry.updatedAt,
+    updatedBy: entry.updatedBy,
+    hasHistory: entry.history.length > 0,
+    locks: publicLocks(session, req.auth),
+  });
+});
+
+app.post('/api/session/:code/level/:level/restore', authMiddleware, csrfMiddleware, requireLevel, requireSession, (req, res) => {
   const level = req.params.level;
   const session = req.sessionData;
   const entry = session.levels[level];
@@ -703,10 +1087,11 @@ app.post('/api/session/:code/level/:level/restore', authMiddleware, csrfMiddlewa
 
   saveSession(req.sessionCode);
   auditLog('RESTORE_LEVEL', { sessionCode: req.sessionCode, username: req.auth.username, role: req.auth.role, ip: clientIp(req), details: `level=${level}` });
+  notifySession(req.sessionCode, 'level_updated', { level, revision: entry.revision, updatedAt: entry.updatedAt, updatedBy: entry.updatedBy });
   res.json({ ok: true, level, state: entry.state, revision: entry.revision, hasHistory: entry.history.length > 0 });
 });
 
-app.put('/api/session/:code/level/:level/workflow', authMiddleware, csrfMiddleware, requireSession, (req, res) => {
+app.put('/api/session/:code/level/:level/workflow', authMiddleware, csrfMiddleware, requireLevel, requireSession, (req, res) => {
   const level = req.params.level;
   const session = req.sessionData;
   const entry = ensureLevel(session, level);
@@ -742,19 +1127,20 @@ app.put('/api/session/:code/level/:level/workflow', authMiddleware, csrfMiddlewa
     ip: clientIp(req),
     details: `level=${level} action=${action} status=${entry.workflow.status}`,
   });
+  notifySession(req.sessionCode, 'workflow_updated', { level, workflow: entry.workflow });
   res.json({ ok: true, level, workflow: entry.workflow, locks: publicLocks(session, req.auth) });
 });
 
-app.get('/api/session/:code/level/:level/comments', authMiddleware, requireSession, (req, res) => {
+app.get('/api/session/:code/level/:level/comments', authMiddleware, requireLevel, requireSession, (req, res) => {
   const level = req.params.level;
   if (!canAccessLevel(req.auth, level)) return res.status(403).json({ error: `Vous ne pouvez pas consulter les commentaires du niveau ${level}.` });
   const entry = ensureLevel(req.sessionData, level);
   res.json({ comments: entry.comments || [] });
 });
 
-app.post('/api/session/:code/level/:level/comments', authMiddleware, csrfMiddleware, requireSession, (req, res) => {
+app.post('/api/session/:code/level/:level/comments', authMiddleware, csrfMiddleware, requireLevel, requireSession, (req, res) => {
   const level = req.params.level;
-  if (req.auth.role === 'reader') return res.status(403).json({ error: 'Le profil Lecteur ne peut pas ajouter de commentaire.' });
+  if (req.auth.role === 'reader' || req.auth.role === BEHAVIOUR_ROLE) return res.status(403).json({ error: 'Ce profil ne peut pas ajouter de commentaire.' });
   if (!canAccessLevel(req.auth, level)) return res.status(403).json({ error: `Vous ne pouvez pas commenter le niveau ${level}.` });
   const entry = ensureLevel(req.sessionData, level);
   const text = String(req.body.text || '').trim().slice(0, 1200);
@@ -775,10 +1161,11 @@ app.post('/api/session/:code/level/:level/comments', authMiddleware, csrfMiddlew
     ip: clientIp(req),
     details: `level=${level}`,
   });
+  notifySession(req.sessionCode, 'comment_added', { level, comment });
   res.json({ ok: true, comment, commentCount: entry.comments.length });
 });
 
-app.put('/api/session/:code/level/:level/guru-note', authMiddleware, csrfMiddleware, requireSession, (req, res) => {
+app.put('/api/session/:code/level/:level/guru-note', authMiddleware, csrfMiddleware, requireLevel, requireSession, (req, res) => {
   if (req.auth.role !== 'guru') return res.status(403).json({ error: 'Seul le Guru peut modifier les notes privees.' });
   const level = req.params.level;
   const entry = ensureLevel(req.sessionData, level);
@@ -816,7 +1203,7 @@ app.get('/api/session/:code/audit', authMiddleware, requireSession, (req, res) =
   if (!fs.existsSync(LOG_FILE)) return res.json({ entries: [] });
   const lines = fs.readFileSync(LOG_FILE, 'utf8')
     .split('\n')
-    .filter(line => line.includes(`session=${req.sessionCode}`))
+    .filter(line => line.includes(`"session":"${req.sessionCode}"`))
     .slice(-200)
     .reverse();
   res.json({ entries: lines });
@@ -825,7 +1212,7 @@ app.get('/api/session/:code/audit', authMiddleware, requireSession, (req, res) =
 app.get('/api/session/:code/audit/export', authMiddleware, requireSession, (req, res) => {
   if (req.auth.role !== 'guru') return res.status(403).json({ error: 'Seul le Guru peut exporter le journal.' });
   const entries = fs.existsSync(LOG_FILE)
-    ? fs.readFileSync(LOG_FILE, 'utf8').split('\n').filter(line => line.includes(`session=${req.sessionCode}`))
+    ? fs.readFileSync(LOG_FILE, 'utf8').split('\n').filter(line => line.includes(`"session":"${req.sessionCode}"`))
     : [];
   auditLog('EXPORT_AUDIT', { sessionCode: req.sessionCode, username: req.auth.username, role: req.auth.role, ip: clientIp(req) });
   res.type('text/plain').send(entries.join('\n'));
@@ -852,6 +1239,9 @@ app.get('/api/session/:code/server-versions', authMiddleware, requireSession, (r
 });
 
 app.post('/api/session/:code/server-versions', authMiddleware, csrfMiddleware, requireSession, (req, res) => {
+  if (req.auth.role !== 'guru' && !ALLOWED_LEVELS.has(req.auth.role)) {
+    return res.status(403).json({ error: 'Ce profil ne peut pas creer de sauvegarde serveur.' });
+  }
   const snapshot = req.body.snapshot;
   if (!snapshot || snapshot._type !== 'confection-classes-version') {
     return res.status(400).json({ error: 'Version invalide.' });
@@ -978,11 +1368,79 @@ app.post('/api/session/:code/disconnect-others', authMiddleware, csrfMiddleware,
   res.json({ ok: true, disconnected, users: activeUsers(session), locks: publicLocks(session, req.auth) });
 });
 
+// === Endpoints d'administration : contrôle d'accès ===
+// Middleware pour vérifier le token admin (simple, basé sur une variable d'environnement)
+function adminAuthMiddleware(req, res, next) {
+  const adminToken = process.env.ADMIN_TOKEN;
+  if (!adminToken) {
+    return res.status(403).json({ error: 'Administration non configurée (ADMIN_TOKEN manquant).' });
+  }
+  const token = req.headers['x-admin-token'] || req.query.token;
+  if (token !== adminToken) {
+    auditLog('ADMIN_AUTH_FAILED', { ip: clientIp(req) });
+    return res.status(403).json({ error: 'Token administrateur invalide.' });
+  }
+  next();
+}
+
+// GET /api/admin/status - Consulter l'état de l'application
+app.get('/api/admin/status', adminAuthMiddleware, (req, res) => {
+  res.json(appStatus);
+});
+
+// POST /api/admin/close - Fermer l'application
+app.post('/api/admin/close', adminAuthMiddleware, express.json(), (req, res) => {
+  const message = String(req.body?.message || '').trim().slice(0, 200) || null;
+  appStatus = {
+    isOpen: false,
+    closedAt: new Date().toISOString(),
+    closedBy: 'admin',
+    message: message,
+  };
+  saveAppStatus(appStatus);
+  auditLog('APP_CLOSED', { details: message || 'sans message' });
+  res.json({ ok: true, status: appStatus });
+});
+
+// POST /api/admin/open - Rouvrir l'application
+app.post('/api/admin/open', adminAuthMiddleware, (req, res) => {
+  appStatus = {
+    isOpen: true,
+    closedAt: null,
+    closedBy: null,
+    message: null,
+  };
+  saveAppStatus(appStatus);
+  auditLog('APP_REOPENED');
+  res.json({ ok: true, status: appStatus });
+});
+
 app.use((err, req, res, next) => {
+  if (err?.message?.startsWith('SESSION_UNREADABLE:')) {
+    return res.status(503).json({
+      error: 'Les donnees de cette session ne peuvent pas etre lues (cle de chiffrement incorrecte ou fichier corrompu). Contactez l\'administrateur.',
+      code: 'SESSION_UNREADABLE',
+    });
+  }
   console.error(err);
   res.status(500).json({ error: 'Erreur serveur.' });
 });
 
-app.listen(PORT, () => {
+const server = app.listen(PORT, () => {
   console.log(`=== Serveur Confection des Classes HTTP demarre sur ${PORT} ===`);
 });
+
+function gracefulShutdown(signal) {
+  console.log(`[shutdown] Signal ${signal} recu. Sauvegarde des sessions en cours...`);
+  for (const code of Object.keys(loadedSessions)) {
+    try { saveSession(code); } catch (e) { console.error(`[shutdown] Erreur sauvegarde ${code}:`, e); }
+  }
+  server.close(() => {
+    console.log('[shutdown] Serveur arrete proprement.');
+    process.exit(0);
+  });
+  setTimeout(() => process.exit(1), 5000).unref();
+}
+
+process.on('SIGTERM', () => gracefulShutdown('SIGTERM'));
+process.on('SIGINT', () => gracefulShutdown('SIGINT'));

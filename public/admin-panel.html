@@ -1,0 +1,257 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Admin — Contrôle d'accès</title>
+<style>
+  :root {
+    --teal: #1a9688;
+    --red: #dc2626;
+    --green: #059669;
+    --yellow: #d97706;
+    --gray: #6b7280;
+    --border: #e5e7eb;
+    --ink: #1d2430;
+  }
+  * { box-sizing: border-box; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+    max-width: 600px; margin: 0 auto; padding: 40px 20px;
+    background: #f9fafb; color: var(--ink);
+  }
+  .container {
+    background: white; border-radius: 12px; border: 1px solid var(--border);
+    padding: 32px; box-shadow: 0 4px 12px rgba(0,0,0,.08);
+  }
+  h1 { font-size: 22px; color: var(--teal); margin: 0 0 24px; }
+  .status-box {
+    background: #f3f4f6; border-radius: 8px; padding: 20px; margin: 24px 0;
+    border-left: 4px solid var(--border);
+  }
+  .status-box.open {
+    background: #f0fdf4; border-left-color: var(--green);
+  }
+  .status-box.closed {
+    background: #fef2f2; border-left-color: var(--red);
+  }
+  .status-indicator {
+    display: inline-block; width: 12px; height: 12px;
+    border-radius: 50%; margin-right: 8px; vertical-align: middle;
+  }
+  .status-indicator.open { background: var(--green); }
+  .status-indicator.closed { background: var(--red); }
+  .status-text { font-size: 16px; font-weight: 600; }
+  .status-detail { font-size: 13px; color: var(--gray); margin-top: 8px; }
+  .controls { display: flex; gap: 12px; margin: 24px 0; }
+  button {
+    flex: 1; padding: 12px 16px; border: none; border-radius: 8px;
+    font-size: 14px; font-weight: 700; cursor: pointer; transition: all .2s;
+    text-transform: uppercase; letter-spacing: .03em;
+  }
+  button:hover { transform: translateY(-2px); }
+  button:active { transform: translateY(0); }
+  .btn-close { background: var(--red); color: white; }
+  .btn-close:hover { background: #991b1b; }
+  .btn-open { background: var(--green); color: white; }
+  .btn-open:hover { background: #047857; }
+  .btn-refresh { background: var(--teal); color: white; }
+  .btn-refresh:hover { background: #117a65; }
+  .btn-refresh:disabled { opacity: .5; cursor: not-allowed; }
+  .message-box {
+    margin: 20px 0; display: none;
+  }
+  .message-box.visible { display: block; }
+  .message-box input {
+    width: 100%; padding: 10px 12px; border: 1px solid var(--border);
+    border-radius: 6px; font-size: 14px; font-family: inherit;
+  }
+  .message-box input::placeholder { color: var(--gray); }
+  .alert {
+    padding: 12px 16px; border-radius: 8px; margin: 16px 0;
+    font-size: 14px; line-height: 1.5;
+  }
+  .alert.success { background: #f0fdf4; border-left: 4px solid var(--green); color: #047857; }
+  .alert.error { background: #fef2f2; border-left: 4px solid var(--red); color: #991b1b; }
+  .alert.info { background: #f0f9ff; border-left: 4px solid #0284c7; color: #0c4a6e; }
+  .loading { opacity: .6; pointer-events: none; }
+  .spinner {
+    display: inline-block; width: 14px; height: 14px;
+    border: 2px solid rgba(255,255,255,.3); border-radius: 50%;
+    border-top-color: white; animation: spin .6s linear infinite;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  .token-box {
+    background: #f3f4f6; padding: 16px; border-radius: 8px; margin: 24px 0;
+    font-size: 13px; color: var(--gray);
+  }
+  .token-box code {
+    background: white; padding: 8px 12px; border-radius: 4px;
+    border: 1px solid var(--border); display: block; margin-top: 8px;
+    font-family: 'Courier New', monospace; word-break: break-all;
+  }
+  .footer { font-size: 12px; color: var(--gray); margin-top: 32px; text-align: center; }
+</style>
+</head>
+<body>
+
+<div class="container">
+  <h1>🔐 Panneau d'administration</h1>
+
+  <div class="status-box" id="statusBox">
+    <div class="status-text">
+      <span class="status-indicator open" id="statusIndicator"></span>
+      <span id="statusText">Chargement…</span>
+    </div>
+    <div class="status-detail" id="statusDetail"></div>
+  </div>
+
+  <div class="alert alert-info">
+    <strong>Token administrateur requis</strong><br>
+    Assurez-vous d'avoir défini <code>ADMIN_TOKEN</code> dans les variables d'environnement du serveur.
+  </div>
+
+  <div>
+    <label for="adminToken" style="display: block; font-size: 13px; color: var(--gray); margin-bottom: 8px; font-weight: 600;">Token administrateur :</label>
+    <input type="password" id="adminToken" placeholder="Saisissez le token admin"
+      style="width: 100%; padding: 10px 12px; border: 1px solid var(--border); border-radius: 6px; font-size: 14px;">
+  </div>
+
+  <div class="message-box" id="messageBox">
+    <label for="message" style="display: block; font-size: 13px; color: var(--gray); margin-bottom: 8px; margin-top: 16px; font-weight: 600;">Message (optionnel) :</label>
+    <input type="text" id="message" placeholder="ex. Maintenance en cours, revenir demain"
+      maxlength="200">
+    <div style="font-size: 12px; color: var(--gray); margin-top: 6px;">Ce message s'affiche aux utilisateurs quand l'app est fermée.</div>
+  </div>
+
+  <div class="controls">
+    <button class="btn-refresh" id="refreshBtn" onclick="checkStatus()">🔄 Actualiser</button>
+    <button class="btn-open" id="openBtn" onclick="openApp()" style="display:none;">🔓 Ouvrir</button>
+    <button class="btn-close" id="closeBtn" onclick="toggleMessage()" style="display:none;">🔒 Fermer</button>
+  </div>
+
+  <div id="alert"></div>
+</div>
+
+<div class="footer">
+  Collège Jean Jaurès · Gençay · Confection des classes 2026
+</div>
+
+<script>
+const alertBox = document.getElementById('alert');
+const tokenInput = document.getElementById('adminToken');
+const messageBox = document.getElementById('messageBox');
+const messageInput = document.getElementById('message');
+
+function showAlert(message, type = 'success') {
+  alertBox.innerHTML = `<div class="alert alert-${type}">${message}</div>`;
+  setTimeout(() => { alertBox.innerHTML = ''; }, 4000);
+}
+
+async function makeRequest(method, endpoint, body = null) {
+  const token = tokenInput.value.trim();
+  if (!token) {
+    showAlert('⚠️ Saisissez le token administrateur', 'error');
+    return null;
+  }
+
+  try {
+    const options = {
+      method,
+      headers: { 'X-Admin-Token': token },
+    };
+    if (body) {
+      options.headers['Content-Type'] = 'application/json';
+      options.body = JSON.stringify(body);
+    }
+    const res = await fetch(endpoint, options);
+    const data = await res.json();
+    if (!res.ok) {
+      showAlert(`❌ ${data.error || 'Erreur serveur'}`, 'error');
+      return null;
+    }
+    return data;
+  } catch (err) {
+    showAlert(`❌ Erreur de connexion : ${err.message}`, 'error');
+    return null;
+  }
+}
+
+async function checkStatus() {
+  const btn = document.getElementById('refreshBtn');
+  btn.disabled = true;
+  const data = await makeRequest('GET', '/api/admin/status');
+  btn.disabled = false;
+
+  if (!data) return;
+
+  const statusBox = document.getElementById('statusBox');
+  const indicator = document.getElementById('statusIndicator');
+  const statusText = document.getElementById('statusText');
+  const statusDetail = document.getElementById('statusDetail');
+  const openBtn = document.getElementById('openBtn');
+  const closeBtn = document.getElementById('closeBtn');
+
+  if (data.isOpen) {
+    statusBox.classList.add('open');
+    statusBox.classList.remove('closed');
+    indicator.className = 'status-indicator open';
+    statusText.textContent = '✓ Application ouverte';
+    statusDetail.textContent = 'Les utilisateurs peuvent accéder à l\'application.';
+    openBtn.style.display = 'none';
+    closeBtn.style.display = 'block';
+    messageBox.classList.remove('visible');
+  } else {
+    statusBox.classList.add('closed');
+    statusBox.classList.remove('open');
+    indicator.className = 'status-indicator closed';
+    statusText.textContent = '✗ Application fermée';
+    const msg = data.message ? `Message : "${data.message}"` : 'Les utilisateurs ne peuvent pas accéder.';
+    const time = data.closedAt ? ` (${new Date(data.closedAt).toLocaleString('fr-FR')})` : '';
+    statusDetail.textContent = msg + time;
+    openBtn.style.display = 'block';
+    closeBtn.style.display = 'none';
+    messageBox.classList.remove('visible');
+  }
+}
+
+function toggleMessage() {
+  const messageBox = document.getElementById('messageBox');
+  messageBox.classList.toggle('visible');
+  if (messageBox.classList.contains('visible')) {
+    messageInput.focus();
+  }
+}
+
+async function closeApp() {
+  const message = messageInput.value.trim();
+  const data = await makeRequest('POST', '/api/admin/close', { message: message || null });
+  if (data) {
+    showAlert('🔒 Application fermée aux utilisateurs', 'success');
+    messageInput.value = '';
+    checkStatus();
+  }
+}
+
+async function openApp() {
+  const data = await makeRequest('POST', '/api/admin/open');
+  if (data) {
+    showAlert('🔓 Application ouverte aux utilisateurs', 'success');
+    checkStatus();
+  }
+}
+
+// Lors du clic sur "Fermer", proposer le message ou fermer directement
+document.getElementById('closeBtn')?.addEventListener('click', () => {
+  if (messageBox.classList.contains('visible')) {
+    closeApp();
+  } else {
+    toggleMessage();
+  }
+});
+
+// Au chargement
+checkStatus();
+</script>
+
+</body>
+</html>
