@@ -74,6 +74,40 @@ app.use((req, res, next) => {
   next();
 });
 app.use('/api/', apiLimiter);
+
+// HTTP Basic Auth pour /admin-panel.html
+const ADMIN_PANEL_USER = process.env.ADMIN_PANEL_USER || 'admin';
+const ADMIN_PANEL_PASS = process.env.ADMIN_PANEL_PASS || 'admin';
+
+function basicAuthMiddleware(req, res, next) {
+  const auth = req.headers.authorization;
+  if (!auth || !auth.startsWith('Basic ')) {
+    res.setHeader('WWW-Authenticate', 'Basic realm="Administration Panel"');
+    return res.status(401).json({ error: 'Authentification requise' });
+  }
+
+  try {
+    const credentials = Buffer.from(auth.slice(6), 'base64').toString('utf-8');
+    const [user, pass] = credentials.split(':');
+
+    if (user !== ADMIN_PANEL_USER || pass !== ADMIN_PANEL_PASS) {
+      auditLog('ADMIN_PANEL_AUTH_FAILED', { ip: clientIp(req), user });
+      res.setHeader('WWW-Authenticate', 'Basic realm="Administration Panel"');
+      return res.status(401).json({ error: 'Identifiants invalides' });
+    }
+
+    auditLog('ADMIN_PANEL_AUTH_SUCCESS', { ip: clientIp(req), user });
+    next();
+  } catch (err) {
+    res.setHeader('WWW-Authenticate', 'Basic realm="Administration Panel"');
+    return res.status(401).json({ error: 'Format d\'authentification invalide' });
+  }
+}
+
+app.get('/admin-panel.html', basicAuthMiddleware, (req, res) => {
+  res.sendFile(path.join(__dirname, 'public', 'admin-panel.html'));
+});
+
 app.use(express.static(path.join(__dirname, 'public')));
 
 const activeTokens = new Map();

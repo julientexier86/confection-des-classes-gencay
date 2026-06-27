@@ -89,7 +89,7 @@ Vous avez besoin de :
 
 ## 🔑 Étape 4 : Créer le fichier `.env`
 
-C'est l'étape CRITIQUE pour que la fermeture de l'app fonctionne.
+C'est l'étape CRITIQUE pour la sécurité et la fermeture de l'app.
 
 1. **Créez un fichier** `.env` **(avec le point)** à la racine (`/public_html/JJclasses/`)
    - Clic droit → « Créer un fichier »
@@ -97,14 +97,19 @@ C'est l'étape CRITIQUE pour que la fermeture de l'app fonctionne.
 
 2. **Ouvrez-le** avec l'éditeur de texte du gestionnaire de fichiers
 
-3. **Collez cette ligne exactement** (changez le token par un que vous créez) :
+3. **Collez ces lignes** (adaptez aux valeurs que vous créez) :
 ```
+# Authentification panneau admin (HTTP Basic Auth)
+ADMIN_PANEL_USER=jj-admin
+ADMIN_PANEL_PASS=MotDePasseAdminComplex123!
+
+# Token pour fermer/rouvrir l'application
 ADMIN_TOKEN=jJaF7kP9mQ2xW5rZ8tY3uI6oL0vE4sD6
 ```
 
 4. **Sauvegardez** le fichier
 
-💾 Voilà ! C'est ce fichier qui sera lu par l'application.
+💾 Voilà ! C'est ce fichier qui sécurise l'accès admin et la fermeture.
 
 ---
 

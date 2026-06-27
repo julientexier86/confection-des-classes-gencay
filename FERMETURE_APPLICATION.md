@@ -2,9 +2,49 @@
 
 Vous pouvez maintenant rendre l'application inaccessible aux utilisateurs de manière simple et rapide.
 
-## 🔐 Configuration requise
+## 🔐 Sécurisation du panneau d'administration
 
-Avant d'utiliser la fermeture, définez une variable d'environnement contenant un token administrateur secret :
+Le panneau d'administration (`/admin-panel.html`) est protégé par **HTTP Basic Auth**. Cela empêche tout accès accidentel à l'interface de contrôle.
+
+### Configurer les identifiants
+
+**Par défaut :**
+```
+Identifiant : admin
+Mot de passe : admin
+```
+
+⚠️ **À CHANGER IMMÉDIATEMENT** avant un usage réel.
+
+### Via variables d'environnement (recommandé)
+
+Dans votre fichier `.env` ou les variables d'environnement du serveur :
+
+```bash
+ADMIN_PANEL_USER=votre_identifiant_admin
+ADMIN_PANEL_PASS=votre_mot_de_passe_securise
+```
+
+**Exemple :**
+```bash
+ADMIN_PANEL_USER=jj-admin
+ADMIN_PANEL_PASS=MotDePasseComplexe123!@#
+```
+
+### Accès au panneau
+
+1. Allez à : `https://jjclasses.lestexier.fr/admin-panel.html`
+2. Le navigateur demande : **Identifiant** et **Mot de passe**
+3. Saisissez vos identifiants
+4. Accédez au panneau
+
+**Note :** Cette authentification est en supplément du token ADMIN_TOKEN pour la fermeture/réouverture.
+
+---
+
+## 🔐 Configuration du token administrateur
+
+Pour la fermeture/réouverture, vous devez aussi définir un token administrateur secret :
 
 ```bash
 export ADMIN_TOKEN="votre_token_secret_tres_long_et_aleatoire"

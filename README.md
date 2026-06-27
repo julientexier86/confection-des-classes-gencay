@@ -154,6 +154,23 @@ curl -H "X-Admin-Token: $ADMIN_TOKEN" \
 
 **Voir [FERMETURE_APPLICATION.md](FERMETURE_APPLICATION.md) pour les détails complets.**
 
+### 🔐 Protection du panneau d'administration
+
+Le panneau d'administration (`/admin-panel.html`) est protégé par **HTTP Basic Auth**.
+
+**Accès :**
+- **URL** : `https://jjclasses.lestexier.fr/admin-panel.html`
+- **Identifiant** : `admin` (défaut)
+- **Mot de passe** : `admin` (défaut)
+
+⚠️ **À changer immédiatement** en définissant les variables d'environnement :
+```bash
+ADMIN_PANEL_USER=votre_identifiant
+ADMIN_PANEL_PASS=votre_mot_de_passe
+```
+
+Voir [FERMETURE_APPLICATION.md](FERMETURE_APPLICATION.md#-sécurisation-du-panneau-dadministration) pour la configuration détaillée.
+
 ### 🗑️ Purger toutes les données
 
 Pour repartir de zéro entre deux campagnes, supprimez complètement toutes les données :
