@@ -100,11 +100,11 @@ C'est l'étape CRITIQUE pour la sécurité et la fermeture de l'app.
 3. **Collez ces lignes** (adaptez aux valeurs que vous créez) :
 ```
 # Authentification panneau admin (HTTP Basic Auth)
-ADMIN_PANEL_USER=jj-admin
-ADMIN_PANEL_PASS=MotDePasseAdminComplex123!
+ADMIN_PANEL_USER=votre_identifiant_admin
+ADMIN_PANEL_PASS=votre_mot_de_passe_securise
 
 # Token pour fermer/rouvrir l'application
-ADMIN_TOKEN=jJaF7kP9mQ2xW5rZ8tY3uI6oL0vE4sD6
+ADMIN_TOKEN=votre_token_aleatoire_long
 ```
 
 4. **Sauvegardez** le fichier
@@ -141,7 +141,7 @@ Si le `.env` ne suffit pas, vous pouvez aussi ajouter la variable dans le panel 
 
 2. **Ajoutez** :
    - Clé : `ADMIN_TOKEN`
-   - Valeur : `jJaF7kP9mQ2xW5rZ8tY3uI6oL0vE4sD6` (votre token)
+   - Valeur : votre token aleatoire long (généré avec `openssl rand -hex 32`)
 
 3. **Sauvegardez**
 
@@ -182,7 +182,7 @@ C'est la nouvelle fonctionnalité ! Testons-la :
 
 1. **Allez à :** `https://jjclasses.lestexier.fr/admin-panel.html`
 
-2. **Saisissez le token** que vous avez défini : `jJaF7kP9mQ2xW5rZ8tY3uI6oL0vE4sD6`
+2. **Saisissez le token** que vous avez défini dans le `.env`
 
 3. **Cliquez sur « Actualiser »**
 
@@ -243,15 +243,17 @@ Si vous bloquez :
 
 Après ce test, changez votre token administrateur en quelque chose d'unique :
 
-1. Générez un token aléatoire (copiez-collez UN de ces exemples) :
-```
-ADMIN_TOKEN=a7kR2mP9xL5wQ8vN3tJ6yF1eS4oB0hG2
-ADMIN_TOKEN=Zt5KmX9nY2cD6pL8vR1wQ4sE3fA7jH0uB
+1. Générez un token aléatoire sécurisé (64 caractères hexadécimaux) :
+```bash
+openssl rand -hex 32
 ```
 
-2. Modifiez le fichier `.env` avec le nouveau token
+2. Copiez la valeur générée dans votre fichier `.env` :
+```
+ADMIN_TOKEN=votre_token_genere_ici
+```
 
-3. **Redémarrez** l'application dans le panel
+3. **Redémarrez** l'application dans le panel O2Switch
 
 4. Testez à nouveau avec le nouveau token
 
