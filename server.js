@@ -61,6 +61,15 @@ const loginLimiter = rateLimit({
   message: { error: 'Trop de tentatives de connexion. Reessayez dans 15 minutes.' },
 });
 
+const sessionCreationLimiter = rateLimit({
+  windowMs: 60 * 60 * 1000,
+  max: 5,
+  standardHeaders: true,
+  legacyHeaders: false,
+  message: { error: 'Trop de sessions creees. Reessayez dans une heure.' },
+  skip: (req, res) => req.method !== 'POST',
+});
+
 app.use(express.json({ limit: '50mb' }));
 app.use((req, res, next) => {
   res.setHeader('X-Content-Type-Options', 'nosniff');
@@ -74,6 +83,13 @@ app.use((req, res, next) => {
   next();
 });
 app.use('/api/', apiLimiter);
+
+// Bloquer les fichiers sensibles
+const blockedFiles = ['/package.json', '/package-lock.json', '/.gitignore', '/README.md', '/README_Codex.md'];
+app.get(blockedFiles, (req, res) => {
+  auditLog('BLOCKED_FILE_ACCESS', { file: req.path, ip: clientIp(req) });
+  res.status(403).json({ error: 'Acces refuse.' });
+});
 
 // HTTP Basic Auth pour /admin-panel.html
 const ADMIN_PANEL_USER = process.env.ADMIN_PANEL_USER || 'admin';
@@ -861,9 +877,13 @@ app.get('/', (req, res) => {
   res.sendFile(path.join(__dirname, 'public', 'Outil_confection_classes copie.html'));
 });
 
-app.post('/api/sessions', (req, res) => {
+app.post('/api/sessions', sessionCreationLimiter, (req, res) => {
   const sessionCode = safeCode(req.body.sessionCode);
   if (!sessionCode) return res.status(400).json({ error: 'Code de session invalide.' });
+  if (!/^[a-zA-Z0-9\-_]{3,50}$/.test(sessionCode)) {
+    auditLog('SESSION_CREATION_INVALID_FORMAT', { sessionCode, ip: clientIp(req) });
+    return res.status(400).json({ error: 'Code de session invalide : caracteres alphanumeriques, tirets et underscores seulement (3-50 caracteres).' });
+  }
   const filePath = path.join(SESSIONS_DIR, `${sessionCode}.json`);
   if (fs.existsSync(filePath)) return res.status(409).json({ error: 'Une session avec ce code existe deja.' });
   loadedSessions[sessionCode] = normalizeLoadedSession({ levels: {}, passwords: defaultPasswords() });
