@@ -85,10 +85,9 @@ app.use((req, res, next) => {
 app.use('/api/', apiLimiter);
 
 // Bloquer les fichiers sensibles
-const blockedFiles = ['/package.json', '/package-lock.json', '/.gitignore', '/README.md', '/README_Codex.md'];
-app.get(blockedFiles, (req, res) => {
+app.get(['/package.json', '/package-lock.json', '/.gitignore', '/README.md', '/README_Codex.md'], (req, res) => {
   auditLog('BLOCKED_FILE_ACCESS', { file: req.path, ip: clientIp(req) });
-  res.status(403).json({ error: 'Acces refuse.' });
+  return res.status(403).json({ error: 'Acces refuse.' });
 });
 
 // HTTP Basic Auth pour /admin-panel.html
