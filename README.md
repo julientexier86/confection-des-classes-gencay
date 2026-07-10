@@ -1,5 +1,7 @@
 # 📚 Confection des classes — Gençay
 
+![Node.js](https://img.shields.io/badge/Node.js-serveur-339933?logo=node.js&logoColor=white) ![Express](https://img.shields.io/badge/Express-backend-000000?logo=express&logoColor=white) ![Type](https://img.shields.io/badge/Type-application%20collaborative-7c3aed) ![Hosting](https://img.shields.io/badge/Hosting-O2Switch%20%7C%20VPS-2563eb)
+
 Application web collaborative pour la répartition et la composition des classes du **Collège Jean Jaurès de Gençay** (Académie de Poitiers).
 
 ## ✨ Points forts
