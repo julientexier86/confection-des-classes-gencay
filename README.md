@@ -4,6 +4,8 @@
 
 Application web collaborative pour la répartition et la composition des classes du **Collège Jean Jaurès de Gençay** (Académie de Poitiers).
 
+Une même installation peut aussi servir **plusieurs établissements** (variable `MULTI_ETABLISSEMENTS=1`) : chaque établissement travaille dans sa propre session et y renseigne son nom, sa ville, son académie, son année et ses niveaux. Cette option remplace l'ancien dépôt `portail-classes-multi-etablissements`, désormais archivé.
+
 ## ✨ Points forts
 
 ✅ **Équilibre intelligent** — Répartition par effectifs, parité, comportement, niveaux scolaires, options  
@@ -104,27 +106,19 @@ Le profil Lecteur permet de consulter sans modifier.
 
 Il sert par exemple à donner un accès à une direction, à un collègue observateur ou à une personne qui doit vérifier sans risquer d'altérer les répartitions.
 
-## Codes par défaut
+## Création d'une session et codes d'accès
 
-Les codes initiaux sont :
+Il n'existe plus de codes par défaut.
 
-| Rôle | Code par défaut |
-| --- | --- |
-| Guru | `guru` |
-| Lecteur | `lecteur` |
-| 6e | `sixieme` |
-| 5e | `cinquieme` |
-| 4e | `quatrieme` |
-| 3e | `troisieme` |
+- **Créer une session** : sur l'écran de connexion, saisir son nom et un nouveau code de session. L'outil indique que la session n'existe pas et propose « Créer cette session ». La personne qui la crée en devient le Guru.
+- **Codes générés** : un code aléatoire est généré pour chaque profil (Guru, Lecture seule, Vie scolaire, 6e, 5e, 4e, 3e), par exemple `k7mp-x3qa-9tdz`. Ils ne sont affichés **qu'une seule fois**, avec des boutons pour les copier ou les télécharger.
+- **Changer un code** : le Guru peut changer chaque code ensuite dans l'onglet `Versions`. Un nouveau code compte au moins 8 caractères, avec au moins une lettre et un chiffre. Les personnes connectées avec un code modifié doivent se reconnecter.
+- **Restreindre la création** : si la variable `SESSION_CREATION_CODE` est définie, la création demande en plus ce code, fourni par l'administrateur du serveur.
 
-Important : ces codes doivent être changés immédiatement avant tout usage réel.
+**Sessions créées avant cette version** : les anciens codes connus de tous (`guru`, `lecteur`, `sixieme`…) ne donnent plus accès.
 
-Les nouveaux codes doivent respecter ces règles :
-
-- au moins 8 caractères ;
-- au moins une lettre ;
-- au moins un chiffre ;
-- ne pas reprendre un code par défaut.
+- Un profil resté sur un ancien code est fermé jusqu'à ce que le Guru lui donne un nouveau code.
+- Le Guru qui se connecte encore avec `guru` doit d'abord remplacer les codes, dans une fenêtre qui en propose des aléatoires. Il n'accède à aucune donnée avant.
 
 ## 🔐 Contrôle d'accès — Fermer/rouvrir l'app
 
@@ -162,14 +156,14 @@ Le panneau d'administration (`/admin-panel.html`) est protégé par **HTTP Basic
 
 **Accès :**
 - **URL** : `https://jjclasses.lestexier.fr/admin-panel.html`
-- **Identifiant** : `admin` (défaut)
-- **Mot de passe** : `admin` (défaut)
+- Identifiant et mot de passe : ceux des variables d'environnement ci-dessous. **Il n'y a pas de valeur par défaut** : sans ces variables, le panneau est désactivé (réponse 503).
 
-⚠️ **À changer immédiatement** en définissant les variables d'environnement :
 ```bash
 ADMIN_PANEL_USER=votre_identifiant
 ADMIN_PANEL_PASS=votre_mot_de_passe
 ```
+
+Le jeton `ADMIN_TOKEN` s'envoie uniquement dans l'en-tête `X-Admin-Token` ; il n'est plus accepté dans l'adresse.
 
 Voir [FERMETURE_APPLICATION.md](FERMETURE_APPLICATION.md#-sécurisation-du-panneau-dadministration) pour la configuration détaillée.
 
@@ -209,7 +203,7 @@ Le document inclut :
 2. Renseigner son nom.
 3. Renseigner le code de session, par exemple `jaures-2026`.
 4. Renseigner le code d'accès correspondant à son rôle.
-5. Le Guru change immédiatement les codes par défaut.
+5. À la création de la session, le Guru note les codes d'accès générés et transmet à chacun le code de son profil.
 6. Le Guru importe la liste des élèves et la structure.
 7. Chaque enseignant ouvre son niveau.
 8. Les enseignants travaillent et transmettent au Guru.
@@ -233,17 +227,21 @@ jaures-2026
 
 Tous les utilisateurs d'une même campagne de confection doivent utiliser exactement le même code de session.
 
-### 2. Changer les codes par défaut
+### 2. Gérer les codes d'accès
 
-Le Guru va dans l'onglet `Versions`, section sécurité.
+Les codes sont générés à la création de la session et affichés une seule fois.
 
-Il doit remplacer :
+Pour en changer un, le Guru va dans l'onglet `Versions`, section « Configuration des codes d'accès ». Il saisit seulement les codes à remplacer ; les autres restent inchangés.
 
-- le code Guru ;
-- le code Lecteur ;
-- les codes 6e, 5e, 4e et 3e.
+Dans la même zone, la section « Établissement de la session » permet de renseigner :
+- le nom, la ville et l'académie ;
+- l'année scolaire ;
+- les niveaux actifs ;
+- les options usuelles.
 
-Ne pas diffuser les accès aux enseignants tant que les codes par défaut sont actifs.
+Ces informations apparaissent dans l'en-tête et les modèles Excel. En mode multi-établissements, elles servent aussi à nommer les fichiers exportés.
+
+Le bouton **« Tout effacer »** de l'onglet Supervision supprime la session et toutes ses traces du serveur, après une double confirmation.
 
 ### 3. Importer les fichiers
 
@@ -1070,3 +1068,36 @@ Pour un usage avec de vraies données élèves, l'établissement reste responsab
 - de ses exports ;
 - de ses sauvegardes ;
 - de la conformité avec les règles applicables aux données personnelles.
+
+## Variables d'environnement
+
+Le serveur lit les variables de l'hébergeur et, à défaut, le fichier `.env` placé à côté de `server.js`. Une variable définie chez l'hébergeur garde la priorité.
+
+| Variable | Rôle | Défaut |
+| --- | --- | --- |
+| `SESSION_ENCRYPTION_KEY` | Clé de chiffrement des sessions (64 caractères hexadécimaux). Obligatoire si `NODE_ENV=production`. | aucune (stockage en clair, avec avertissement) |
+| `ADMIN_PANEL_USER`, `ADMIN_PANEL_PASS` | Accès au panneau d'administration | aucun : panneau désactivé |
+| `ADMIN_TOKEN` | Jeton des routes `/api/admin/*` (en-tête `X-Admin-Token`) | aucun : routes désactivées |
+| `SESSION_CREATION_CODE` | Code demandé pour créer une session | aucun : création libre, limitée à 5 par heure et par adresse |
+| `MULTI_ETABLISSEMENTS` | `1` pour une installation partagée entre plusieurs établissements | désactivé (instance de Gençay) |
+| `ETABLISSEMENT_NOM`, `ETABLISSEMENT_VILLE`, `ETABLISSEMENT_ACADEMIE` | Établissement proposé par défaut dans une nouvelle session | Collège Jean Jaurès, Gençay, Académie de Poitiers |
+| `SESSION_TTL_HOURS` | Durée d'une connexion sans activité | 8 |
+| `TRUST_PROXY` | Proxys dont l'en-tête `X-Forwarded-For` est cru (réglage Express) | `loopback` (Passenger / Apache local) |
+| `JSON_LIMIT` | Taille maximale d'une requête | `10mb` |
+| `DATA_DIR` | Dossier contenant `sessions/` et `logs/` | dossier de l'application |
+
+## Tests
+
+```bash
+npm install
+npm test
+```
+
+Les tests démarrent de vrais serveurs dans des dossiers temporaires. Ils vérifient :
+- la création des sessions et les codes générés ;
+- le refus des anciens codes par défaut ;
+- les droits de chaque profil et le jeton CSRF ;
+- le panneau d'administration et le code de création ;
+- le mode multi-établissements ;
+- « Tout effacer » et la non-publication des fichiers du serveur.
+

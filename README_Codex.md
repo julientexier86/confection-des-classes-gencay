@@ -20,18 +20,9 @@ Puis ouvrir `http://localhost:3000`.
 
 ## Comptes
 
-Les codes par defaut restent compatibles avec l'ancienne version :
+Plus aucun code par défaut. À la création d'une session (écran de connexion, « Créer cette session »), un code aléatoire est généré pour chaque profil et affiché une seule fois. Les anciens codes (`guru`, `lecteur`, `sixieme`…) des sessions existantes sont refusés ; un Guru encore sur `guru` doit remplacer les codes avant d'accéder aux données.
 
-- Guru : `guru`
-- Lecteur : `lecteur`
-- 6e : `sixieme`
-- 5e : `cinquieme`
-- 4e : `quatrieme`
-- 3e : `troisieme`
-
-Ils doivent etre changes tout de suite depuis l'onglet `Versions`, section Guru. Les nouveaux codes sont stockes sous forme de hash PBKDF2.
-
-Les nouveaux codes doivent contenir au moins 8 caracteres, avec au moins une lettre et un chiffre, et ne peuvent pas reprendre les codes par defaut.
+Les nouveaux codes doivent contenir au moins 8 caracteres, avec au moins une lettre et un chiffre.
 
 ## Sauvegardes
 

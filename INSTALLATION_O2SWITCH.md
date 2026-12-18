@@ -167,12 +167,13 @@ Si le `.env` ne suffit pas, vous pouvez aussi ajouter la variable dans le panel 
    - ✓ La page de connexion avec le logo du collège
    - ✓ Trois champs : Nom, Code de session, Mot de passe
 
-4. **Testez une connexion** :
+4. **Créez une session d'essai** :
    - Nom : `test`
-   - Code de session : `jaures-2026`
-   - Mot de passe : `guru` (code par défaut)
+   - Code de session : `essai-installation`
+   - Mot de passe : n'importe quoi, puis « Accéder à l'outil »
+   - L'outil indique que la session n'existe pas : cliquez « Créer cette session »
 
-5. ✓ Vous êtes connecté !
+5. ✓ Les codes d'accès générés s'affichent, puis l'outil s'ouvre. Supprimez ensuite cette session d'essai avec « Tout effacer » (onglet Supervision).
 
 ---
 
@@ -214,7 +215,7 @@ Votre application fonctionne ! Voici ce que vous pouvez faire maintenant :
 
 - **Fermer l'app** : allez à `admin-panel.html` + token
 - **Consulter l'état** : même adresse, cliquez « Actualiser »
-- **Changer les codes** : dans l'onglet « Versions » après connexion comme `guru`
+- **Changer les codes** : dans l'onglet « Versions », connecté avec le code Guru de la session
 
 ---
 

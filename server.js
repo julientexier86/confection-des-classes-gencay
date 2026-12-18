@@ -4,14 +4,33 @@ const fs = require('fs');
 const crypto = require('crypto');
 const rateLimit = require('express-rate-limit');
 
+// Lecture du fichier .env (sans dépendance). Une variable déjà définie par l'hébergeur garde la priorité.
+(function loadDotEnv() {
+  const file = path.join(__dirname, '.env');
+  if (!fs.existsSync(file)) return;
+  for (const line of fs.readFileSync(file, 'utf8').split(/\r?\n/)) {
+    const m = line.match(/^\s*(?:export\s+)?([A-Za-z_][A-Za-z0-9_]*)\s*=\s*(.*)\s*$/);
+    if (!m || line.trim().startsWith('#')) continue;
+    let value = m[2];
+    if (/^(['"]).*\1$/.test(value)) value = value.slice(1, -1);
+    if (process.env[m[1]] === undefined) {
+      process.env[m[1]] = value;
+      process.env.__FROM_DOTENV = `${process.env.__FROM_DOTENV || ''},${m[1]}`;
+    }
+  }
+})();
+
 const app = express();
+// Derrière Passenger / Apache (O2Switch), seule l'adresse du proxy local est digne de confiance pour X-Forwarded-For.
+app.set('trust proxy', process.env.TRUST_PROXY || 'loopback');
 
 const PORT = process.env.PORT || 'passenger';
 const ALLOWED_LEVELS = new Set(['6e', '5e', '4e', '3e']);
 const BEHAVIOUR_ROLE = 'vie-scolaire';
-const SESSIONS_DIR = path.join(__dirname, 'sessions');
+const DATA_DIR = process.env.DATA_DIR ? path.resolve(process.env.DATA_DIR) : __dirname;
+const SESSIONS_DIR = path.join(DATA_DIR, 'sessions');
 const BACKUPS_DIR = path.join(SESSIONS_DIR, 'backups');
-const LOGS_DIR = path.join(__dirname, 'logs');
+const LOGS_DIR = path.join(DATA_DIR, 'logs');
 const SESSION_TTL_MS = Number(process.env.SESSION_TTL_HOURS || 8) * 60 * 60 * 1000;
 const LOCK_TTL_MS = 10 * 60 * 1000;
 const HISTORY_LIMIT = 50;
@@ -29,7 +48,12 @@ for (const dir of [SESSIONS_DIR, BACKUPS_DIR, LOGS_DIR]) {
 
 cleanOldLogs();
 
-const ENC_KEY_HEX = process.env.SESSION_ENCRYPTION_KEY || null;
+let ENC_KEY_HEX = process.env.SESSION_ENCRYPTION_KEY || null;
+if (ENC_KEY_HEX && !/^[0-9a-fA-F]{64}$/.test(ENC_KEY_HEX) && String(process.env.__FROM_DOTENV || '').split(',').includes('SESSION_ENCRYPTION_KEY')) {
+  // Valeur d'exemple laissée dans .env : on l'ignore plutôt que d'arrêter le serveur.
+  console.warn('[securite] SESSION_ENCRYPTION_KEY du fichier .env ignoree : 64 caracteres hexadecimaux attendus.');
+  ENC_KEY_HEX = null;
+}
 const ENC_KEY = ENC_KEY_HEX ? Buffer.from(ENC_KEY_HEX, 'hex') : null;
 
 if (!ENC_KEY) {
@@ -70,7 +94,7 @@ const sessionCreationLimiter = rateLimit({
   skip: (req, res) => req.method !== 'POST',
 });
 
-app.use(express.json({ limit: '50mb' }));
+app.use(express.json({ limit: process.env.JSON_LIMIT || '10mb' }));
 app.use((req, res, next) => {
   res.setHeader('X-Content-Type-Options', 'nosniff');
   res.setHeader('X-Frame-Options', 'SAMEORIGIN');
@@ -78,7 +102,7 @@ app.use((req, res, next) => {
   res.setHeader('Permissions-Policy', 'camera=(), microphone=(), geolocation=()');
   res.setHeader(
     'Content-Security-Policy',
-    "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: https://api.qrserver.com; connect-src 'self'; font-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self';"
+    "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; font-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self';"
   );
   next();
 });
@@ -94,11 +118,24 @@ app.use((req, res, next) => {
   next();
 });
 
-// HTTP Basic Auth pour /admin-panel.html
-const ADMIN_PANEL_USER = process.env.ADMIN_PANEL_USER || 'admin';
-const ADMIN_PANEL_PASS = process.env.ADMIN_PANEL_PASS || 'admin';
+// Comparaison de secrets à durée constante (les deux valeurs sont d'abord hachées à la même longueur).
+function safeEqual(a, b) {
+  const ha = crypto.createHash('sha256').update(String(a ?? '')).digest();
+  const hb = crypto.createHash('sha256').update(String(b ?? '')).digest();
+  return crypto.timingSafeEqual(ha, hb);
+}
+
+// HTTP Basic Auth pour /admin-panel.html : aucun identifiant par défaut.
+const ADMIN_PANEL_USER = process.env.ADMIN_PANEL_USER || '';
+const ADMIN_PANEL_PASS = process.env.ADMIN_PANEL_PASS || '';
+if (!ADMIN_PANEL_USER || !ADMIN_PANEL_PASS) {
+  console.warn('[securite] ADMIN_PANEL_USER / ADMIN_PANEL_PASS non definis : panneau d administration desactive.');
+}
 
 function basicAuthMiddleware(req, res, next) {
+  if (!ADMIN_PANEL_USER || !ADMIN_PANEL_PASS) {
+    return res.status(503).json({ error: 'Panneau d administration non configure (ADMIN_PANEL_USER et ADMIN_PANEL_PASS).' });
+  }
   const auth = req.headers.authorization;
   if (!auth || !auth.startsWith('Basic ')) {
     res.setHeader('WWW-Authenticate', 'Basic realm="Administration Panel"');
@@ -107,9 +144,13 @@ function basicAuthMiddleware(req, res, next) {
 
   try {
     const credentials = Buffer.from(auth.slice(6), 'base64').toString('utf-8');
-    const [user, pass] = credentials.split(':');
+    const sep = credentials.indexOf(':');
+    const user = sep === -1 ? credentials : credentials.slice(0, sep);
+    const pass = sep === -1 ? '' : credentials.slice(sep + 1);
+    const userOk = safeEqual(user, ADMIN_PANEL_USER);
+    const passOk = safeEqual(pass, ADMIN_PANEL_PASS);
 
-    if (user !== ADMIN_PANEL_USER || pass !== ADMIN_PANEL_PASS) {
+    if (!userOk || !passOk) {
       auditLog('ADMIN_PANEL_AUTH_FAILED', { ip: clientIp(req), user });
       res.setHeader('WWW-Authenticate', 'Basic realm="Administration Panel"');
       return res.status(401).json({ error: 'Identifiants invalides' });
@@ -200,7 +241,7 @@ function safeCode(sessionCode) {
 }
 
 function clientIp(req) {
-  return (req.headers['x-forwarded-for'] || req.socket.remoteAddress || '').split(',')[0].trim();
+  return req.ip || req.socket.remoteAddress || '';
 }
 
 function hashPassword(password) {
@@ -295,8 +336,37 @@ function passwordIsDefault(role, stored) {
   return verifyPassword(defaultPasswords()[role], stored);
 }
 
+// Rôles dont le code est encore le code par défaut historique (mis en cache : PBKDF2 est coûteux).
+function defaultRolesOf(session) {
+  if (!Array.isArray(session._defaultRoles)) {
+    session._defaultRoles = Object.keys(defaultPasswords()).filter(role => passwordIsDefault(role, session.passwords[role]));
+  }
+  return session._defaultRoles;
+}
+
 function hasDefaultPasswords(session) {
-  return Object.keys(defaultPasswords()).some(role => passwordIsDefault(role, session.passwords[role]));
+  return defaultRolesOf(session).length > 0;
+}
+
+// Code d'accès aléatoire lisible : 3 groupes de 4 caractères, sans caractères ambigus (0/o, 1/l/i).
+function generateAccessCode() {
+  const alphabet = 'abcdefghjkmnpqrstuvwxyz23456789';
+  for (;;) {
+    let raw = '';
+    for (const b of crypto.randomBytes(12)) raw += alphabet[b % alphabet.length];
+    const code = `${raw.slice(0, 4)}-${raw.slice(4, 8)}-${raw.slice(8, 12)}`;
+    if (/[a-z]/.test(code) && /[0-9]/.test(code)) return code;
+  }
+}
+
+function createSessionWithRandomCodes(code) {
+  const plain = {};
+  for (const role of Object.keys(defaultPasswords())) plain[role] = generateAccessCode();
+  loadedSessions[code] = normalizeLoadedSession({ levels: {}, passwords: plain });
+  loadedSessions[code]._lastAccessedAt = Date.now();
+  loadedSessions[code]._defaultRoles = [];
+  saveSession(code);
+  return plain;
 }
 
 function weakPasswordReason(role, value) {
@@ -349,6 +419,49 @@ function defaultPasswords() {
   };
 }
 
+// === Établissement (instance mono ou multi-établissements) ===
+// MULTI_ETABLISSEMENTS=1 : une même installation sert plusieurs établissements, chacun configuré dans sa session.
+const MULTI_ESTABLISHMENTS = /^(1|true|oui|yes)$/i.test(String(process.env.MULTI_ETABLISSEMENTS || ''));
+const LEVEL_ORDER = ['6e', '5e', '4e', '3e'];
+
+function defaultEstablishment() {
+  const now = new Date();
+  const startYear = now.getMonth() >= 6 ? now.getFullYear() + 1 : now.getFullYear();
+  return {
+    name: process.env.ETABLISSEMENT_NOM || (MULTI_ESTABLISHMENTS ? 'Établissement' : 'Collège Jean Jaurès'),
+    city: process.env.ETABLISSEMENT_VILLE || (MULTI_ESTABLISHMENTS ? '' : 'Gençay'),
+    academy: process.env.ETABLISSEMENT_ACADEMIE || (MULTI_ESTABLISHMENTS ? '' : 'Académie de Poitiers'),
+    schoolYear: `${startYear}-${startYear + 1}`,
+    activeLevels: LEVEL_ORDER.slice(),
+    commonOptions: [],
+  };
+}
+
+function normalizeEstablishment(value) {
+  const base = defaultEstablishment();
+  const raw = value && typeof value === 'object' ? value : {};
+  const levels = Array.isArray(raw.activeLevels) ? LEVEL_ORDER.filter(level => raw.activeLevels.includes(level)) : base.activeLevels;
+  return {
+    name: String(raw.name || base.name).trim().slice(0, 120) || base.name,
+    city: String(raw.city ?? base.city).trim().slice(0, 120),
+    academy: String(raw.academy ?? base.academy).trim().slice(0, 120),
+    schoolYear: String(raw.schoolYear || base.schoolYear).trim().slice(0, 30) || base.schoolYear,
+    activeLevels: levels.length ? levels : base.activeLevels,
+    commonOptions: Array.isArray(raw.commonOptions)
+      ? raw.commonOptions.map(x => String(x || '').trim().toUpperCase().slice(0, 60)).filter(Boolean).slice(0, 40)
+      : base.commonOptions,
+  };
+}
+
+function instanceConfig() {
+  const est = defaultEstablishment();
+  return {
+    multiEstablishments: MULTI_ESTABLISHMENTS,
+    brand: MULTI_ESTABLISHMENTS ? null : { name: est.name, city: est.city, academy: est.academy },
+    creationCodeRequired: !!process.env.SESSION_CREATION_CODE,
+  };
+}
+
 function defaultWorkflow() {
   return {
     status: 'draft',
@@ -398,10 +511,12 @@ function ensureLevel(session, level) {
 }
 
 function normalizeLoadedSession(parsed) {
-  const rawPasswords = Object.assign(defaultPasswords(), parsed.passwords || {});
+  // Un rôle sans code enregistré reste fermé (null) jusqu'à ce que le Guru lui en attribue un.
   const passwords = {};
-  for (const [role, value] of Object.entries(rawPasswords)) {
-    passwords[role] = String(value).startsWith('pbkdf2_sha256$') ? value : hashPassword(value);
+  for (const role of Object.keys(defaultPasswords())) {
+    const value = parsed.passwords ? parsed.passwords[role] : null;
+    if (value == null || value === '') passwords[role] = null;
+    else passwords[role] = String(value).startsWith('pbkdf2_sha256$') ? value : hashPassword(value);
   }
   const session = {
     levels: parsed.levels || {},
@@ -410,6 +525,7 @@ function normalizeLoadedSession(parsed) {
     users: {},
     lastBackupTime: parsed.lastBackupTime || 0,
     totpSecret: parsed.totpSecret || null,
+    establishment: normalizeEstablishment(parsed.establishment),
   };
 
   for (const level of Object.keys(session.levels)) {
@@ -444,7 +560,7 @@ function hasLegacyPasswords(parsed) {
   return Object.values(passwords).some(value => !String(value).startsWith('pbkdf2_sha256$'));
 }
 
-function loadSession(sessionCode, { createIfMissing = false } = {}) {
+function loadSession(sessionCode) {
   const code = safeCode(sessionCode);
   if (!code) return null;
   if (loadedSessions[code]) {
@@ -453,12 +569,7 @@ function loadSession(sessionCode, { createIfMissing = false } = {}) {
   }
 
   const filePath = path.join(SESSIONS_DIR, `${code}.json`);
-  if (!fs.existsSync(filePath)) {
-    if (!createIfMissing) return null;
-    loadedSessions[code] = normalizeLoadedSession({ levels: {}, passwords: defaultPasswords() });
-    loadedSessions[code]._lastAccessedAt = Date.now();
-    return loadedSessions[code];
-  }
+  if (!fs.existsSync(filePath)) return null;
 
   const raw = fs.readFileSync(filePath, 'utf8');
   let parsed;
@@ -498,7 +609,43 @@ function serializableSession(session) {
     serverVersions: Array.isArray(session.serverVersions) ? session.serverVersions.slice(0, SERVER_VERSIONS_LIMIT) : [],
     lastBackupTime: session.lastBackupTime || 0,
     totpSecret: session.totpSecret || null,
+    establishment: normalizeEstablishment(session.establishment),
   };
+}
+
+// Efface une session et toutes ses traces : fichier, sauvegardes, lignes de journal.
+function purgeSessionFiles(sessionCode) {
+  const code = safeCode(sessionCode);
+  const removed = { session: false, backups: 0, logLines: 0 };
+  if (!code) return removed;
+  const sessionFile = path.join(SESSIONS_DIR, `${code}.json`);
+  if (fs.existsSync(sessionFile)) {
+    fs.unlinkSync(sessionFile);
+    removed.session = true;
+  }
+  for (const file of fs.readdirSync(BACKUPS_DIR)) {
+    if (file.startsWith(`${code}_`) && file.endsWith('.json')) {
+      fs.unlinkSync(path.join(BACKUPS_DIR, file));
+      removed.backups += 1;
+    }
+  }
+  for (const file of fs.readdirSync(LOGS_DIR)) {
+    if (!/^access_\d{4}-\d{2}-\d{2}\.log$/.test(file)) continue;
+    const filePath = path.join(LOGS_DIR, file);
+    const lines = fs.readFileSync(filePath, 'utf8').split('\n');
+    const kept = lines.filter(line => {
+      try { return JSON.parse(line).session !== code; } catch (_) { return true; }
+    });
+    if (kept.length !== lines.length) {
+      removed.logLines += lines.length - kept.length;
+      fs.writeFileSync(filePath, kept.join('\n'), 'utf8');
+    }
+  }
+  for (const [token, auth] of activeTokens.entries()) {
+    if (auth.sessionCode === code) activeTokens.delete(token);
+  }
+  delete loadedSessions[code];
+  return removed;
 }
 
 function exportableSession(sessionCode, session) {
@@ -667,6 +814,8 @@ function securityPayload(session, auth) {
   if (auth.role !== 'guru') return null;
   return {
     defaultPasswordsActive: hasDefaultPasswords(session),
+    defaultRoles: defaultRolesOf(session),
+    mustChangePasswords: defaultRolesOf(session).includes('guru'),
     encryptedStorage: !!ENC_KEY,
     sessionTtlHours: Math.round(SESSION_TTL_MS / (60 * 60 * 1000)),
     totpActive: !!session.totpSecret,
@@ -721,7 +870,52 @@ function authMiddleware(req, res, next) {
     session.users[token].expiresAt = auth.expiresAt;
     session.users[token].lastSeenAt = auth.lastSeenAt;
   }
+  if (auth.restricted) {
+    if (!defaultRolesOf(session).includes('guru')) {
+      auth.restricted = false;
+      req.auth.restricted = false;
+    } else if (!restrictedRouteAllowed(req)) {
+      return res.status(423).json({ error: 'Changez d abord les codes d acces par defaut de la session.', mustChangePasswords: true });
+    }
+  }
   next();
+}
+
+// Un Guru connecté avec le code par défaut ne peut que changer les codes ou se déconnecter.
+function restrictedRouteAllowed(req) {
+  if (req.method === 'POST' && req.path === '/api/logout') return true;
+  if (req.method === 'GET' && /^\/api\/session\/[^/]+$/.test(req.path)) return true;
+  if (req.method === 'PUT' && /^\/api\/session\/[^/]+\/passwords$/.test(req.path)) return true;
+  return false;
+}
+
+// Ouvre une connexion (jeton + cookie) et renvoie la charge utile commune à la connexion et à la création.
+function openUserSession(req, res, { session, sessionCode, username, role, restricted = false }) {
+  const token = crypto.randomBytes(32).toString('hex');
+  const auth = {
+    sessionCode,
+    username,
+    role,
+    restricted,
+    csrfToken: crypto.randomBytes(24).toString('hex'),
+    expiresAt: Date.now() + SESSION_TTL_MS,
+    lastSeenAt: new Date().toISOString(),
+  };
+  activeTokens.set(token, auth);
+  session.users[token] = { username, role, expiresAt: auth.expiresAt, lastSeenAt: auth.lastSeenAt };
+  res.cookie('cc_session', token, cookieOptions(req));
+  return {
+    sessionCode,
+    role,
+    username,
+    levels: restricted ? {} : visibleLevels(session, { role, token }),
+    locks: restricted ? {} : publicLocks(session, { role, token }),
+    users: activeUsers(session),
+    passwords: null,
+    security: securityPayload(session, { role }),
+    establishment: normalizeEstablishment(session.establishment),
+    csrfToken: auth.csrfToken,
+  };
 }
 
 function csrfMiddleware(req, res, next) {
@@ -876,23 +1070,34 @@ function checkAppStatus(req, res, next) {
 
 app.use(checkAppStatus);
 
+app.get('/api/config', (req, res) => {
+  res.json(instanceConfig());
+});
+
 app.get('/', (req, res) => {
   res.sendFile(path.join(__dirname, 'public', 'Outil_confection_classes copie.html'));
 });
 
 app.post('/api/sessions', sessionCreationLimiter, (req, res) => {
+  const requiredCreationCode = process.env.SESSION_CREATION_CODE || '';
+  if (requiredCreationCode && !safeEqual(String(req.body.creationCode || '').trim(), requiredCreationCode)) {
+    auditLog('SESSION_CREATION_REFUSED', { ip: clientIp(req), details: 'code de creation invalide' });
+    return res.status(403).json({ error: 'Code de création incorrect.', creationCodeRequired: true });
+  }
   const sessionCode = safeCode(req.body.sessionCode);
+  const username = String(req.body.username || 'Guru').trim().slice(0, 80) || 'Guru';
   if (!sessionCode) return res.status(400).json({ error: 'Code de session invalide.' });
   if (!/^[a-zA-Z0-9\-_]{3,50}$/.test(sessionCode)) {
     auditLog('SESSION_CREATION_INVALID_FORMAT', { sessionCode, ip: clientIp(req) });
     return res.status(400).json({ error: 'Code de session invalide : caracteres alphanumeriques, tirets et underscores seulement (3-50 caracteres).' });
   }
   const filePath = path.join(SESSIONS_DIR, `${sessionCode}.json`);
-  if (fs.existsSync(filePath)) return res.status(409).json({ error: 'Une session avec ce code existe deja.' });
-  loadedSessions[sessionCode] = normalizeLoadedSession({ levels: {}, passwords: defaultPasswords() });
-  saveSession(sessionCode);
-  auditLog('SESSION_CREATED', { sessionCode, ip: clientIp(req) });
-  res.status(201).json({ ok: true, sessionCode });
+  if (fs.existsSync(filePath) || loadedSessions[sessionCode]) return res.status(409).json({ error: 'Une session avec ce code existe deja.' });
+  const initialCodes = createSessionWithRandomCodes(sessionCode);
+  auditLog('SESSION_CREATED', { sessionCode, username, role: 'guru', ip: clientIp(req) });
+  const payload = openUserSession(req, res, { session: loadedSessions[sessionCode], sessionCode, username, role: 'guru' });
+  // Les codes en clair ne sont transmis qu'une seule fois, à la création.
+  res.status(201).json({ ok: true, ...payload, initialCodes });
 });
 
 app.get('/api/session/:code/events', authMiddleware, requireSession, (req, res) => {
@@ -927,13 +1132,15 @@ app.post('/api/login', loginLimiter, (req, res) => {
     return res.status(429).json({ error: 'Trop de tentatives. Reessayez dans quelques minutes.' });
   }
 
-  let session = loadSession(sessionCode);
+  const session = loadSession(sessionCode);
   if (!session) {
-    // Créer automatiquement la session si elle n'existe pas
-    loadedSessions[sessionCode] = normalizeLoadedSession({ levels: {}, passwords: defaultPasswords() });
-    saveSession(sessionCode);
-    auditLog('SESSION_AUTO_CREATED', { sessionCode, ip: clientIp(req), details: 'création automatique lors du login' });
-    session = loadSession(sessionCode);
+    // Plus de création implicite : la création passe par POST /api/sessions, avec des codes aléatoires.
+    auditLog('AUTH_UNKNOWN_SESSION', { sessionCode, username, ip: clientIp(req) });
+    return res.status(404).json({
+      error: 'Aucune session ne porte ce code.',
+      unknownSession: true,
+      creationCodeRequired: !!process.env.SESSION_CREATION_CODE,
+    });
   }
   const role = Object.keys(defaultPasswords()).find(key => verifyRolePassword(key, password, session.passwords[key]));
 
@@ -955,33 +1162,20 @@ app.post('/api/login', loginLimiter, (req, res) => {
     }
   }
 
+  const defaults = defaultRolesOf(session);
+  if (defaults.includes(role) && role !== 'guru') {
+    recordLoginFailure(req, sessionCode);
+    auditLog('AUTH_DEFAULT_REFUSED', { sessionCode, username, role, ip: clientIp(req) });
+    return res.status(403).json({
+      error: "Ce code d'accès par défaut n'est plus accepté. Demandez au Guru de la session le code de votre profil.",
+      defaultCodeRefused: true,
+    });
+  }
+  const restricted = role === 'guru' && defaults.includes('guru');
+
   clearLoginFailures(req, sessionCode);
-
-  const token = crypto.randomBytes(32).toString('hex');
-  const auth = {
-    sessionCode,
-    username,
-    role,
-    csrfToken: crypto.randomBytes(24).toString('hex'),
-    expiresAt: Date.now() + SESSION_TTL_MS,
-    lastSeenAt: new Date().toISOString(),
-  };
-  activeTokens.set(token, auth);
-  session.users[token] = { username, role, expiresAt: auth.expiresAt, lastSeenAt: auth.lastSeenAt };
-
-  auditLog('AUTH_SUCCESS', { sessionCode, username, role, ip: clientIp(req) });
-  res.cookie('cc_session', token, cookieOptions(req));
-  res.json({
-    sessionCode,
-    role,
-    username,
-    levels: visibleLevels(session, { role, token }),
-    locks: publicLocks(session, { role, token }),
-    users: activeUsers(session),
-    passwords: role === 'guru' ? session.passwords : null,
-    security: securityPayload(session, { role }),
-    csrfToken: auth.csrfToken,
-  });
+  auditLog('AUTH_SUCCESS', { sessionCode, username, role, ip: clientIp(req), details: restricted ? 'code guru par defaut : changement exige' : undefined });
+  res.json(openUserSession(req, res, { session, sessionCode, username, role, restricted }));
 });
 
 app.post('/api/logout', authMiddleware, csrfMiddleware, (req, res) => {
@@ -1003,15 +1197,17 @@ app.post('/api/logout', authMiddleware, csrfMiddleware, (req, res) => {
 
 app.get('/api/session/:code', authMiddleware, requireSession, (req, res) => {
   const session = req.sessionData;
+  const restricted = !!req.auth.restricted;
   res.json({
     sessionCode: req.sessionCode,
     role: req.auth.role,
     username: req.auth.username,
-    levels: visibleLevels(session, req.auth),
-    locks: publicLocks(session, req.auth),
+    levels: restricted ? {} : visibleLevels(session, req.auth),
+    locks: restricted ? {} : publicLocks(session, req.auth),
     users: activeUsers(session),
-    passwords: req.auth.role === 'guru' ? session.passwords : null,
+    passwords: null,
     security: securityPayload(session, req.auth),
+    establishment: normalizeEstablishment(session.establishment),
   });
 });
 
@@ -1402,17 +1598,58 @@ app.put('/api/session/:code/passwords', authMiddleware, csrfMiddleware, requireS
   if (req.auth.role !== 'guru') return res.status(403).json({ error: 'Seul le Guru peut modifier les codes.' });
   const incoming = req.body.passwords || {};
   const session = req.sessionData;
+  if (req.auth.restricted && !String(incoming.guru || '').trim()) {
+    return res.status(400).json({ error: 'Choisissez d abord un nouveau code Guru.' });
+  }
+  const updates = {};
   for (const role of Object.keys(defaultPasswords())) {
     const value = String(incoming[role] || '').trim();
     if (value) {
       const reason = weakPasswordReason(role, value);
       if (reason) return res.status(400).json({ error: `Code ${role} trop faible : ${reason}.` });
-      session.passwords[role] = hashPassword(value);
+      updates[role] = value;
     }
   }
+  const changed = Object.keys(updates);
+  if (!changed.length) return res.status(400).json({ error: 'Aucun nouveau code saisi.' });
+  for (const role of changed) session.passwords[role] = hashPassword(updates[role]);
+  delete session._defaultRoles;
+  // Les personnes connectées avec un code qui vient de changer doivent se reconnecter.
+  let revoked = 0;
+  for (const [token, auth] of activeTokens.entries()) {
+    if (auth.sessionCode === req.sessionCode && token !== req.auth.token && changed.includes(auth.role)) {
+      activeTokens.delete(token);
+      delete session.users[token];
+      revoked += 1;
+    }
+  }
+  const own = activeTokens.get(req.auth.token);
+  if (own && !defaultRolesOf(session).includes('guru')) own.restricted = false;
   saveSession(req.sessionCode);
-  auditLog('UPDATE_PASSWORDS', { sessionCode: req.sessionCode, username: req.auth.username, role: req.auth.role, ip: clientIp(req) });
-  res.json({ ok: true, security: securityPayload(session, req.auth) });
+  auditLog('UPDATE_PASSWORDS', { sessionCode: req.sessionCode, username: req.auth.username, role: req.auth.role, ip: clientIp(req), details: `roles=${changed.join('|')} deconnectes=${revoked}` });
+  res.json({ ok: true, changed, revoked, security: securityPayload(session, req.auth) });
+});
+
+app.put('/api/session/:code/establishment', authMiddleware, csrfMiddleware, requireSession, (req, res) => {
+  if (req.auth.role !== 'guru') return res.status(403).json({ error: 'Seul le Guru peut modifier les parametres etablissement.' });
+  req.sessionData.establishment = normalizeEstablishment(req.body.establishment || {});
+  saveSession(req.sessionCode);
+  auditLog('UPDATE_ESTABLISHMENT', { sessionCode: req.sessionCode, username: req.auth.username, role: req.auth.role, ip: clientIp(req) });
+  res.json({ ok: true, establishment: req.sessionData.establishment });
+});
+
+// « Tout effacer » : le Guru supprime la session et toutes ses traces (confirmation par le code et le mot EFFACER).
+app.delete('/api/session/:code', authMiddleware, csrfMiddleware, requireSession, (req, res) => {
+  if (req.auth.role !== 'guru') return res.status(403).json({ error: 'Seul le Guru peut effacer une session.' });
+  const confirmCode = safeCode(req.body.confirmCode);
+  const confirmText = String(req.body.confirmText || '').trim().toUpperCase();
+  if (confirmCode !== req.sessionCode || confirmText !== 'EFFACER') {
+    return res.status(400).json({ error: 'Confirmation incorrecte : retapez le code de session et EFFACER.' });
+  }
+  const removed = purgeSessionFiles(req.sessionCode);
+  console.log(`[${new Date().toISOString().slice(0, 19)}] SESSION_PURGED        (code masque) ${clientIp(req)}`);
+  res.clearCookie('cc_session', { path: '/' });
+  res.json({ ok: true, removed });
 });
 
 app.post('/api/session/:code/2fa/setup', authMiddleware, requireSession, (req, res) => {
@@ -1627,8 +1864,8 @@ function adminAuthMiddleware(req, res, next) {
   if (!adminToken) {
     return res.status(403).json({ error: 'Administration non configurée (ADMIN_TOKEN manquant).' });
   }
-  const token = req.headers['x-admin-token'] || req.query.token;
-  if (token !== adminToken) {
+  const token = req.headers['x-admin-token'];
+  if (!token || !safeEqual(token, adminToken)) {
     auditLog('ADMIN_AUTH_FAILED', { ip: clientIp(req) });
     return res.status(403).json({ error: 'Token administrateur invalide.' });
   }
@@ -1676,7 +1913,7 @@ app.post('/api/admin/purge', adminAuthMiddleware, express.json(), (req, res) => 
     }
 
     // Supprimer toutes les sessions (fichiers et dossier backups)
-    const sessionsDir = path.join(__dirname, 'sessions');
+    const sessionsDir = SESSIONS_DIR;
     if (fs.existsSync(sessionsDir)) {
       const files = fs.readdirSync(sessionsDir);
       for (const file of files) {
@@ -1705,10 +1942,11 @@ app.post('/api/admin/purge', adminAuthMiddleware, express.json(), (req, res) => 
     };
     saveAppStatus(appStatus);
 
-    // Vider la sessions en mémoire
+    // Vider les sessions en mémoire et déconnecter tout le monde
     for (const code of Object.keys(loadedSessions)) {
       delete loadedSessions[code];
     }
+    activeTokens.clear();
 
     auditLog('DATA_PURGED', { ip: clientIp(req) });
     res.json({ ok: true, message: 'Toutes les données ont été supprimées.' });
@@ -1756,6 +1994,10 @@ app.use((err, req, res, next) => {
       code: 'SESSION_UNREADABLE',
     });
   }
+  // Erreurs de lecture des requêtes (JSON invalide, corps trop gros) : réponse claire, sans trace interne.
+  const status = Number(err?.status || err?.statusCode) || 500;
+  if (status === 413) return res.status(413).json({ error: 'Donnees trop volumineuses.' });
+  if (status >= 400 && status < 500) return res.status(status).json({ error: 'Requete invalide.' });
   console.error(err);
   res.status(500).json({ error: 'Erreur serveur.' });
 });

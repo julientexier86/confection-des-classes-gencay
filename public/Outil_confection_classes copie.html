@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Confection des classes — Collège Jean Jaurès</title>
 <script src="xlsx.full.min.js"></script>
+<script src="vendor/qrcode.js"></script>
 <style>
   :root {
     --ink: #0f1b29;
@@ -694,6 +695,14 @@
     margin: 0;
     max-width: 320px;
   }
+  .portal-create { background: var(--gold-light, #fff6dc); border: 1px solid var(--gold, #b8860b); border-radius: var(--radius-sm); padding: 12px 14px; margin-bottom: 14px; font-size: 13px; }
+  .portal-create p { margin: 0 0 10px; }
+  .portal-create.hidden { display: none; }
+  .access-codes { width: 100%; border-collapse: collapse; }
+  .access-codes th, .access-codes td { padding: 7px 8px; border-bottom: 1px solid var(--line); text-align: left; vertical-align: middle; }
+  .access-codes th { font-size: 13px; font-weight: 600; width: 42%; }
+  .access-codes code, .access-codes input[type="text"] { font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 15px; letter-spacing: .04em; }
+  .access-codes input[type="text"] { width: 100%; height: auto; padding: 7px 9px; border: 1.5px solid var(--line); border-radius: 6px; background: #fff; box-sizing: border-box; appearance: auto; }
   .portal-error {
     background: var(--bad-light);
     border: 1px solid var(--bad);
@@ -769,8 +778,8 @@
   <div class="portal-overlay active" id="startupPortal">
     <div class="portal-card">
       <div class="brand-header">
-        <img class="portal-logo" src="logo-etablissement.png" alt="Académie de Poitiers - Collège Jean Jaurès Gençay">
-        <span class="kicker">Collège Jean Jaurès — Gençay</span>
+        <img class="portal-logo establishment-logo" src="logo-etablissement.png" alt="Académie de Poitiers - Collège Jean Jaurès Gençay">
+        <span class="kicker" id="portalBrand">Collège Jean Jaurès — Gençay</span>
         <h2>Confection des classes</h2>
       </div>
       
@@ -798,6 +807,15 @@
           <input type="text" id="portalOTP" placeholder="Code à 6 chiffres" maxlength="6" pattern="[0-9]*" inputmode="numeric" style="width: 100%;">
         </div>
         
+        <div class="portal-create hidden" id="portalCreateBox">
+          <p id="portalCreateText"></p>
+          <div class="field hidden" id="portalCreationCodeField" style="margin-bottom:10px">
+            <label for="portalCreationCode">Code de création (fourni par l'administrateur du serveur)</label>
+            <input type="password" id="portalCreationCode" autocomplete="off">
+          </div>
+          <button class="btn gold" id="portalCreateBtn" type="button">Créer cette session</button>
+        </div>
+
         <div class="portal-actions">
           <button class="btn accent" id="portalConnectBtn">Accéder à l'outil</button>
           <button class="btn ghost hidden" id="portalBypassBtn">Continuer hors-ligne (mode local)</button>
@@ -814,9 +832,9 @@
 <div class="wrap">
   <header class="top">
     <div class="brand-lockup">
-      <img class="school-logo-main" src="logo-etablissement.png" alt="Académie de Poitiers - Collège Jean Jaurès Gençay">
+      <img class="school-logo-main establishment-logo" src="logo-etablissement.png" alt="Académie de Poitiers - Collège Jean Jaurès Gençay">
       <div class="brand">
-        <span class="kicker">Collège Jean Jaurès — Gençay · Académie de Poitiers</span>
+        <span class="kicker" id="brandKicker">Collège Jean Jaurès — Gençay · Académie de Poitiers</span>
         <h1>Confection des classes</h1>
         <div class="sub">Affectation des élèves dans la structure de l'établissement, dans le respect des options et avec équilibrage paritaire, brassage et répartition des accompagnements.</div>
       </div>
@@ -896,6 +914,7 @@
         <button class="btn gold meeting-hide" id="finalArchiveBtn">Point de non-retour</button>
         <button class="btn ghost" id="meetingModeBtn">Mode réunion</button>
         <button class="btn danger meeting-hide" id="disconnectOthersBtn">Déconnecter les autres</button>
+        <button class="btn danger meeting-hide" id="purgeSessionBtn" title="Supprime la session, ses sauvegardes et ses traces sur le serveur">Tout effacer</button>
       </div>
       <div class="guru-board" id="guruDashboard"></div>
       <div class="insight-grid" id="supervisionInsights" style="display:none">
@@ -1200,19 +1219,43 @@
       <h3 style="font-size:18px; margin-bottom:10px;">Sauvegardes nommées du serveur</h3>
       <div class="vlist" id="serverVersionsList"></div>
     </div>
+    <div id="establishmentSection" style="display:none; margin-top:32px; border-top: 2px dashed var(--line); padding-top: 24px;">
+      <h3 style="font-size:18px; margin-bottom:10px;">Établissement de la session</h3>
+      <p style="color:var(--ink-soft);font-size:13.5px;margin-bottom:14px">Ces informations s'affichent dans l'en-tête, les modèles Excel et les noms des fichiers exportés.</p>
+      <div class="vbar" style="display:grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 14px; align-items: start; margin-bottom: 14px;">
+        <div class="field"><label for="estName">Nom</label><input type="text" id="estName" placeholder="ex. Collège Victor Hugo"></div>
+        <div class="field"><label for="estCity">Ville</label><input type="text" id="estCity" placeholder="ex. Poitiers"></div>
+        <div class="field"><label for="estAcademy">Académie</label><input type="text" id="estAcademy" placeholder="ex. Académie de Poitiers"></div>
+        <div class="field"><label for="estYear">Année scolaire</label><input type="text" id="estYear" placeholder="ex. 2027-2028"></div>
+      </div>
+      <fieldset class="field" style="margin-bottom:14px;border:0;padding:0">
+        <legend style="font-size:12px;font-weight:600;margin-bottom:6px">Niveaux actifs</legend>
+        <div class="toggles" id="estLevels">
+          <label class="tog"><input type="checkbox" value="6e"> 6e</label>
+          <label class="tog"><input type="checkbox" value="5e"> 5e</label>
+          <label class="tog"><input type="checkbox" value="4e"> 4e</label>
+          <label class="tog"><input type="checkbox" value="3e"> 3e</label>
+        </div>
+      </fieldset>
+      <div class="field" style="margin-bottom:14px">
+        <label for="estOptions">Options usuelles de l'établissement (séparées par des virgules)</label>
+        <input type="text" id="estOptions" placeholder="Espagnol, Allemand, Latin, CHAM, Chorale">
+      </div>
+      <button class="btn accent" id="saveEstablishmentBtn" type="button">Enregistrer l'établissement</button>
+    </div>
     <div id="guruSecuritySection" style="display:none; margin-top:32px; border-top: 2px dashed var(--line); padding-top: 24px;">
       <h3 style="font-size:18px; margin-bottom:10px;">Configuration des codes d'accès (Collaboratif)</h3>
       <p style="color:var(--ink-soft);font-size:13.5px;margin-bottom:14px">
-        Modifiez les mots de passe de connexion pour chaque rôle. Cliquez sur « Enregistrer les codes » pour appliquer.
+        Saisissez un nouveau code pour les profils à changer (8 caractères minimum, lettres et chiffres), puis « Enregistrer les codes ». Les personnes connectées avec un code modifié devront se reconnecter.
       </p>
       <div class="vbar" style="display:grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 14px; align-items: start; margin-bottom: 14px;">
-        <div class="field"><label>Code Guru (Admin)</label><input type="text" id="pwGuru" value="guru"></div>
-        <div class="field"><label>Code Lecteur</label><input type="text" id="pwReader" value="lecteur"></div>
-        <div class="field"><label>Code Vie scolaire</label><input type="text" id="pwVieScolaire" value="viescolaire"></div>
-        <div class="field"><label>Code 6e</label><input type="text" id="pw6e" value="sixieme"></div>
-        <div class="field"><label>Code 5e</label><input type="text" id="pw5e" value="cinquieme"></div>
-        <div class="field"><label>Code 4e</label><input type="text" id="pw4e" value="quatrieme"></div>
-        <div class="field"><label>Code 3e</label><input type="text" id="pw3e" value="troisieme"></div>
+        <div class="field"><label>Code Guru (Admin)</label><input type="text" id="pwGuru" value="" placeholder="inchangé" autocomplete="off"></div>
+        <div class="field"><label>Code Lecteur</label><input type="text" id="pwReader" value="" placeholder="inchangé" autocomplete="off"></div>
+        <div class="field"><label>Code Vie scolaire</label><input type="text" id="pwVieScolaire" value="" placeholder="inchangé" autocomplete="off"></div>
+        <div class="field"><label>Code 6e</label><input type="text" id="pw6e" value="" placeholder="inchangé" autocomplete="off"></div>
+        <div class="field"><label>Code 5e</label><input type="text" id="pw5e" value="" placeholder="inchangé" autocomplete="off"></div>
+        <div class="field"><label>Code 4e</label><input type="text" id="pw4e" value="" placeholder="inchangé" autocomplete="off"></div>
+        <div class="field"><label>Code 3e</label><input type="text" id="pw3e" value="" placeholder="inchangé" autocomplete="off"></div>
       </div>
       <button class="btn accent" id="savePasswordsBtn">🔒 Enregistrer les codes</button>
       <div id="shareLinksSection" style="margin-top:20px; border-top:1px solid var(--line); padding-top:16px;">
@@ -1272,6 +1315,25 @@
       </div>
       <div class="modal-footer">
         <button class="btn ghost" id="closeStudentDetailBtn2">Fermer</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- CODES D'ACCES : affichage unique après création, ou changement obligatoire des codes par défaut -->
+  <div class="modal-overlay" id="accessCodesOverlay" style="z-index:10000" role="dialog" aria-modal="true" aria-labelledby="accessCodesTitle">
+    <div class="modal" style="max-width:600px;">
+      <div class="modal-header">
+        <h3 id="accessCodesTitle">Codes d'accès de la session</h3>
+      </div>
+      <div class="modal-body">
+        <p id="accessCodesIntro" style="font-size:13.5px;margin-bottom:12px"></p>
+        <table class="access-codes" id="accessCodesTable"></table>
+        <div id="accessCodesError" class="portal-error hidden" style="margin-top:12px"></div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn ghost" id="accessCodesCopyBtn" type="button">Copier</button>
+        <button class="btn ghost" id="accessCodesDownloadBtn" type="button">Télécharger (.txt)</button>
+        <button class="btn accent" id="accessCodesOkBtn" type="button">J'ai noté les codes</button>
       </div>
     </div>
   </div>
@@ -1884,6 +1946,7 @@ function connectCollaborativeServer(serverUrl, sessionCode, password, username, 
   const body = { sessionCode, password, username };
   if (otp) body.otp = otp;
   
+  hidePortalCreate();
   apiFetch("/api/login", {
     method: "POST",
     body
@@ -1909,21 +1972,269 @@ function connectCollaborativeServer(serverUrl, sessionCode, password, username, 
       f.classList.add("hidden");
       document.getElementById("portalOTP").value = "";
     }
-    markHttpOnline();
-    currentSessionCode = payload.sessionCode || sessionCode;
-    currentUsername = username;
-    currentUserRole = payload.role;
-    currentPasswords = payload.passwords;
-    currentRevisionByLevel = {};
-    processSessionPayload(payload, { initial: true, password, url });
-    pollTimer = setInterval(pollServerSession, 6000);
+    onSessionOpened(payload, { sessionCode, username, password, url });
   }).catch(err => {
+    if (err.data && err.data.unknownSession) {
+      setPortalLoadingState(false);
+      if (document.getElementById("startupPortal").classList.contains("active")) showPortalCreate(sessionCode, !!err.data.creationCodeRequired);
+      else alert("Aucune session ne porte ce code. Pour en créer une, revenez à l'écran d'accueil.");
+      return;
+    }
     toast("Erreur de connexion au serveur");
     if (document.getElementById("startupPortal").classList.contains("active")) {
       showPortalError("Erreur lors de la tentative de connexion : " + err.message);
       setPortalLoadingState(false);
     }
   });
+}
+
+// === Établissement de la session (instance mono ou multi-établissements) ===
+let instanceConfig = { multiEstablishments: false, brand: null, creationCodeRequired: false };
+let currentEstablishment = null;
+
+function activeLevels() {
+  const lv = currentEstablishment && Array.isArray(currentEstablishment.activeLevels) ? currentEstablishment.activeLevels : [];
+  return lv.length ? lv : ["6e", "5e", "4e", "3e"];
+}
+
+function establishmentLabel(est) {
+  if (!est) return instanceConfig.multiEstablishments ? "Portail multi-établissements" : "Collège Jean Jaurès — Gençay · Académie de Poitiers";
+  const place = [est.name, est.city].filter(Boolean).join(" — ");
+  return [place, est.academy].filter(Boolean).join(" · ") || "Établissement";
+}
+
+function safeFilePart(value) {
+  return String(value || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase()
+    .replace(/[^a-z0-9]+/g, "_").replace(/^_+|_+$/g, "").slice(0, 40);
+}
+
+// Préfixe des fichiers exportés : nom de l'établissement en mode multi, rien sinon (noms inchangés à Gençay).
+function exportPrefix() {
+  if (!instanceConfig.multiEstablishments || !currentEstablishment) return "";
+  const part = safeFilePart(currentEstablishment.name);
+  return part ? `${part}_` : "";
+}
+
+function applyEstablishmentBranding() {
+  const est = currentEstablishment;
+  const label = establishmentLabel(est);
+  document.title = `Confection des classes — ${est ? est.name : (instanceConfig.multiEstablishments ? "multi-établissements" : "Collège Jean Jaurès")}`;
+  document.getElementById("portalBrand").textContent = est ? label : (instanceConfig.multiEstablishments ? "Portail multi-établissements" : "Collège Jean Jaurès — Gençay");
+  document.getElementById("brandKicker").textContent = label;
+  document.querySelectorAll(".establishment-logo").forEach(img => { img.style.display = instanceConfig.multiEstablishments ? "none" : ""; });
+}
+
+function fillEstablishmentForm() {
+  const est = currentEstablishment || {};
+  document.getElementById("estName").value = est.name || "";
+  document.getElementById("estCity").value = est.city || "";
+  document.getElementById("estAcademy").value = est.academy || "";
+  document.getElementById("estYear").value = est.schoolYear || "";
+  document.getElementById("estOptions").value = (est.commonOptions || []).map(optionLabel).join(", ");
+  document.querySelectorAll("#estLevels input").forEach(cb => {
+    cb.checked = activeLevels().includes(cb.value);
+    cb.closest(".tog").classList.toggle("on", cb.checked);
+  });
+}
+
+async function saveEstablishmentSettings() {
+  if (currentUserRole !== "guru" || !currentSessionCode) return;
+  const selected = [...document.querySelectorAll("#estLevels input:checked")].map(cb => cb.value);
+  const establishment = {
+    name: document.getElementById("estName").value.trim(),
+    city: document.getElementById("estCity").value.trim(),
+    academy: document.getElementById("estAcademy").value.trim(),
+    schoolYear: document.getElementById("estYear").value.trim(),
+    activeLevels: selected.length ? selected : ["6e", "5e", "4e", "3e"],
+    commonOptions: document.getElementById("estOptions").value.split(/[,;]+/).map(x => x.trim()).filter(Boolean)
+  };
+  try {
+    const payload = await apiFetch(`/api/session/${encodeURIComponent(currentSessionCode)}/establishment`, { method: "PUT", body: { establishment } });
+    currentEstablishment = payload.establishment || establishment;
+    applyEstablishmentBranding();
+    fillEstablishmentForm();
+    renderGuruDashboard();
+    toast("Établissement enregistré.");
+  } catch (err) {
+    alert(err.message || "Enregistrement impossible.");
+  }
+}
+
+async function purgeCurrentSession() {
+  if (currentUserRole !== "guru" || !currentSessionCode) return;
+  const code = currentSessionCode;
+  if (!confirm(`Tout effacer pour la session « ${code} » ?\n\nSeront supprimés sur le serveur : les données des élèves, les sauvegardes automatiques, les versions, les commentaires et les lignes de journal de cette session.\n\nFaites d'abord un « Export serveur » si vous devez garder une archive.`)) return;
+  const typedCode = prompt(`Pour confirmer, retapez le code de session : ${code}`);
+  if (typedCode == null) return;
+  const typedWord = prompt("Dernière sécurité : tapez EFFACER en majuscules.");
+  if (typedWord == null) return;
+  try {
+    await apiFetch(`/api/session/${encodeURIComponent(code)}`, { method: "DELETE", body: { confirmCode: typedCode, confirmText: typedWord } });
+  } catch (err) {
+    alert(err.message || "Effacement impossible.");
+    return;
+  }
+  if (LS) ["__cc_sync_session", "__cc_sync_user", "__cc_sync_password"].forEach(k => LS.removeItem(k));
+  currentSessionCode = null;
+  currentEstablishment = null;
+  applyEstablishmentBranding();
+  disconnectCollaborativeServer("La session a été entièrement effacée du serveur.");
+}
+
+fetch("/api/config", { credentials: "same-origin" })
+  .then(r => r.ok ? r.json() : null)
+  .then(cfg => { if (cfg) { instanceConfig = cfg; applyEstablishmentBranding(); } })
+  .catch(() => {});
+
+// Connexion ou création réussie.
+function onSessionOpened(payload, { sessionCode, username, password = "", url = serverBaseUrl, initialCodes = null } = {}) {
+  markHttpOnline();
+  currentSessionCode = payload.sessionCode || sessionCode;
+  currentUsername = username;
+  currentUserRole = payload.role;
+  currentPasswords = null;
+  currentRevisionByLevel = {};
+  csrfToken = payload.csrfToken || csrfToken;
+  securityFlags = payload.security || securityFlags;
+  if (payload.security && payload.security.mustChangePasswords) {
+    // Code Guru par défaut : rien n'est chargé tant que les codes n'ont pas été remplacés.
+    setPortalLoadingState(false);
+    showAccessCodes("change");
+    return;
+  }
+  processSessionPayload(payload, { initial: true, password, url });
+  if (pollTimer) clearInterval(pollTimer);
+  pollTimer = setInterval(pollServerSession, 6000);
+  if (initialCodes) showAccessCodes("show", initialCodes);
+}
+
+const ACCESS_ROLE_LABELS = [
+  ["guru", "Guru (pilotage)"],
+  ["reader", "Lecture seule"],
+  ["vie-scolaire", "Vie scolaire"],
+  ["6e", "Équipe 6e"],
+  ["5e", "Équipe 5e"],
+  ["4e", "Équipe 4e"],
+  ["3e", "Équipe 3e"],
+];
+let accessCodesMode = null;
+let accessCodesShown = null;
+
+function generateClientAccessCode() {
+  const alphabet = "abcdefghjkmnpqrstuvwxyz23456789";
+  for (;;) {
+    const bytes = crypto.getRandomValues(new Uint8Array(12));
+    const raw = Array.from(bytes, b => alphabet[b % alphabet.length]).join("");
+    const code = `${raw.slice(0, 4)}-${raw.slice(4, 8)}-${raw.slice(8, 12)}`;
+    if (/[a-z]/.test(code) && /[0-9]/.test(code)) return code;
+  }
+}
+
+function accessCodesText(codes) {
+  return [`Confection des classes — session « ${currentSessionCode} »`, `Adresse : ${window.location.origin}${window.location.pathname}`, ""]
+    .concat(ACCESS_ROLE_LABELS.map(([role, label]) => `${label} : ${codes[role] || "—"}`))
+    .join("\n");
+}
+
+function showAccessCodes(mode, codes = null) {
+  accessCodesMode = mode;
+  const table = document.getElementById("accessCodesTable");
+  const intro = document.getElementById("accessCodesIntro");
+  const okBtn = document.getElementById("accessCodesOkBtn");
+  document.getElementById("accessCodesError").classList.add("hidden");
+  const change = mode === "change";
+  document.getElementById("accessCodesTitle").textContent = change ? "Remplacez les codes par défaut" : "Codes d'accès de la session";
+  intro.innerHTML = change
+    ? `La session <b>${escapeHtml(currentSessionCode)}</b> utilise encore les anciens codes par défaut, connus de tous. Des codes aléatoires vous sont proposés : vous pouvez les modifier (8 caractères minimum, lettres et chiffres), puis enregistrez-les. Les profils restés sur un code par défaut sont fermés tant qu'ils n'ont pas de nouveau code.`
+    : `Notez ces codes maintenant : <b>ils ne seront plus affichés</b>. Communiquez à chaque équipe uniquement le code de son profil. Vous pourrez les changer dans l'onglet Versions.`;
+  const defaults = new Set((securityFlags && securityFlags.defaultRoles) || []);
+  table.innerHTML = ACCESS_ROLE_LABELS.map(([role, label]) => {
+    if (change) {
+      const value = defaults.has(role) || role === "guru" ? generateClientAccessCode() : "";
+      const hint = defaults.has(role) || role === "guru" ? "" : "déjà personnalisé : laisser vide pour le garder";
+      return `<tr><th scope="row"><label for="accessCode_${escapeHtml(role)}">${escapeHtml(label)}</label></th><td><input type="text" id="accessCode_${escapeHtml(role)}" data-role="${escapeHtml(role)}" value="${escapeHtml(value)}" placeholder="${escapeHtml(hint)}" autocomplete="off" spellcheck="false"></td></tr>`;
+    }
+    return `<tr><th scope="row">${escapeHtml(label)}</th><td><code>${escapeHtml((codes || {})[role] || "—")}</code></td></tr>`;
+  }).join("");
+  accessCodesShown = change ? null : codes;
+  okBtn.textContent = change ? "Enregistrer ces codes" : "J'ai noté les codes";
+  document.getElementById("accessCodesCopyBtn").style.display = change ? "none" : "";
+  document.getElementById("accessCodesDownloadBtn").style.display = change ? "none" : "";
+  document.getElementById("accessCodesOverlay").classList.add("active");
+  const first = table.querySelector("input");
+  if (first) first.focus(); else okBtn.focus();
+}
+
+async function submitAccessCodesChange() {
+  const errBox = document.getElementById("accessCodesError");
+  const passwords = {};
+  document.querySelectorAll("#accessCodesTable input[data-role]").forEach(inp => {
+    const v = inp.value.trim();
+    if (v) passwords[inp.dataset.role] = v;
+  });
+  if (!passwords.guru) {
+    errBox.textContent = "Le code Guru est obligatoire.";
+    errBox.classList.remove("hidden");
+    return;
+  }
+  try {
+    await apiFetch(`/api/session/${encodeURIComponent(currentSessionCode)}/passwords`, { method: "PUT", body: { passwords } });
+  } catch (err) {
+    errBox.textContent = err.message || "Enregistrement impossible.";
+    errBox.classList.remove("hidden");
+    return;
+  }
+  accessCodesAfterChange = passwords.guru;
+  showAccessCodes("show", passwords);
+}
+let accessCodesAfterChange = null;
+
+function closeAccessCodes() {
+  document.getElementById("accessCodesOverlay").classList.remove("active");
+  accessCodesShown = null;
+  if (accessCodesAfterChange) {
+    // Reconnexion avec le nouveau code Guru : la session se charge normalement.
+    const guruCode = accessCodesAfterChange;
+    accessCodesAfterChange = null;
+    connectCollaborativeServer(serverBaseUrl, currentSessionCode, guruCode, currentUsername);
+  }
+}
+
+function showPortalCreate(sessionCode, creationCodeRequired) {
+  showPortalError(null);
+  const box = document.getElementById("portalCreateBox");
+  document.getElementById("portalCreateText").innerHTML =
+    `Aucune session ne porte le code <b>${escapeHtml(sessionCode)}</b>. Vérifiez l'orthographe, ou créez-la : vous en serez le Guru, et un code d'accès aléatoire sera généré pour chaque profil.`;
+  document.getElementById("portalCreationCodeField").classList.toggle("hidden", !creationCodeRequired);
+  box.dataset.sessionCode = sessionCode;
+  box.classList.remove("hidden");
+}
+
+function hidePortalCreate() {
+  const box = document.getElementById("portalCreateBox");
+  if (box) box.classList.add("hidden");
+}
+
+async function createSessionFromPortal() {
+  const box = document.getElementById("portalCreateBox");
+  const sessionCode = box.dataset.sessionCode || document.getElementById("portalSessionCode").value.trim();
+  const username = document.getElementById("portalUsername").value.trim();
+  if (!username) { showPortalError("Indiquez votre nom avant de créer la session."); return; }
+  const url = (LS && LS.getItem("__cc_sync_url")) || "";
+  serverBaseUrl = url ? url.replace(/\/$/, "") : window.location.origin;
+  setPortalLoadingState(true);
+  try {
+    const payload = await apiFetch("/api/sessions", {
+      method: "POST",
+      body: { sessionCode, username, creationCode: document.getElementById("portalCreationCode").value.trim() }
+    });
+    hidePortalCreate();
+    onSessionOpened(payload, { sessionCode, username, url: serverBaseUrl, initialCodes: payload.initialCodes });
+  } catch (err) {
+    setPortalLoadingState(false);
+    if (err.data && err.data.creationCodeRequired) document.getElementById("portalCreationCodeField").classList.remove("hidden");
+    showPortalError(err.message || "Création impossible.");
+  }
 }
 
 function processSessionPayload(payload, { initial = false, password = "", url = serverBaseUrl } = {}) {
@@ -1933,11 +2244,20 @@ function processSessionPayload(payload, { initial = false, password = "", url = 
   serverLevelMeta = payload.levels || {};
   securityFlags = payload.security || securityFlags;
   csrfToken = payload.csrfToken || csrfToken;
+  if (payload.establishment) {
+    const changed = JSON.stringify(payload.establishment) !== JSON.stringify(currentEstablishment);
+    currentEstablishment = payload.establishment;
+    if (changed) {
+      applyEstablishmentBranding();
+      if (currentUserRole === "guru" && (initial || !document.getElementById("establishmentSection").contains(document.activeElement))) fillEstablishmentForm();
+    }
+  }
+  document.getElementById("establishmentSection").style.display = currentUserRole === 'guru' ? "block" : "none";
   document.getElementById("supervisionTabBtn").style.display = currentUserRole === 'guru' ? "" : "none";
           
   if (currentUserRole === 'guru') {
     document.getElementById("guruSecuritySection").style.display = "block";
-    if (currentPasswords && initial) {
+    if (initial) {
       document.getElementById("pwGuru").value = "";
       document.getElementById("pwReader").value = "";
       document.getElementById("pwVieScolaire").value = "";
@@ -2166,6 +2486,7 @@ function disconnectCollaborativeServer(message) {
   document.getElementById("serverVersionsSection").style.display = "none";
   document.getElementById("readOnlyBanner").style.display = "none";
   document.getElementById("guruSecuritySection").style.display = "none";
+  document.getElementById("establishmentSection").style.display = "none";
   currentUserRole = null;
   currentPasswords = null;
   serverLocks = {};
@@ -2394,7 +2715,7 @@ function updateLockUI() {
   const isOnline = ws && ws.readyState === 1;
   const workflow = getLevelWorkflow(state.level);
   const workflowLabel = workflowLabelFor(workflow.status);
-  workflowStrip.innerHTML = isOnline ? `<span class="status-pill ${workflow.status}">${workflowLabel}</span><span>${workflow.updatedBy ? `mis à jour par ${escapeHtml(workflow.updatedBy)}` : "niveau en préparation"}</span>` : "";
+  workflowStrip.innerHTML = isOnline ? `<span class="status-pill ${escapeHtml(workflow.status)}">${escapeHtml(workflowLabel)}</span><span>${workflow.updatedBy ? `mis à jour par ${escapeHtml(workflow.updatedBy)}` : "niveau en préparation"}</span>` : "";
   submitBtn.style.display = "none";
   validateBtn.style.display = "none";
   reopenBtn.style.display = "none";
@@ -2525,6 +2846,10 @@ function roleLabelFor(role) {
 
 function escapeHtml(value) {
   return String(value == null ? "" : value).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+}
+// Valeur insérée comme argument texte dans un attribut onclick="f(...)" : chaîne JSON, puis échappée pour l'attribut.
+function jsArg(value) {
+  return escapeHtml(JSON.stringify(String(value == null ? "" : value)));
 }
 
 async function refreshComments(level = state.level) {
@@ -2855,15 +3180,15 @@ function showImportReport(report){
   host.classList.add("show");
   host.innerHTML=`<h3>Contrôle d'import ${report.type==="structure"?"structure":"élèves"}</h3>
     <div class="import-report-grid">
-      <div class="import-chip"><b>${report.totalStudents ?? report.totalClasses ?? 0}</b>${report.type==="structure"?"division(s) lue(s)":"élève(s) lu(s)"}</div>
-      <div class="import-chip"><b>${report.levels?.length||0}</b>niveau(x) détecté(s)</div>
-      <div class="import-chip"><b>${report.detectedOptions?.length||0}</b>option(s) reconnue(s)</div>
-      <div class="import-chip"><b>${report.enrichedCount||0}</b>donnée(s) comportement/profil</div>
-      ${report.mergedAdded!=null?`<div class="import-chip"><b>${report.mergedAdded}</b>élève(s) ajouté(s)</div>`:""}
-      ${report.mergedUpdated!=null?`<div class="import-chip"><b>${report.mergedUpdated}</b>élève(s) mis à jour</div>`:""}
+      <div class="import-chip"><b>${escapeHtml(report.totalStudents ?? report.totalClasses ?? 0)}</b>${report.type==="structure"?"division(s) lue(s)":"élève(s) lu(s)"}</div>
+      <div class="import-chip"><b>${escapeHtml(report.levels?.length||0)}</b>niveau(x) détecté(s)</div>
+      <div class="import-chip"><b>${escapeHtml(report.detectedOptions?.length||0)}</b>option(s) reconnue(s)</div>
+      <div class="import-chip"><b>${escapeHtml(report.enrichedCount||0)}</b>donnée(s) comportement/profil</div>
+      ${report.mergedAdded!=null?`<div class="import-chip"><b>${escapeHtml(report.mergedAdded)}</b>élève(s) ajouté(s)</div>`:""}
+      ${report.mergedUpdated!=null?`<div class="import-chip"><b>${escapeHtml(report.mergedUpdated)}</b>élève(s) mis à jour</div>`:""}
     </div>
     <div class="import-issues">
-      ${issues.length?issues.map(i=>`<div class="import-issue ${i.kind}">${escapeHtml(i.text)}</div>`).join(""):`<div class="import-issue">Import cohérent : aucun point bloquant détecté.</div>`}
+      ${issues.length?issues.map(i=>`<div class="import-issue ${escapeHtml(i.kind)}">${escapeHtml(i.text)}</div>`).join(""):`<div class="import-issue">Import cohérent : aucun point bloquant détecté.</div>`}
       ${report.detectedOptions?.length?`<div class="import-issue">Options reconnues : ${escapeHtml(report.detectedOptions.join(", "))}</div>`:""}
     </div>`;
 }
@@ -3061,7 +3386,7 @@ function downloadStudentsTemplate(){
     "Profil pédagogique":"fragile",
     "Sensible":"oui"
   };
-  ["Futurs 6e","Futurs 5e","Futurs 4e","Futurs 3e"].forEach((sheetName,idx)=>{
+  activeLevels().map(l=>`Futurs ${l}`).forEach((sheetName,idx)=>{
     const rows=[headers];
     rows.push(idx===0 ? headers.map(h=>example[h]||"") : headers.map(()=>""));
     const ws=XLSX.utils.aoa_to_sheet(rows);
@@ -3079,15 +3404,15 @@ function downloadStudentsTemplate(){
     ];
     XLSX.utils.book_append_sheet(wb,ws,sheetName);
   });
-  XLSX.writeFile(wb,`modele_eleves_confection_classes.xlsx`);
+  XLSX.writeFile(wb,`${exportPrefix()}modele_eleves_confection_classes.xlsx`);
   toast("Modèle élèves téléchargé.");
 }
 
 function downloadStructureTemplate(){
   const wb=XLSX.utils.book_new();
   const headers=["Division","Options proposées"];
-  const optionsHint="ESPAGNOL, ALLEMAND, LATIN, CHAM, CHORALE";
-  [["6e",4],["5e",4],["4e",4],["3e",4]].forEach(([lvl,n])=>{
+  const optionsHint=(currentEstablishment?.commonOptions?.length ? currentEstablishment.commonOptions : ["ESPAGNOL","ALLEMAND","LATIN","CHAM","CHORALE"]).join(", ");
+  activeLevels().map(l=>[l,4]).forEach(([lvl,n])=>{
     const rows=[headers];
     for(let i=0;i<n;i++){
       rows.push([`${lvl[0]}${String.fromCharCode(65+i)}`, i===0?optionsHint:""]);
@@ -3096,7 +3421,7 @@ function downloadStructureTemplate(){
     ws["!cols"]=[{wch:14},{wch:52}];
     XLSX.utils.book_append_sheet(wb,ws,`Structure ${lvl}`);
   });
-  XLSX.writeFile(wb,`modele_structure_confection_classes.xlsx`);
+  XLSX.writeFile(wb,`${exportPrefix()}modele_structure_confection_classes.xlsx`);
   toast("Modèle structure téléchargé.");
 }
 
@@ -3114,7 +3439,7 @@ function openGlobalOnlineEditor(kind) {
       toast("Aucune donnée d'élèves chargée.");
       return;
     }
-    editorLevelFilter.innerHTML = levels.map(l => `<option value="${l}">${l.replace('e', 'ème')}</option>`).join("");
+    editorLevelFilter.innerHTML = levels.map(l => `<option value="${escapeHtml(l)}">${escapeHtml(l.replace('e', 'ème'))}</option>`).join("");
     if (state.level && levels.includes(state.level)) {
       editorLevelFilter.value = state.level;
     }
@@ -3124,7 +3449,7 @@ function openGlobalOnlineEditor(kind) {
   } else if (kind === "structure") {
     const levels = Object.keys(state.structByLevel);
     const editorStructLevelFilter = document.getElementById("editorStructLevelFilter");
-    editorStructLevelFilter.innerHTML = levels.map(l => `<option value="${l}">${l.replace('e', 'ème')}</option>`).join("");
+    editorStructLevelFilter.innerHTML = levels.map(l => `<option value="${escapeHtml(l)}">${escapeHtml(l.replace('e', 'ème'))}</option>`).join("");
     if (state.level && levels.includes(state.level)) {
       editorStructLevelFilter.value = state.level;
     }
@@ -3149,22 +3474,22 @@ function renderGlobalStudentsTable() {
   
   body.innerHTML = list.map((s, idx) => {
     return `<tr>
-      <td style="text-align:center"><button class="btn sm danger" onclick="editorDeleteStudentRow('${lvl}', ${idx})">🗑</button></td>
-      <td contenteditable="${!state.readOnly}" onblur="updateCell('${lvl}', ${idx}, 'nom', this.textContent)" style="font-weight:700">${s.nom}</td>
-      <td contenteditable="${!state.readOnly}" onblur="updateCell('${lvl}', ${idx}, 'prenom', this.textContent)">${s.prenom}</td>
+      <td style="text-align:center"><button class="btn sm danger" onclick="editorDeleteStudentRow(${jsArg(lvl)}, ${escapeHtml(idx)})">🗑</button></td>
+      <td contenteditable="${!state.readOnly}" onblur="updateCell(${jsArg(lvl)}, ${escapeHtml(idx)}, 'nom', this.textContent)" style="font-weight:700">${escapeHtml(s.nom)}</td>
+      <td contenteditable="${!state.readOnly}" onblur="updateCell(${jsArg(lvl)}, ${escapeHtml(idx)}, 'prenom', this.textContent)">${escapeHtml(s.prenom)}</td>
       <td>
-        <select onchange="updateCell('${lvl}', ${idx}, 'sexe', this.value)" ${state.readOnly?'disabled':''}>
+        <select onchange="updateCell(${jsArg(lvl)}, ${escapeHtml(idx)}, 'sexe', this.value)" ${state.readOnly?'disabled':''}>
           <option value="F" ${s.sexe==='F'?'selected':''}>F</option>
           <option value="M" ${s.sexe==='M'?'selected':''}>M</option>
         </select>
       </td>
-      <td contenteditable="${!state.readOnly}" onblur="updateCell('${lvl}', ${idx}, 'origine', this.textContent)">${s.origine || ''}</td>
-      <td contenteditable="${!state.readOnly}" onblur="updateCell('${lvl}', ${idx}, 'acc', this.textContent)">${s.acc || ''}</td>
-      <td contenteditable="${!state.readOnly}" onblur="updateCell('${lvl}', ${idx}, 'lv2', this.textContent)">${s.lv2 || ''}</td>
-      <td contenteditable="${!state.readOnly}" onblur="updateCell('${lvl}', ${idx}, 'latin', this.textContent)">${s.latin || ''}</td>
-      <td contenteditable="${!state.readOnly}" onblur="updateCell('${lvl}', ${idx}, 'cham', this.textContent)">${s.cham || ''}</td>
-      <td contenteditable="${!state.readOnly}" onblur="updateCell('${lvl}', ${idx}, 'chorale', this.textContent)">${s.chorale || ''}</td>
-      <td contenteditable="${!state.readOnly}" onblur="updateCell('${lvl}', ${idx}, 'options', this.textContent)">${s.options || ''}</td>
+      <td contenteditable="${!state.readOnly}" onblur="updateCell(${jsArg(lvl)}, ${escapeHtml(idx)}, 'origine', this.textContent)">${escapeHtml(s.origine || '')}</td>
+      <td contenteditable="${!state.readOnly}" onblur="updateCell(${jsArg(lvl)}, ${escapeHtml(idx)}, 'acc', this.textContent)">${escapeHtml(s.acc || '')}</td>
+      <td contenteditable="${!state.readOnly}" onblur="updateCell(${jsArg(lvl)}, ${escapeHtml(idx)}, 'lv2', this.textContent)">${escapeHtml(s.lv2 || '')}</td>
+      <td contenteditable="${!state.readOnly}" onblur="updateCell(${jsArg(lvl)}, ${escapeHtml(idx)}, 'latin', this.textContent)">${escapeHtml(s.latin || '')}</td>
+      <td contenteditable="${!state.readOnly}" onblur="updateCell(${jsArg(lvl)}, ${escapeHtml(idx)}, 'cham', this.textContent)">${escapeHtml(s.cham || '')}</td>
+      <td contenteditable="${!state.readOnly}" onblur="updateCell(${jsArg(lvl)}, ${escapeHtml(idx)}, 'chorale', this.textContent)">${escapeHtml(s.chorale || '')}</td>
+      <td contenteditable="${!state.readOnly}" onblur="updateCell(${jsArg(lvl)}, ${escapeHtml(idx)}, 'options', this.textContent)">${escapeHtml(s.options || '')}</td>
     </tr>`;
   }).join("");
 }
@@ -3283,9 +3608,9 @@ function renderGlobalStructureTable() {
   body.innerHTML = list.map((c, idx) => {
     const optsStr = c.offers.join(", ");
     return `<tr>
-      <td style="text-align:center"><button class="btn sm danger" onclick="editorDeleteStructRow('${lvl}', ${idx})">🗑</button></td>
-      <td contenteditable="${!state.readOnly}" onblur="updateStructCell('${lvl}', ${idx}, 'nom', this.textContent)" style="font-weight:700">${c.nom}</td>
-      <td contenteditable="${!state.readOnly}" onblur="updateStructCell('${lvl}', ${idx}, 'offers', this.textContent)">${optsStr}</td>
+      <td style="text-align:center"><button class="btn sm danger" onclick="editorDeleteStructRow(${jsArg(lvl)}, ${escapeHtml(idx)})">🗑</button></td>
+      <td contenteditable="${!state.readOnly}" onblur="updateStructCell(${jsArg(lvl)}, ${escapeHtml(idx)}, 'nom', this.textContent)" style="font-weight:700">${escapeHtml(c.nom)}</td>
+      <td contenteditable="${!state.readOnly}" onblur="updateStructCell(${jsArg(lvl)}, ${escapeHtml(idx)}, 'offers', this.textContent)">${escapeHtml(optsStr)}</td>
     </tr>`;
   }).join("");
 }
@@ -3458,7 +3783,7 @@ function openConfig(){
   }
   
   const sel=document.getElementById("levelSel");
-  sel.innerHTML=displayedLevels.map(l=>`<option value="${l}">${l.replace('e','ème')} — ${state.studentsByLevel[l].length} élèves</option>`).join("");
+  sel.innerHTML=displayedLevels.map(l=>`<option value="${escapeHtml(l)}">${escapeHtml(l.replace('e','ème'))} — ${state.studentsByLevel[l].length} élèves</option>`).join("");
   
   if (isLevelRole(currentUserRole)) {
     state.level = currentUserRole;
@@ -3533,14 +3858,14 @@ function rebuildConfigUI(){
   const box=document.getElementById("manualBox");
   if(cfg.structMode==="manual"){
     box.style.display="block";
-    let h=`<div style="margin-top:10px;display:flex;align-items:center;gap:10px"><label style="text-transform:none;font-size:13px;margin:0">Nombre de classes</label><input type="number" id="mNb" min="1" max="8" value="${cfg.mNb}" style="width:70px"></div>`;
+    let h=`<div style="margin-top:10px;display:flex;align-items:center;gap:10px"><label style="text-transform:none;font-size:13px;margin:0">Nombre de classes</label><input type="number" id="mNb" min="1" max="8" value="${escapeHtml(cfg.mNb)}" style="width:70px"></div>`;
     const optionKeys=allOptionKeys(lvl);
-    h+=`<table class="mgrid" style="margin-top:10px"><tr><th>Classe</th><th>Max</th>`+optionKeys.map(k=>`<th>${optionLabel(k)}</th>`).join("")+`</tr>`;
+    h+=`<table class="mgrid" style="margin-top:10px"><tr><th>Classe</th><th>Max</th>`+optionKeys.map(k=>`<th>${escapeHtml(optionLabel(k))}</th>`).join("")+`</tr>`;
     const letter=lvl[0];
     for(let i=0;i<cfg.mNb;i++){
       const off=cfg.manualOffers[i]||[...optionKeys];
       const nom=letter+String.fromCharCode(65+i);
-      h+=`<tr><td>${nom}</td><td><input type="number" min="0" max="40" id="cap_${nom}" value="${cfg.capacities?.[nom]||""}" style="width:60px"></td>`+optionKeys.map(k=>`<td><input type="checkbox" id="m_${i}_${k}" ${off.includes(k)?'checked':''}></td>`).join("")+`</tr>`;
+      h+=`<tr><td>${escapeHtml(nom)}</td><td><input type="number" min="0" max="40" id="cap_${escapeHtml(nom)}" value="${escapeHtml(cfg.capacities?.[nom]||"")}" style="width:60px"></td>`+optionKeys.map(k=>`<td><input type="checkbox" id="m_${escapeHtml(i)}_${escapeHtml(k)}" ${off.includes(k)?'checked':''}></td>`).join("")+`</tr>`;
     }
     h+=`</table><div style="font-size:11.5px;color:var(--ink-soft);margin-top:6px;font-style:italic">Décochez une option pour qu'une classe ne la propose pas. Ces choix sont mémorisés pour ce niveau.</div>`;
     box.innerHTML=h;
@@ -3565,7 +3890,7 @@ function rebuildConfigUI(){
     box.querySelectorAll(".mgrid input").forEach(cb=>cb.onchange=()=>{persistFromDOM();updateSrcInfo();autosave();syncLevelToServer();});
   } else {
     box.style.display="block";
-    const rows=classesFromConfig(lvl).map(c=>`<tr><td>${escapeHtml(c.nom)}</td><td><input type="number" min="0" max="40" id="cap_${c.nom}" value="${cfg.capacities?.[c.nom]||""}" style="width:70px"></td><td>${c.offers.map(o=>optionLabel(o)).join(", ")||"tronc commun"}</td></tr>`).join("");
+    const rows=classesFromConfig(lvl).map(c=>`<tr><td>${escapeHtml(c.nom)}</td><td><input type="number" min="0" max="40" id="cap_${escapeHtml(c.nom)}" value="${escapeHtml(cfg.capacities?.[c.nom]||"")}" style="width:70px"></td><td>${c.offers.map(o=>optionLabel(o)).join(", ")||"tronc commun"}</td></tr>`).join("");
     box.innerHTML=`<table class="mgrid" style="margin-top:10px"><tr><th>Classe</th><th>Max</th><th>Options</th></tr>${rows}</table><div style="font-size:11.5px;color:var(--ink-soft);margin-top:6px;font-style:italic">Laissez vide pour ne pas fixer de capacité maximale.</div>`;
     box.querySelectorAll("input[id^='cap_']").forEach(inp=>inp.onchange=()=>{persistFromDOM();autosave();syncLevelToServer();});
   }
@@ -3577,7 +3902,7 @@ function rebuildConfigUI(){
   const cont=document.getElementById("bindToggles");
   const kws=allOptionKeys(lvl).filter(k=>offeredUnion.has(k)||present.has(k));
   if(!kws.length){cont.innerHTML=`<span style="color:var(--ink-soft);font-size:13px;font-style:italic">Aucune option contraignante détectée à ce niveau — équilibrage seul.</span>`;}
-  else cont.innerHTML=kws.map(k=>{const on=cfg.binding.includes(k);return `<label class="tog ${on?'on':''}"><input type="checkbox" value="${k}" ${on?'checked':''}>${optionLabel(k)}</label>`;}).join("");
+  else cont.innerHTML=kws.map(k=>{const on=cfg.binding.includes(k);return `<label class="tog ${on?'on':''}"><input type="checkbox" value="${escapeHtml(k)}" ${on?'checked':''}>${escapeHtml(optionLabel(k))}</label>`;}).join("");
   cont.querySelectorAll(".tog input").forEach(cb=>cb.onchange=e=>{
     e.target.closest(".tog").classList.toggle("on",e.target.checked);
     persistFromDOM();
@@ -3962,7 +4287,7 @@ function renderQualityPanel(){
     <div class="quality-panel">
       <div class="quality-card">
         <h3>Qualité globale</h3>
-        <div class="quality-score" style="color:${q.score>=80?'var(--ok)':(q.score>=60?'var(--gold)':'var(--bad)')}">${q.score}%</div>
+        <div class="quality-score" style="color:${q.score>=80?'var(--ok)':(q.score>=60?'var(--gold)':'var(--bad)')}">${escapeHtml(q.score)}%</div>
         <div style="font-size:12.5px;color:var(--ink-soft);margin-top:6px">Effectifs, parité, accompagnements, comportements, relations, capacités et profils.</div>
       </div>
       <div class="quality-card">
@@ -3978,8 +4303,8 @@ function renderQualityPanel(){
               `- Niveau scolaire : ${r.bons} bon(s), ${r.moyens} moyen(s), ${r.faibles} faible(s)`;
             return `<div class="quality-row has-tooltip">
               <b>${escapeHtml(r.className)}</b>
-              <span class="progress-track"><span class="progress-fill ${r.score>=80?'validated':(r.score>=60?'submitted':'draft')}" style="width:${r.score}%"></span></span>
-              <span>${r.score}%</span>
+              <span class="progress-track"><span class="progress-fill ${r.score>=80?'validated':(r.score>=60?'submitted':'draft')}" style="width:${escapeHtml(r.score)}%"></span></span>
+              <span>${escapeHtml(r.score)}%</span>
               <span class="tooltip-text">${escapeHtml(tooltip)}</span>
             </div>`;
           }).join("")}
@@ -4041,8 +4366,8 @@ function renderSuggestions(){
   const suggestions=findSuggestions(5);
   if(!suggestions.length){host.innerHTML=`<div class="suggestion-row"><span>Aucune correction simple ne semble améliorer le score global.</span></div>`;return;}
   host.innerHTML=`<div class="suggestion-list">${suggestions.map((s,i)=>`<div class="suggestion-row">
-    <span><b>+${s.gain} pt</b> · ${escapeHtml(s.label)}</span>
-    <button class="btn accent sm" data-apply-suggestion="${i}">Appliquer</button>
+    <span><b>+${escapeHtml(s.gain)} pt</b> · ${escapeHtml(s.label)}</span>
+    <button class="btn accent sm" data-apply-suggestion="${escapeHtml(i)}">Appliquer</button>
   </div>`).join("")}</div>`;
   host.querySelectorAll("[data-apply-suggestion]").forEach(btn=>btn.onclick=()=>{
     const s=suggestions[+btn.dataset.applySuggestion];
@@ -4130,7 +4455,7 @@ function openStudentDetail(id) {
       const listHtml = res.history.map(h => {
         const dateStr = new Date(h.updatedAt).toLocaleString('fr-FR');
         return `<div style="font-size:12.5px; margin-bottom:6px; display:flex; justify-content:space-between; border-bottom:1px dashed var(--line); padding-bottom:4px;">
-          <span><b>Rev ${h.revision}</b> (${dateStr}) par ${escapeHtml(h.updatedBy || 'Inconnu')} :</span>
+          <span><b>Rev ${escapeHtml(h.revision)}</b> (${escapeHtml(dateStr)}) par ${escapeHtml(h.updatedBy || 'Inconnu')} :</span>
           <span style="font-weight:600; color:var(--accent)">${escapeHtml(h.classe)}</span>
         </div>`;
       }).join("");
@@ -4158,7 +4483,7 @@ function renderBalanceBoard(level = state.level) {
       const b = studs.filter(s => bhavOf(level, s) > 0 || s.bhav > 0).length;
       return `<div class="balance-row">
         <b>${escapeHtml(c.nom)}</b>
-        <div class="balance-track" title="${f} fille(s), ${m} garçon(s), ${b} profil(s) signalé(s)">
+        <div class="balance-track" title="${escapeHtml(f)} fille(s), ${escapeHtml(m)} garçon(s), ${escapeHtml(b)} profil(s) signalé(s)">
           <span class="balance-seg f" style="width:${Math.round(f / total * 100)}%"></span>
           <span class="balance-seg m" style="width:${Math.round(m / total * 100)}%"></span>
           <span class="balance-seg behav" style="width:${Math.round(b / total * 100)}%"></span>
@@ -4198,7 +4523,7 @@ function render(scroll=true){
     [`Cible / classe`, Math.round(target), `écart actuel ${ecart}`],
     [`Filles / Garçons`, `${nF} / ${nM}`, `${Math.round(nF/N*100)} % F`],
     [`Accompagnements`, nAcc, `≈ ${Math.round(nAcc/C*10)/10} / classe`],
-  ].concat(nLock?[[`Verrouillés`, nLock, `🔒 maintenus`]]:[]).map(([k,v,s])=>`<div class="gstat"><div class="k">${k}</div><div class="v">${v} ${s?`<small>${s}</small>`:""}</div></div>`).join("");
+  ].concat(nLock?[[`Verrouillés`, nLock, `🔒 maintenus`]]:[]).map(([k,v,s])=>`<div class="gstat"><div class="k">${escapeHtml(k)}</div><div class="v">${escapeHtml(v)} ${s?`<small>${escapeHtml(s)}</small>`:""}</div></div>`).join("");
   document.getElementById("balanceBoardInline")?.remove();
   const balanceHtml = renderBalanceBoard(state.level);
   if (balanceHtml) gs.insertAdjacentHTML("afterend", `<div id="balanceBoardInline">${balanceHtml}</div>`);
@@ -4218,7 +4543,7 @@ function render(scroll=true){
     
     const orig={};studs.forEach(s=>{if(s.origine)orig[s.origine]=(orig[s.origine]||0)+1;});
     const origStr=Object.keys(orig).sort().map(o=>`${o}:${orig[o]}`).join("  ");
-    const offersHtml=c.offers.filter(o=>o!=="ESPAGNOL").map(o=>`<span class="ob">${optionLabel(o)}</span>`).join("")||`<span class="ob">tronc commun</span>`;
+    const offersHtml=c.offers.filter(o=>o!=="ESPAGNOL").map(o=>`<span class="ob">${escapeHtml(optionLabel(o))}</span>`).join("")||`<span class="ob">tronc commun</span>`;
     const cards=studs.map(s=>{
       const meta = metaOf(state.level, s);
       if (searchQuery) {
@@ -4233,7 +4558,7 @@ function render(scroll=true){
       const locked = lockOf(state.level,s)===c.nom;
       
       const lockDisplay = state.readOnly ? "none" : "";
-      const lockBtn = `<button class="lockbtn ${locked?'on':''}" data-id="${s.idx}" title="${locked?'Verrouillé dans '+c.nom+' — cliquer pour libérer':'Verrouiller dans '+c.nom}" style="display:${lockDisplay}">${locked?'🔒':'🔓'}</button>`;
+      const lockBtn = `<button class="lockbtn ${locked?'on':''}" data-id="${escapeHtml(s.idx)}" title="${escapeHtml(locked?'Verrouillé dans '+c.nom+' — cliquer pour libérer':'Verrouiller dans '+c.nom)}" style="display:${escapeHtml(lockDisplay)}">${locked?'🔒':'🔓'}</button>`;
       const bVal = bhavOf(state.level, s) || s.bhav || 0;
       const bdot = bVal>0 ? `<span class="bflag" title="${bVal === 2 ? 'Perturbateur' : 'À surveiller'}" style="background:${bVal===2?'var(--bad)':'var(--warn)'}"></span>` : "";
       const bClass = bVal === 1 ? 'bhav-warn' : (bVal === 2 ? 'bhav-danger' : '');
@@ -4241,12 +4566,12 @@ function render(scroll=true){
       const academicLabel = meta.academic === "bon" ? "Bon" : (meta.academic === "moyen" ? "Moyen" : (meta.academic === "faible" ? "Faible" : ""));
       const detail = [s.origine, s.acc, [s.lv2, s.latin, s.cham, s.chorale].filter(Boolean).join(" · ")].filter(Boolean).join(" · ");
       
-      return `<div class="scard ${bad?'flag':''} ${locked?'locked':''} ${bClass} ${academicClass}" draggable="${state.readOnly ? 'false' : 'true'}" data-id="${s.idx}" data-from="${ci}" style="--sx:${s.sexe==='F'?'var(--f)':'var(--m)'}">
+      return `<div class="scard ${bad?'flag':''} ${locked?'locked':''} ${escapeHtml(bClass)} ${escapeHtml(academicClass)}" draggable="${state.readOnly ? 'false' : 'true'}" data-id="${escapeHtml(s.idx)}" data-from="${escapeHtml(ci)}" style="--sx:${s.sexe==='F'?'var(--f)':'var(--m)'}">
         ${bdot}${lockBtn}
         <div class="nm">${escapeHtml(s.nom)} <span class="pr">${escapeHtml(s.prenom)}</span></div>
         <div class="detail-line">${escapeHtml(detail || "Aucun détail renseigné")}</div>
         <div class="tags">
-          ${academicLabel?`<span class="tg ${academicClass}">${academicLabel}</span>`:""}
+          ${academicLabel?`<span class="tg ${escapeHtml(academicClass)}">${escapeHtml(academicLabel)}</span>`:""}
           ${s.origine?`<span class="tg org">${escapeHtml(s.origine)}</span>`:""}
           ${opt.map(o=>`<span class="tg opt">${escapeHtml(o)}</span>`).join("")}
           ${accs.map(a=>`<span class="tg acc">${escapeHtml(a)}</span>`).join("")}
@@ -4268,37 +4593,37 @@ function render(scroll=true){
     const clocked=isClassLocked(state.level,c.nom);
     const lockDisplay = state.readOnly ? "none" : "";
     
-    return `<div class="col ${clocked?'classlocked':''}" data-ci="${ci}" style="--ch:${hue}">
+    return `<div class="col ${clocked?'classlocked':''}" data-ci="${escapeHtml(ci)}" style="--ch:${escapeHtml(hue)}">
       <div class="col-head">
-        <div class="cn"><b>${c.nom}</b>
+        <div class="cn"><b>${escapeHtml(c.nom)}</b>
           <span style="display:flex;align-items:center;gap:8px">
-            <button class="classlock ${clocked?'on':''}" data-ci="${ci}" title="${clocked?'Classe verrouillée — cliquer pour libérer la division':'Verrouiller toute la division (figer sa composition)'}" style="display:${lockDisplay}">${clocked?'🔒 verrouillée':'🔓 verrouiller'}</button>
+            <button class="classlock ${clocked?'on':''}" data-ci="${escapeHtml(ci)}" title="${clocked?'Classe verrouillée — cliquer pour libérer la division':'Verrouiller toute la division (figer sa composition)'}" style="display:${escapeHtml(lockDisplay)}">${clocked?'🔒 verrouillée':'🔓 verrouiller'}</button>
             <span class="eff">${studs.length} <span style="color:${effs[ci]>target+0.5?'var(--warn)':(effs[ci]<target-0.5?'var(--c0)':'var(--ok)')}">élèves</span></span>
           </span>
         </div>
         <div class="offers">${offersHtml}</div>
       </div>
       <div class="minibars">
-        <div class="mbar"><span class="lbl">F / G</span><span class="track"><i style="width:${f/tot*100}%;background:var(--f)"></i><i style="width:${m/tot*100}%;background:var(--m)"></i></span><span class="num">${f}/${m}</span></div>
-        <div class="mbar"><span class="lbl">Accomp.</span><span class="track"><i style="width:${acc/tot*100}%;background:var(--accent)"></i></span><span class="num">${acc}</span></div>
-        <div class="mbar" title="${b1} élève(s) à surveiller, ${b2} perturbateur(s)">
+        <div class="mbar"><span class="lbl">F / G</span><span class="track"><i style="width:${f/tot*100}%;background:var(--f)"></i><i style="width:${m/tot*100}%;background:var(--m)"></i></span><span class="num">${escapeHtml(f)}/${escapeHtml(m)}</span></div>
+        <div class="mbar"><span class="lbl">Accomp.</span><span class="track"><i style="width:${acc/tot*100}%;background:var(--accent)"></i></span><span class="num">${escapeHtml(acc)}</span></div>
+        <div class="mbar" title="${escapeHtml(b1)} élève(s) à surveiller, ${escapeHtml(b2)} perturbateur(s)">
           <span class="lbl">Comport.</span>
           <span class="track">
             <i style="width:${b1/tot*100}%;background:var(--gold)"></i>
             <i style="width:${b2/tot*100}%;background:var(--bad)"></i>
           </span>
-          <span class="num">${b1}/${b2}</span>
+          <span class="num">${escapeHtml(b1)}/${escapeHtml(b2)}</span>
         </div>
-        <div class="mbar" title="${acadBon} bon(s), ${acadMoyen} moyen(s), ${acadFaible} faible(s)">
+        <div class="mbar" title="${escapeHtml(acadBon)} bon(s), ${escapeHtml(acadMoyen)} moyen(s), ${escapeHtml(acadFaible)} faible(s)">
           <span class="lbl">Scol.</span>
           <span class="track">
             <i style="width:${acadBon/tot*100}%;background:var(--ok)"></i>
             <i style="width:${acadMoyen/tot*100}%;background:#facc15"></i>
             <i style="width:${acadFaible/tot*100}%;background:#f97316"></i>
           </span>
-          <span class="num">${acadBon}/${acadMoyen}/${acadFaible}</span>
+          <span class="num">${escapeHtml(acadBon)}/${escapeHtml(acadMoyen)}/${escapeHtml(acadFaible)}</span>
         </div>
-        ${origStr?`<div class="mbar"><span class="lbl">Origine</span><span style="font-size:10.5px;color:var(--ink-soft); font-weight:700">${origStr}</span><span></span></div>`:""}
+        ${origStr?`<div class="mbar"><span class="lbl">Origine</span><span style="font-size:10.5px;color:var(--ink-soft); font-weight:700">${escapeHtml(origStr)}</span><span></span></div>`:""}
       </div>
       <div class="drop-area">${cards}</div>
     </div>`;
@@ -4309,7 +4634,7 @@ function render(scroll=true){
   renderOptionsChart();
   
   const wb=document.getElementById("warnbox");
-  if(flags>0){wb.classList.add("show");wb.innerHTML=`⚠︎ <b>${flags}</b> élève(s) placé(s) dans une classe qui ne propose pas leur option (déplacement manuel). Vérifiez les cartes signalées en rouge.`;}
+  if(flags>0){wb.classList.add("show");wb.innerHTML=`⚠︎ <b>${escapeHtml(flags)}</b> élève(s) placé(s) dans une classe qui ne propose pas leur option (déplacement manuel). Vérifiez les cartes signalées en rouge.`;}
   else wb.classList.remove("show");
   
   if(scroll)res.scrollIntoView({behavior:"smooth",block:"start"});
@@ -4347,7 +4672,7 @@ function renderOptionsChart() {
     });
     
     html += `<div class="chart-card">
-      <h4><span>${optionLabel(opt)}</span> <span class="total">${studentsWithOpt.length} élève(s)</span></h4>`;
+      <h4><span>${escapeHtml(optionLabel(opt))}</span> <span class="total">${studentsWithOpt.length} élève(s)</span></h4>`;
       
     state.result.forEach((c, ci) => {
       const countInClass = c.ids.filter(id => {
@@ -4368,11 +4693,11 @@ function renderOptionsChart() {
       
       html += `<div class="bar-row has-tooltip">
         <div class="info">
-          <span>${c.nom} ${offersThis ? checkIcon : crossIcon}</span>
-          <span><b>${countInClass}</b> (${Math.round(pct)}%)</span>
+          <span>${escapeHtml(c.nom)} ${offersThis ? checkIcon : crossIcon}</span>
+          <span><b>${escapeHtml(countInClass)}</b> (${Math.round(pct)}%)</span>
         </div>
         <div class="bar-track">
-          <div class="bar-fill" style="width: ${pct}%; background: ${offersThis ? 'var(--ok)' : 'var(--bad)'}"></div>
+          <div class="bar-fill" style="width: ${escapeHtml(pct)}%; background: ${offersThis ? 'var(--ok)' : 'var(--bad)'}"></div>
         </div>
         <span class="tooltip-text">${escapeHtml(tooltipText)}</span>
       </div>`;
@@ -4522,7 +4847,7 @@ function exportXlsx(){
   ws2["!cols"]=[{wch:8},{wch:10},{wch:9},{wch:8},{wch:9},{wch:16},{wch:18},{wch:30},{wch:24}];
   XLSX.utils.book_append_sheet(wb,ws2,"Synthèse");
   const tag=levels.length>1?"tous_niveaux":levels[0];
-  XLSX.writeFile(wb,`Classes_${tag}_${new Date().toISOString().slice(0,10)}.xlsx`);
+  XLSX.writeFile(wb,`${exportPrefix()}Classes_${tag}_${new Date().toISOString().slice(0,10)}.xlsx`);
 }
 
 function exportFinalDirection(){
@@ -4608,7 +4933,7 @@ function exportFinalDirection(){
     XLSX.utils.book_append_sheet(wb, ws, levelDisplay(level).slice(0,31));
   });
 
-  XLSX.writeFile(wb, `Export_final_direction_${currentSessionCode || 'classes'}_${new Date().toISOString().slice(0,10)}.xlsx`);
+  XLSX.writeFile(wb, `${exportPrefix()}Export_final_direction_${currentSessionCode || 'classes'}_${new Date().toISOString().slice(0,10)}.xlsx`);
   toast("Export final direction généré.");
 }
 
@@ -4644,7 +4969,7 @@ function exportClassSheets(){
     });
   });
   if (!sheetCount) { toast("Aucune classe répartie à exporter."); return; }
-  XLSX.writeFile(wb, `Fiches_par_classe_${currentSessionCode || 'college'}_${new Date().toISOString().slice(0,10)}.xlsx`);
+  XLSX.writeFile(wb, `${exportPrefix()}Fiches_par_classe_${currentSessionCode || 'college'}_${new Date().toISOString().slice(0,10)}.xlsx`);
   toast("Fiches par classe générées.");
 }
 
@@ -4732,18 +5057,18 @@ function renderHome(){
   title.textContent = connected ? `Session ${currentSessionCode}` : "Session locale";
   summary.innerHTML = `
     <div>Connecté comme <b>${escapeHtml(roleLabel)}</b></div>
-    ${isLevelRole(currentUserRole) ? `<div>Niveau attribué : <b>${levelDisplay(currentUserRole)}</b></div>` : ""}
+    ${isLevelRole(currentUserRole) ? `<div>Niveau attribué : <b>${escapeHtml(levelDisplay(currentUserRole))}</b></div>` : ""}
     ${currentUserRole === 'reader' ? `<div>Accès : <b>consultation uniquement</b></div>` : ""}
-    <div>Statut courant : <span class="status-pill ${workflow.status || 'draft'}">${workflowLabelFor(workflow.status || 'draft')}</span></div>
+    <div>Statut courant : <span class="status-pill ${escapeHtml(workflow.status || 'draft')}">${escapeHtml(workflowLabelFor(workflow.status || 'draft'))}</span></div>
     <div>Dernière sauvegarde : <b>${escapeHtml(updatedAt)}</b></div>
-    <div>État local : <b>${students}</b> élève(s) chargé(s)</div>
+    <div>État local : <b>${escapeHtml(students)}</b> élève(s) chargé(s)</div>
     <div>Sauvegarde : <b>${escapeHtml(saveState.message)}</b></div>
-    <div>Points de vigilance : <b>${watchCount}</b> élève(s) à surveiller · <b>${badCount}</b> bloquant(s) · <b>${warnCount}</b> alerte(s)</div>
+    <div>Points de vigilance : <b>${escapeHtml(watchCount)}</b> élève(s) à surveiller · <b>${escapeHtml(badCount)}</b> bloquant(s) · <b>${escapeHtml(warnCount)}</b> alerte(s)</div>
   `;
 
   const primaryLevel = isLevelRole(currentUserRole) ? currentUserRole : level;
   actions.innerHTML = `
-    ${primaryLevel ? `<button class="btn accent" id="homeOpenLevelBtn">Ouvrir ${levelDisplay(primaryLevel)}</button>` : ""}
+    ${primaryLevel ? `<button class="btn accent" id="homeOpenLevelBtn">Ouvrir ${escapeHtml(levelDisplay(primaryLevel))}</button>` : ""}
     ${currentUserRole === 'guru' ? `<button class="btn ghost" id="homeSupervisionBtn">Supervision</button>` : ""}
     ${currentUserRole === 'guru' ? `<button class="btn ghost" id="homeMeetingBtn">Mode réunion</button>` : ""}
     ${currentUserRole === 'guru' ? `<button class="btn ghost" id="homeExportClassesBtn">Fiches par classe</button>` : ""}
@@ -4771,10 +5096,10 @@ function renderHome(){
     const pct = workflowProgress(wf.status || 'draft');
     return `<div class="home-level-row">
       <span class="home-level-main">
-        <span><span class="signal-dot ${signal.signal}"></span><b>${levelDisplay(lvl)}</b> · ${n} élève(s) · ${when} · ${comments} com. · ${escapeHtml(signal.text)}</span>
-        <span class="progress-track"><span class="progress-fill ${wf.status || 'draft'}" style="width:${pct}%"></span></span>
+        <span><span class="signal-dot ${escapeHtml(signal.signal)}"></span><b>${escapeHtml(levelDisplay(lvl))}</b> · ${escapeHtml(n)} élève(s) · ${escapeHtml(when)} · ${escapeHtml(comments)} com. · ${escapeHtml(signal.text)}</span>
+        <span class="progress-track"><span class="progress-fill ${escapeHtml(wf.status || 'draft')}" style="width:${escapeHtml(pct)}%"></span></span>
       </span>
-      <span class="status-pill ${wf.status || 'draft'}">${workflowLabelFor(wf.status || 'draft')}</span>
+      <span class="status-pill ${escapeHtml(wf.status || 'draft')}">${escapeHtml(workflowLabelFor(wf.status || 'draft'))}</span>
     </div>`;
   }).join("") || `<div class="pane-empty" style="padding:20px">Aucun niveau chargé.</div>`;
 }
@@ -4798,12 +5123,13 @@ function renderGuruDashboard(){
   if (alert) {
     const defaults = securityFlags && securityFlags.defaultPasswordsActive;
     alert.style.display = defaults ? "block" : "none";
-    alert.innerHTML = defaults ? `Des codes par défaut sont encore actifs. Changez-les dans l'onglet Versions avant d'inviter les enseignants.` : "";
+    const closedRoles = ((securityFlags && securityFlags.defaultRoles) || []).map(r => escapeHtml(r === "reader" ? "lecture" : r)).join(", ");
+    alert.innerHTML = defaults ? `Profils fermés car encore sur un ancien code par défaut : <b>${closedRoles}</b>. Donnez-leur un code dans l'onglet Versions pour les ouvrir.` : "";
   }
   if (auditPanel) auditPanel.style.display = "block";
   if (reviewPanel) reviewPanel.style.display = "block";
   if (notePanel) notePanel.style.display = "block";
-  const standard = ["6e","5e","4e","3e"];
+  const standard = activeLevels();
   const levels = [...new Set([...standard, ...Object.keys(serverLevelMeta), ...Object.keys(state.studentsByLevel)])];
   const usersByRole = {};
   currentActiveUsers.forEach(user => {
@@ -4826,24 +5152,24 @@ function renderGuruDashboard(){
     const signal = signalInfo.signal;
     const signalText = signalInfo.text;
     const note = (meta.guruNote || "").trim();
-    return `<div class="guru-card ${signal}" data-level="${level}">
+    return `<div class="guru-card ${escapeHtml(signal)}" data-level="${escapeHtml(level)}">
       <div class="guru-card-head">
-        <h3>${level.replace('e','ème')}</h3>
-        <span class="status-pill ${status}">${workflowLabelFor(status)}</span>
+        <h3>${escapeHtml(level.replace('e','ème'))}</h3>
+        <span class="status-pill ${escapeHtml(status)}">${escapeHtml(workflowLabelFor(status))}</span>
       </div>
       <div class="guru-meta">
-        <div class="guru-signal"><span class="signal-dot ${signal}"></span>${escapeHtml(signalText)}</div>
-        <div><b>${students}</b> élèves · ${resultReady ? "répartition présente" : "pas de répartition"}</div>
-        <div>Dernière sauvegarde : <b>${updatedAt}</b> par ${escapeHtml(updatedBy)}</div>
+        <div class="guru-signal"><span class="signal-dot ${escapeHtml(signal)}"></span>${escapeHtml(signalText)}</div>
+        <div><b>${escapeHtml(students)}</b> élèves · ${resultReady ? "répartition présente" : "pas de répartition"}</div>
+        <div>Dernière sauvegarde : <b>${escapeHtml(updatedAt)}</b> par ${escapeHtml(updatedBy)}</div>
         <div>Contrôle : <b>${lockText}</b></div>
         <div>Connecté : <b>${escapeHtml(userText)}</b></div>
-        <div>Commentaires : <b>${comments}</b></div>
+        <div>Commentaires : <b>${escapeHtml(comments)}</b></div>
         <div>Note Guru : <b>${note ? "renseignée" : "vide"}</b></div>
       </div>
       <div class="guru-actions">
-        <button class="btn ghost sm" data-act="open" data-level="${level}">Ouvrir</button>
-        ${status === "submitted" ? `<button class="btn accent sm" data-act="validate" data-level="${level}">Valider</button>` : ""}
-        ${status !== "draft" ? `<button class="btn ghost sm" data-act="reopen" data-level="${level}">Rouvrir</button>` : ""}
+        <button class="btn ghost sm" data-act="open" data-level="${escapeHtml(level)}">Ouvrir</button>
+        ${status === "submitted" ? `<button class="btn accent sm" data-act="validate" data-level="${escapeHtml(level)}">Valider</button>` : ""}
+        ${status !== "draft" ? `<button class="btn ghost sm" data-act="reopen" data-level="${escapeHtml(level)}">Rouvrir</button>` : ""}
       </div>
     </div>`;
   }).join("");
@@ -4875,7 +5201,7 @@ function renderGuruNotePanel() {
   if (document.activeElement === text) return;
   const levels = sortedKnownLevels();
   const previous = levelSel.value || state.level || levels[0] || "6e";
-  levelSel.innerHTML = levels.map(level => `<option value="${level}">${levelDisplay(level)}</option>`).join("");
+  levelSel.innerHTML = levels.map(level => `<option value="${escapeHtml(level)}">${escapeHtml(levelDisplay(level))}</option>`).join("");
   levelSel.value = levels.includes(previous) ? previous : (levels[0] || "6e");
   text.value = serverLevelMeta[levelSel.value]?.guruNote || "";
 }
@@ -5033,7 +5359,7 @@ function renderWatchStudentsPanel() {
   host.innerHTML = `<table class="watch-table">
     <thead><tr><th>Niveau</th><th>Classe</th><th>Élève</th><th>Point</th></tr></thead>
     <tbody>${rows.slice(0, 40).map(r => `<tr>
-      <td>${levelDisplay(r.level)}</td>
+      <td>${escapeHtml(levelDisplay(r.level))}</td>
       <td>${escapeHtml(r.className)}</td>
       <td><b>${escapeHtml(r.student.nom)} ${escapeHtml(r.student.prenom || "")}</b>${r.note ? `<br><span style="color:var(--ink-soft)">${escapeHtml(r.note)}</span>` : ""}</td>
       <td>${r.reasons.map(escapeHtml).join(", ")}</td>
@@ -5054,10 +5380,10 @@ function renderValidationAssistant() {
     const ready = !bad.length && wf.status !== "draft";
     items.push({
       severity: bad.length ? "bad" : (warn.length || wf.status === "draft" ? "warn" : "ok"),
-      html: `<b>${levelDisplay(level)}</b> : ${ready ? "prêt pour validation" : (bad[0]?.title || warn[0]?.title || "à transmettre au Guru")}<br><span>${bad[0]?.detail || warn[0]?.detail || workflowLabelFor(wf.status)}</span>`
+      html: `<b>${escapeHtml(levelDisplay(level))}</b> : ${escapeHtml(ready ? "prêt pour validation" : (bad[0]?.title || warn[0]?.title || "à transmettre au Guru"))}<br><span>${escapeHtml(bad[0]?.detail || warn[0]?.detail || workflowLabelFor(wf.status))}</span>`
     });
   });
-  host.innerHTML = items.length ? items.map(i => `<div class="insight-row ${i.severity}">${i.html}</div>`).join("") : `<div class="insight-row">Aucun niveau chargé.</div>`;
+  host.innerHTML = items.length ? items.map(i => `<div class="insight-row ${escapeHtml(i.severity)}">${i.html}</div>`).join("") : `<div class="insight-row">Aucun niveau chargé.</div>`;
 }
 
 function renderMoveHistoryPanel() {
@@ -5066,7 +5392,7 @@ function renderMoveHistoryPanel() {
   const rows = (state.moveHistory || []).slice(-12).reverse();
   host.innerHTML = rows.length ? rows.map(m => {
     const when = m.at ? new Date(m.at).toLocaleString('fr-FR', { day:'2-digit', month:'2-digit', hour:'2-digit', minute:'2-digit' }) : "";
-    return `<div class="insight-row"><b>${escapeHtml(m.studentName)}</b> · ${levelDisplay(m.level)}<br><span>${escapeHtml(m.from)} → ${escapeHtml(m.to)} · ${escapeHtml(m.by || "local")} · ${when}</span></div>`;
+    return `<div class="insight-row"><b>${escapeHtml(m.studentName)}</b> · ${escapeHtml(levelDisplay(m.level))}<br><span>${escapeHtml(m.from)} → ${escapeHtml(m.to)} · ${escapeHtml(m.by || "local")} · ${escapeHtml(when)}</span></div>`;
   }).join("") : `<div class="insight-row">Aucun déplacement manuel enregistré depuis l'ouverture ou la restauration de cette version.</div>`;
 }
 
@@ -5078,13 +5404,13 @@ function renderRgpdPanel() {
   const defaults = securityFlags?.defaultPasswordsActive;
   const encrypted = securityFlags?.encryptedStorage;
   const rows = [
-    { severity: totalStudents ? "warn" : "ok", text: `<b>${totalStudents}</b> élève(s) actuellement chargé(s) dans la session.` },
-    { severity: defaults ? "bad" : "ok", text: defaults ? "Codes par défaut encore actifs : à changer avant usage réel." : "Codes par défaut désactivés côté serveur." },
+    { severity: totalStudents ? "warn" : "ok", text: `<b>${escapeHtml(totalStudents)}</b> élève(s) actuellement chargé(s) dans la session.` },
+    { severity: defaults ? "warn" : "ok", text: defaults ? "Certains profils sont fermés : ils n'ont pas encore de code personnalisé." : "Tous les profils ont un code personnalisé." },
     { severity: encrypted ? "ok" : "warn", text: encrypted ? "Stockage serveur chiffré par SESSION_ENCRYPTION_KEY." : "Chiffrement serveur non confirmé : vérifier SESSION_ENCRYPTION_KEY." },
-    { severity: "warn", text: `<b>${localVersions}</b> version(s) locale(s) dans ce navigateur. Exporter ou purger si nécessaire.` },
+    { severity: "warn", text: `<b>${escapeHtml(localVersions)}</b> version(s) locale(s) dans ce navigateur. Exporter ou purger si nécessaire.` },
     { severity: "ok", text: `Session serveur limitée à ${securityFlags?.sessionTtlHours || 8} h d'inactivité environ.` },
   ];
-  host.innerHTML = rows.map(r => `<div class="insight-row ${r.severity}">${r.text}</div>`).join("");
+  host.innerHTML = rows.map(r => `<div class="insight-row ${escapeHtml(r.severity)}">${r.text}</div>`).join("");
 }
 
 function renderSupervisionInsights() {
@@ -5108,15 +5434,15 @@ function renderReviewPanel() {
   const ok = items.filter(i => i.severity === "ok").length;
   const validated = sortedKnownLevels().filter(level => getLevelWorkflow(level).status === "validated").length;
   summary.innerHTML = `
-    <div class="review-chip"><b>${bad}</b> bloquant(s)</div>
-    <div class="review-chip"><b>${warn}</b> point(s) à surveiller</div>
-    <div class="review-chip"><b>${ok}</b> niveau(x) sans alerte majeure</div>
-    <div class="review-chip"><b>${validated}/${sortedKnownLevels().length}</b> validé(s)</div>
+    <div class="review-chip"><b>${escapeHtml(bad)}</b> bloquant(s)</div>
+    <div class="review-chip"><b>${escapeHtml(warn)}</b> point(s) à surveiller</div>
+    <div class="review-chip"><b>${escapeHtml(ok)}</b> niveau(x) sans alerte majeure</div>
+    <div class="review-chip"><b>${escapeHtml(validated)}/${sortedKnownLevels().length}</b> validé(s)</div>
   `;
   const sorted = items.sort((a,b) => ({bad:0,warn:1,ok:2}[a.severity] - {bad:0,warn:1,ok:2}[b.severity]));
   list.innerHTML = sorted.map(item => `
-    <div class="review-row ${item.severity}">
-      <div class="review-title"><span>${levelDisplay(item.level)} · ${escapeHtml(item.title)}</span><button class="btn ghost sm" data-review-level="${item.level}">Ouvrir</button></div>
+    <div class="review-row ${escapeHtml(item.severity)}">
+      <div class="review-title"><span>${escapeHtml(levelDisplay(item.level))} · ${escapeHtml(item.title)}</span><button class="btn ghost sm" data-review-level="${escapeHtml(item.level)}">Ouvrir</button></div>
       <div class="review-detail">${escapeHtml(item.detail)}</div>
     </div>
   `).join("");
@@ -5153,9 +5479,9 @@ async function refreshAuditLog(){
       else if (e.action === "WORKFLOW_LEVEL") { actionDisplay = "Statut change"; badgeColor = "var(--good-light)"; }
 
       return `<tr style="border-bottom:1px solid var(--line); font-size:12.5px;">
-        <td style="padding:8px; color:var(--ink-soft);">${date}</td>
+        <td style="padding:8px; color:var(--ink-soft);">${escapeHtml(date)}</td>
         <td style="padding:8px; font-weight:600;">${escapeHtml(e.user || 'Système')} <span style="font-weight:normal; color:var(--ink-soft)">(${escapeHtml(e.role || 'sys')})</span></td>
-        <td style="padding:8px;"><span style="background:${badgeColor}; padding:2px 6px; border-radius:4px; font-size:11px; font-weight:600;">${actionDisplay}</span></td>
+        <td style="padding:8px;"><span style="background:${escapeHtml(badgeColor)}; padding:2px 6px; border-radius:4px; font-size:11px; font-weight:600;">${escapeHtml(actionDisplay)}</span></td>
         <td style="padding:8px; font-family:monospace; color:var(--ink-soft); font-size:11.5px;">${escapeHtml(e.details || '')}</td>
         <td style="padding:8px; color:var(--ink-soft); font-size:11px;">${escapeHtml(e.ip || '')}</td>
       </tr>`;
@@ -5212,7 +5538,7 @@ async function exportServerBackup(){
     const blob = new Blob([JSON.stringify(payload, null, 2)], { type: "application/json" });
     const a = document.createElement("a");
     a.href = URL.createObjectURL(blob);
-    a.download = `sauvegarde_serveur_${currentSessionCode}_${new Date().toISOString().slice(0,10)}.json`;
+    a.download = `${exportPrefix()}sauvegarde_serveur_${currentSessionCode}_${new Date().toISOString().slice(0,10)}.json`;
     a.click();
     URL.revokeObjectURL(a.href);
     toast("Export serveur téléchargé.");
@@ -5283,7 +5609,7 @@ function setupBhavLevels(){
     displayedLevels = levels.filter(l => l === currentUserRole);
   }
   
-  sel.innerHTML=displayedLevels.map(l=>`<option value="${l}">${l.replace('e','ème')}</option>`).join("");
+  sel.innerHTML=displayedLevels.map(l=>`<option value="${escapeHtml(l)}">${escapeHtml(l.replace('e','ème'))}</option>`).join("");
   if(displayedLevels.includes(cur))sel.value=cur; else sel.value=document.getElementById("levelSel").value||displayedLevels[0];
   sel.onchange=renderBhav;
   document.getElementById("bhavFilter").oninput=renderBhav;
@@ -5297,7 +5623,7 @@ function renderBhav(){
   const filt=norm(document.getElementById("bhavFilter").value);
   const list=state.studentsByLevel[lvl] || [];
   let n1=0,n2=0,nSensitive=0,nProfile=0;list.forEach(s=>{const v=bhavOf(lvl,s);if(v===1)n1++;else if(v===2)n2++;const m=metaOf(lvl,s);if(m.priority)nSensitive++;if(m.profile)nProfile++;});
-  document.getElementById("bhavCounts").innerHTML=`${list.length} élèves · <b>${n1}</b> à surveiller · <b>${n2}</b> perturbateur(s) · <b>${nSensitive}</b> sensible(s) · <b>${nProfile}</b> profilé(s)`;
+  document.getElementById("bhavCounts").innerHTML=`${list.length} élèves · <b>${escapeHtml(n1)}</b> à surveiller · <b>${escapeHtml(n2)}</b> perturbateur(s) · <b>${escapeHtml(nSensitive)}</b> sensible(s) · <b>${escapeHtml(nProfile)}</b> profilé(s)`;
   renderBhavRelationsSummary(lvl);
   const body=document.getElementById("bhavBody");
   const rows=list.map((s,i)=>({s,i})).filter(({s})=>!filt||norm(s.nom+" "+s.prenom).includes(filt))
@@ -5309,20 +5635,20 @@ function renderBhav(){
     const canEditB = canEditBehaviourLevel(lvl);
     const disableB = canEditB ? '' : 'disabled';
     const rClass = v === 1 ? 'bhav-row-warn' : (v === 2 ? 'bhav-row-danger' : '');
-    return `<tr class="${rClass}"><td class="nm">${s.nom} <small>${s.prenom}</small></td><td style="color:var(--ink-soft)">${s.origine||"—"}</td>
-      <td><span class="seg" data-i="${i}">
-        <button data-v="0" class="${v===0?'on0':''}" ${disableB}>Neutre</button>
-        <button data-v="1" class="${v===1?'on1':''}" ${disableB}>À surveiller</button>
-        <button data-v="2" class="${v===2?'on2':''}" ${disableB}>Perturbateur</button>
+    return `<tr class="${escapeHtml(rClass)}"><td class="nm">${escapeHtml(s.nom)} <small>${escapeHtml(s.prenom)}</small></td><td style="color:var(--ink-soft)">${escapeHtml(s.origine||"—")}</td>
+      <td><span class="seg" data-i="${escapeHtml(i)}">
+        <button data-v="0" class="${v===0?'on0':''}" ${escapeHtml(disableB)}>Neutre</button>
+        <button data-v="1" class="${v===1?'on1':''}" ${escapeHtml(disableB)}>À surveiller</button>
+        <button data-v="2" class="${v===2?'on2':''}" ${escapeHtml(disableB)}>Perturbateur</button>
       </span></td>
-      <td><select class="bhav-profile" data-i="${i}" ${disableB}>
+      <td><select class="bhav-profile" data-i="${escapeHtml(i)}" ${escapeHtml(disableB)}>
         <option value="">—</option>
         <option value="autonome" ${meta.profile==="autonome"?"selected":""}>Autonome</option>
         <option value="fragile" ${meta.profile==="fragile"?"selected":""}>Fragile</option>
         <option value="moteur" ${meta.profile==="moteur"?"selected":""}>Moteur</option>
         <option value="cadre" ${meta.profile==="cadre"?"selected":""}>Besoin de cadre</option>
       </select></td>
-      <td><label class="tog ${meta.priority?'on':''}" style="margin:0"><input type="checkbox" class="bhav-sensitive" data-i="${i}" ${meta.priority?"checked":""} ${disableB}> Oui</label></td></tr>`;
+      <td><label class="tog ${meta.priority?'on':''}" style="margin:0"><input type="checkbox" class="bhav-sensitive" data-i="${escapeHtml(i)}" ${meta.priority?"checked":""} ${escapeHtml(disableB)}> Oui</label></td></tr>`;
   }).join("")||`<tr><td colspan="5" style="text-align:center;color:var(--ink-soft);padding:20px">Aucun élève ne correspond.</td></tr>`;
   
   body.querySelectorAll(".seg button").forEach(btn=>btn.onclick=()=>{
@@ -5371,8 +5697,8 @@ function renderBhavRelationsSummary(level) {
   host.innerHTML = `<div class="bhav-relations-head">
     <div class="bhav-relations-title">Contraintes relationnelles du niveau</div>
     <div class="bhav-relations-counts">
-      <span class="relation-count-pill">${separate} à séparer</span>
-      <span class="relation-count-pill">${together} à regrouper</span>
+      <span class="relation-count-pill">${escapeHtml(separate)} à séparer</span>
+      <span class="relation-count-pill">${escapeHtml(together)} à regrouper</span>
     </div>
   </div>
   <div class="bhav-relations-list">${listHtml}</div>`;
@@ -5391,7 +5717,7 @@ function renderScolaire() {
   if (select) {
     const wanted = levels.join("|");
     if (select.dataset.levels !== wanted) {
-      select.innerHTML = levels.map(lvl => `<option value="${lvl}">${levelDisplay(lvl)}</option>`).join("");
+      select.innerHTML = levels.map(lvl => `<option value="${escapeHtml(lvl)}">${escapeHtml(levelDisplay(lvl))}</option>`).join("");
       select.dataset.levels = wanted;
     }
     if (!select.value || !levels.includes(select.value)) {
@@ -5415,7 +5741,7 @@ function renderScolaire() {
 
   const countsEl = document.getElementById("scolaireCounts");
   if (countsEl) {
-    countsEl.innerHTML = `${list.length} élève(s) · <span style="color:var(--ok)"><b>${nBon}</b> Bon(s)</span> · <span style="color:var(--gold)"><b>${nMoyen}</b> Moyen(s)</span> · <span style="color:var(--bad)"><b>${nFaible}</b> Faible(s)</span>${nUndef ? ` · <b>${nUndef}</b> Non défini(s)` : ""}`;
+    countsEl.innerHTML = `${list.length} élève(s) · <span style="color:var(--ok)"><b>${escapeHtml(nBon)}</b> Bon(s)</span> · <span style="color:var(--gold)"><b>${escapeHtml(nMoyen)}</b> Moyen(s)</span> · <span style="color:var(--bad)"><b>${escapeHtml(nFaible)}</b> Faible(s)</span>${nUndef ? ` · <b>${escapeHtml(nUndef)}</b> Non défini(s)` : ""}`;
   }
 
   const body = document.getElementById("scolaireBody");
@@ -5437,10 +5763,10 @@ function renderScolaire() {
     return `<tr>
       <td class="nm">${escapeHtml(s.nom)} <small>${escapeHtml(s.prenom)}</small></td>
       <td style="color:var(--ink-soft)">${escapeHtml(s.origine || "—")}</td>
-      <td style="font-weight:600; font-family:monospace;">${avgGen}</td>
-      <td style="font-weight:600; font-family:monospace;">${avgHyper}</td>
-      <td class="academic-cell ${academicClass}">
-        <select class="scolaire-academic-select ${academicClass}" data-idx="${idx}" ${disableAttr} style="padding:4px 8px; border-radius:6px; border:1px solid var(--line); font-size:12.5px; width:100%; font-weight:600; background:var(--paper); color:var(--ink);">
+      <td style="font-weight:600; font-family:monospace;">${escapeHtml(avgGen)}</td>
+      <td style="font-weight:600; font-family:monospace;">${escapeHtml(avgHyper)}</td>
+      <td class="academic-cell ${escapeHtml(academicClass)}">
+        <select class="scolaire-academic-select ${escapeHtml(academicClass)}" data-idx="${escapeHtml(idx)}" ${escapeHtml(disableAttr)} style="padding:4px 8px; border-radius:6px; border:1px solid var(--line); font-size:12.5px; width:100%; font-weight:600; background:var(--paper); color:var(--ink);">
           <option value="" ${meta.academic === "" ? "selected" : ""}>Non défini</option>
           <option value="bon" ${meta.academic === "bon" ? "selected" : ""} style="color:var(--ok)">Bon</option>
           <option value="moyen" ${meta.academic === "moyen" ? "selected" : ""} style="color:var(--gold)">Moyen</option>
@@ -5843,7 +6169,7 @@ function updateCompareSelectors() {
   const b = document.getElementById("compareB");
   if (!a || !b) return;
   const versions = loadVersions();
-  const opts = versions.map((v,i)=>`<option value="${i}">${escapeHtml(versionLabel(v,i))}</option>`).join("");
+  const opts = versions.map((v,i)=>`<option value="${escapeHtml(i)}">${escapeHtml(versionLabel(v,i))}</option>`).join("");
   a.innerHTML = opts;
   b.innerHTML = opts;
   if (versions.length > 1) b.value = "1";
@@ -5923,9 +6249,9 @@ function renderVersionComparison() {
   const totalAdded = rows.reduce((a,r)=>a+r.added,0);
   const totalRemoved = rows.reduce((a,r)=>a+r.removed,0);
   out.innerHTML = `
-    <div class="diff-row"><b>Synthèse</b> · ${totalMoved} déplacement(s), ${totalAdded} ajout(s), ${totalRemoved} suppression(s)</div>
+    <div class="diff-row"><b>Synthèse</b> · ${escapeHtml(totalMoved)} déplacement(s), ${escapeHtml(totalAdded)} ajout(s), ${escapeHtml(totalRemoved)} suppression(s)</div>
     ${rows.map(r => `<div class="diff-row ${r.nowUnassigned ? 'bad' : (r.moved || r.added || r.removed ? 'warn' : '')}">
-      <b>${levelDisplay(r.level)}</b> · élèves ${r.aCount} → ${r.bCount} · déplacements ${r.moved} · ajoutés ${r.added} · supprimés ${r.removed}
+      <b>${escapeHtml(levelDisplay(r.level))}</b> · élèves ${escapeHtml(r.aCount)} → ${escapeHtml(r.bCount)} · déplacements ${escapeHtml(r.moved)} · ajoutés ${escapeHtml(r.added)} · supprimés ${escapeHtml(r.removed)}
       ${r.nowAssigned ? ` · ${r.nowAssigned} nouvellement affecté(s)` : ""}
       ${r.nowUnassigned ? ` · ${r.nowUnassigned} devenu(s) non affecté(s)` : ""}
     </div>`).join("")}
@@ -5947,14 +6273,14 @@ function renderVersions(){
     const d=new Date(v.savedAt), nb=v.data?Object.values(v.data.studentsByLevel||{}).reduce((a,l)=>a+l.length,0):0;
     const hasRes=v.result?` · répartition ${v.result.level} enregistrée`:"";
     return `<div class="vrow"><div class="vinfo">
-        <div class="vname">${v._auto?"⏱ ":""}${v.name||"(sans nom)"}</div>
-        <div class="vmeta">${d.toLocaleDateString('fr-FR')} ${d.toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'})} · ${nb} élèves${hasRes}</div>
+        <div class="vname">${v._auto?"⏱ ":""}${escapeHtml(v.name||"(sans nom)")}</div>
+        <div class="vmeta">${escapeHtml(d.toLocaleDateString('fr-FR'))} ${escapeHtml(d.toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'}))} · ${escapeHtml(nb)} élèves${escapeHtml(hasRes)}</div>
       </div>
       <div class="vacts">
-        <button class="btn ghost sm" data-act="load" data-i="${i}">Charger</button>
-        <button class="btn ghost sm" data-act="exp" data-i="${i}">⬇ .json</button>
-        ${v._auto?"":`<button class="btn ghost sm" data-act="ren" data-i="${i}">Renommer</button>`}
-        <button class="btn ghost sm" data-act="del" data-i="${i}" style="color:var(--bad)">Suppr.</button>
+        <button class="btn ghost sm" data-act="load" data-i="${escapeHtml(i)}">Charger</button>
+        <button class="btn ghost sm" data-act="exp" data-i="${escapeHtml(i)}">⬇ .json</button>
+        ${v._auto?"":`<button class="btn ghost sm" data-act="ren" data-i="${escapeHtml(i)}">Renommer</button>`}
+        <button class="btn ghost sm" data-act="del" data-i="${escapeHtml(i)}" style="color:var(--bad)">Suppr.</button>
       </div></div>`;
   }).join("");
   listEl.querySelectorAll("button").forEach(b=>b.onclick=()=>{
@@ -6040,11 +6366,11 @@ async function renderServerVersions() {
       return `<div class="vrow ${v.automatic ? 'server-version-auto' : ''}">
         <div class="vinfo">
           <div class="vname">${escapeHtml(v.name || "Sauvegarde serveur")}</div>
-          <div class="vmeta">${when} · ${escapeHtml(v.username || "—")} (${roleLabel}) · ${v.studentCount || 0} élèves${v.level ? ` · ${levelDisplay(v.level)}` : ""}</div>
+          <div class="vmeta">${escapeHtml(when)} · ${escapeHtml(v.username || "—")} (${escapeHtml(roleLabel)}) · ${escapeHtml(v.studentCount || 0)} élèves${v.level ? ` · ${levelDisplay(v.level)}` : ""}</div>
         </div>
         <div class="vacts">
-          ${currentUserRole === 'guru' ? `<button class="btn gold sm" data-restore-server-version="${v.id}">Restaurer</button>` : ""}
-          <button class="btn ghost sm" data-server-version="${v.id}">⬇ .json</button>
+          ${currentUserRole === 'guru' ? `<button class="btn gold sm" data-restore-server-version="${escapeHtml(v.id)}">Restaurer</button>` : ""}
+          <button class="btn ghost sm" data-server-version="${escapeHtml(v.id)}">⬇ .json</button>
         </div>
       </div>`;
     }).join("");
@@ -6145,8 +6471,8 @@ function updateStudentModalPermissions() {
   const title = document.querySelector("#studentsModalOverlay .modal-header h3");
   if (title) {
     title.innerHTML = relationOnly
-      ? `Contraintes relationnelles (<span id="studentModalLevelTitle">${state.level ? state.level.replace('e', 'ème') : ''}</span>)`
-      : `Gérer la liste des élèves (<span id="studentModalLevelTitle">${state.level ? state.level.replace('e', 'ème') : ''}</span>)`;
+      ? `Contraintes relationnelles (<span id="studentModalLevelTitle">${escapeHtml(state.level ? state.level.replace('e', 'ème') : '')}</span>)`
+      : `Gérer la liste des élèves (<span id="studentModalLevelTitle">${escapeHtml(state.level ? state.level.replace('e', 'ème') : '')}</span>)`;
   }
 }
 
@@ -6159,7 +6485,7 @@ function renderStudentManagerList() {
   const canEditRelations = canEditRelationsLevel(state.level);
   
   document.getElementById("studentModalCount").textContent = list.length;
-  const opts = list.map((s,i)=>`<option value="${i}">${escapeHtml(s.nom)} ${escapeHtml(s.prenom||"")}</option>`).join("");
+  const opts = list.map((s,i)=>`<option value="${escapeHtml(i)}">${escapeHtml(s.nom)} ${escapeHtml(s.prenom||"")}</option>`).join("");
   if(relA) relA.innerHTML = opts;
   if(relB) relB.innerHTML = opts;
   renderRelationsList();
@@ -6179,22 +6505,22 @@ function renderStudentManagerList() {
     
     return `<div class="student-item-row">
       <div class="info">
-        <div class="name">${s.nom} ${s.prenom} <span style="color:${s.sexe==='F'?'var(--f)':'var(--m)'}">(${s.sexe})</span></div>
-        <div class="meta">Origine: <b>${s.origine || '—'}</b> · Options: ${optLabel} · Dispositifs: ${accLabel}</div>
+        <div class="name">${escapeHtml(s.nom)} ${escapeHtml(s.prenom)} <span style="color:${s.sexe==='F'?'var(--f)':'var(--m)'}">(${escapeHtml(s.sexe)})</span></div>
+        <div class="meta">Origine: <b>${escapeHtml(s.origine || '—')}</b> · Options: ${escapeHtml(optLabel)} · Dispositifs: ${escapeHtml(accLabel)}</div>
         <div class="student-meta-grid">
-          <select data-meta-idx="${origIdx}" data-meta-key="profile" ${canEditBehaviour ? "" : "disabled"}>
+          <select data-meta-idx="${escapeHtml(origIdx)}" data-meta-key="profile" ${canEditBehaviour ? "" : "disabled"}>
             <option value="">Profil pédagogique</option>
             <option value="autonome" ${meta.profile==="autonome"?"selected":""}>Autonome</option>
             <option value="fragile" ${meta.profile==="fragile"?"selected":""}>Fragile</option>
             <option value="moteur" ${meta.profile==="moteur"?"selected":""}>Moteur</option>
             <option value="cadre" ${meta.profile==="cadre"?"selected":""}>Besoin de cadre</option>
           </select>
-          <label class="tog ${meta.priority?'on':''}" style="margin:0"><input type="checkbox" data-meta-idx="${origIdx}" data-meta-key="priority" ${meta.priority?"checked":""} ${canEditBehaviour ? "" : "disabled"}> Sensible</label>
-          <input type="text" data-meta-idx="${origIdx}" data-meta-key="note" value="${escapeHtml(meta.note||"")}" placeholder="Note courte interne" ${canEditBehaviour ? "" : "disabled"}>
+          <label class="tog ${meta.priority?'on':''}" style="margin:0"><input type="checkbox" data-meta-idx="${escapeHtml(origIdx)}" data-meta-key="priority" ${meta.priority?"checked":""} ${canEditBehaviour ? "" : "disabled"}> Sensible</label>
+          <input type="text" data-meta-idx="${escapeHtml(origIdx)}" data-meta-key="note" value="${escapeHtml(meta.note||"")}" placeholder="Note courte interne" ${canEditBehaviour ? "" : "disabled"}>
         </div>
       </div>
       <div style="${isBehaviourRole(currentUserRole) ? "display:none" : ""}">
-        <button class="btn sm danger" onclick="deleteStudent(${origIdx})" title="Supprimer cet élève">🗑</button>
+        <button class="btn sm danger" onclick="deleteStudent(${escapeHtml(origIdx)})" title="Supprimer cet élève">🗑</button>
       </div>
     </div>`;
   }).join("");
@@ -6224,7 +6550,7 @@ function renderStudentManagerList() {
 	  if(!rels.length){host.innerHTML=`<div style="color:var(--ink-soft)">Aucune contrainte relationnelle.</div>`;return;}
 	  host.innerHTML=rels.map((r,i)=>`<div class="relation-chip">
 	    <span><b>${escapeHtml(relationStudentLabel(state.level,r.a))}</b> ${r.type==="separate"?"à séparer de":"à regrouper avec"} <b>${escapeHtml(relationStudentLabel(state.level,r.b))}</b></span>
-	    ${canEditRelationsLevel(state.level) ? `<button class="btn ghost sm" data-del-rel="${i}">Suppr.</button>` : ""}
+	    ${canEditRelationsLevel(state.level) ? `<button class="btn ghost sm" data-del-rel="${escapeHtml(i)}">Suppr.</button>` : ""}
 	  </div>`).join("");
   host.querySelectorAll("[data-del-rel]").forEach(btn=>btn.onclick=()=>{
     if (!canEditRelationsLevel(state.level)) return;
@@ -6410,7 +6736,12 @@ document.getElementById("guru2faToggleBtn").onclick = () => {
     method: "POST"
   }).then(res => {
     document.getElementById("guru2faSecret").textContent = res.secret;
-    document.getElementById("guru2faQr").src = `https://api.qrserver.com/v1/create-qr-code/?size=150x150&data=${encodeURIComponent(res.otpauthUrl)}`;
+    // QR code généré localement : le secret ne quitte pas le navigateur.
+    const qr = qrcode(0, "M");
+    qr.addData(res.otpauthUrl);
+    qr.make();
+    document.getElementById("guru2faQr").src = qr.createDataURL(4, 2);
+    document.getElementById("guru2faQr").alt = "QR code à scanner avec l'application d'authentification";
     document.getElementById("guru2faSetupArea").classList.remove("hidden");
   }).catch(err => {
     toast("Erreur d'initialisation 2FA : " + err.message);
@@ -6635,6 +6966,27 @@ function setPortalLoadingState(loading) {
 }
 
 // Liaisons d'événements du portail
+document.getElementById("portalCreateBtn").onclick = createSessionFromPortal;
+document.getElementById("saveEstablishmentBtn").onclick = saveEstablishmentSettings;
+document.getElementById("purgeSessionBtn").onclick = purgeCurrentSession;
+document.querySelectorAll("#estLevels input").forEach(cb => cb.addEventListener("change", () => cb.closest(".tog").classList.toggle("on", cb.checked)));
+document.getElementById("accessCodesOkBtn").onclick = () => {
+  if (accessCodesMode === "change") submitAccessCodesChange();
+  else closeAccessCodes();
+};
+document.getElementById("accessCodesCopyBtn").onclick = () => {
+  if (!accessCodesShown) return;
+  navigator.clipboard.writeText(accessCodesText(accessCodesShown)).then(() => toast("Codes copiés."), () => toast("Copie impossible : notez les codes."));
+};
+document.getElementById("accessCodesDownloadBtn").onclick = () => {
+  if (!accessCodesShown) return;
+  const blob = new Blob([accessCodesText(accessCodesShown) + "\n"], { type: "text/plain;charset=utf-8" });
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = `codes_${currentSessionCode}.txt`;
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+};
 function generateShareLinks() {
   if (!currentSessionCode) return;
   const base = window.location.origin + window.location.pathname;
@@ -6644,8 +6996,8 @@ function generateShareLinks() {
     <div style="background:var(--bg-soft);border:1px solid var(--line);border-radius:6px;padding:10px 12px;margin-bottom:4px;">
       <div style="display:flex;align-items:center;gap:8px;margin-bottom:8px;">
         <span style="font-weight:600;font-size:12.5px;">Lien commun (sans mot de passe)</span>
-        <input type="text" readonly value="${url}" style="flex:1;font-size:11px;border:none;background:transparent;outline:none;color:var(--ink-soft);" onclick="this.select()">
-        <button class="btn ghost" style="font-size:11px;padding:4px 8px;white-space:nowrap;" onclick="navigator.clipboard.writeText('${url}').then(()=>toast('Lien copié !'))">📋 Copier</button>
+        <input type="text" readonly value="${escapeHtml(url)}" style="flex:1;font-size:11px;border:none;background:transparent;outline:none;color:var(--ink-soft);" onclick="this.select()">
+        <button class="btn ghost" style="font-size:11px;padding:4px 8px;white-space:nowrap;" onclick="navigator.clipboard.writeText(${jsArg(url)}).then(()=>toast('Lien copié !'))">📋 Copier</button>
       </div>
       <p style="font-size:11.5px;color:var(--ink-soft);margin:0;">Le mot de passe n'est jamais inclus dans le lien et n'est pas réaffiché après enregistrement.</p>
     </div>`;
