@@ -1,0 +1,11 @@
+# Protection défensive si le dossier de l'application Node.js est placé par erreur sous une racine web Apache.
+# Sur O2Switch / cPanel, installez toujours l'application HORS de /public_html (ex. /home/compte/JJclasses).
+<FilesMatch "^(\.env.*|package(-lock)?\.json|app_status\.json|server\.js|admin-control\.sh|.*\.md|.*\.log)$">
+  <IfModule mod_authz_core.c>
+    Require all denied
+  </IfModule>
+  <IfModule !mod_authz_core.c>
+    Order allow,deny
+    Deny from all
+  </IfModule>
+</FilesMatch>

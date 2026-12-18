@@ -42,6 +42,12 @@
   .body h1 { font-size: 24px; font-weight: 800; letter-spacing: -.01em; }
   .body p { font-size: 15px; line-height: 1.6; color: var(--ink-soft); }
   .body strong { color: var(--ink); }
+  .custom-msg {
+    width: 100%; padding: 12px 14px; border-radius: 10px;
+    background: #fff6df; border: 1px solid #ecd9a6; color: #6e470b;
+    font-size: 14px; font-weight: 600; line-height: 1.5;
+  }
+  .custom-msg:empty { display: none; }
   .pill {
     margin-top: 8px; display: inline-flex; align-items: center; gap: 8px;
     font-size: 12.5px; font-weight: 700; color: var(--accent);
@@ -68,6 +74,7 @@
       <div class="lock">🔒</div>
       <h1>Application fermée</h1>
       <p>La confection des classes est actuellement <strong>indisponible</strong>.</p>
+      <div class="custom-msg" id="closedCustomMessage"><!--CLOSED_MESSAGE--></div>
       <p>Veuillez réessayer plus tard ou contacter l'administration de l'établissement.</p>
       <span class="pill"><span class="dot"></span> L'application est volontairement fermée pour protéger les données</span>
       <div class="detail">Collège Jean Jaurès · Gençay · Académie de Poitiers</div>

@@ -2,7 +2,26 @@ const express = require('express');
 const path = require('path');
 const fs = require('fs');
 const crypto = require('crypto');
+const { promisify } = require('util');
 const rateLimit = require('express-rate-limit');
+
+const pbkdf2Async = promisify(crypto.pbkdf2);
+
+function writeFileAtomic(filePath, content) {
+  const tmpPath = `${filePath}.tmp.${process.pid}.${Date.now()}`;
+  fs.writeFileSync(tmpPath, content, 'utf8');
+  fs.renameSync(tmpPath, filePath);
+}
+
+function escapeHtmlServer(value) {
+  return String(value ?? '').replace(/[&<>"']/g, ch => ({
+    '&': '&amp;',
+    '<': '&lt;',
+    '>': '&gt;',
+    '"': '&quot;',
+    "'": '&#39;',
+  }[ch]));
+}
 
 // Lecture du fichier .env (sans dépendance). Une variable déjà définie par l'hébergeur garde la priorité.
 (function loadDotEnv() {
@@ -110,7 +129,18 @@ app.use('/api/', apiLimiter);
 
 // Bloquer les fichiers sensibles AVANT express.static
 app.use((req, res, next) => {
-  const blockedPaths = ['/package.json', '/package-lock.json', '/.gitignore', '/README.md', '/README_Codex.md'];
+  const blockedPaths = [
+    '/package.json',
+    '/package-lock.json',
+    '/.gitignore',
+    '/.htaccess',
+    '/app_status.json',
+    '/admin-control.sh',
+    '/README.md',
+    '/README_Codex.md',
+    '/FERMETURE_APPLICATION.md',
+    '/INSTALLATION_O2SWITCH.md',
+  ];
   if (blockedPaths.includes(req.path)) {
     auditLog('BLOCKED_FILE_ACCESS', { file: req.path, ip: clientIp(req) });
     return res.status(403).json({ error: 'Acces refuse.' });
@@ -164,9 +194,64 @@ function basicAuthMiddleware(req, res, next) {
   }
 }
 
+// === Gestion du statut de l'application (ouverte/fermée) ===
+const APP_STATUS_FILE = path.join(DATA_DIR, 'app_status.json');
+const DEFAULT_APP_STATUS_FILE = path.join(__dirname, 'app_status.json');
+
+function loadAppStatus() {
+  for (const candidate of [APP_STATUS_FILE, DEFAULT_APP_STATUS_FILE]) {
+    try {
+      if (fs.existsSync(candidate)) {
+        const data = JSON.parse(fs.readFileSync(candidate, 'utf8'));
+        return { isOpen: !!data.isOpen, closedAt: data.closedAt, closedBy: data.closedBy, message: data.message };
+      }
+    } catch (_) {}
+  }
+  return { isOpen: true, closedAt: null, closedBy: null, message: null };
+}
+
+function saveAppStatus(status) {
+  try {
+    writeFileAtomic(APP_STATUS_FILE, JSON.stringify(status, null, 2));
+    auditLog('APP_STATUS_CHANGED', { details: `isOpen=${status.isOpen}` });
+  } catch (e) {
+    console.error('[ERROR] Impossible de sauvegarder app_status.json:', e.message);
+  }
+}
+
+let appStatus = loadAppStatus();
+
+function renderClosedHtml() {
+  const tpl = fs.readFileSync(path.join(__dirname, 'public', 'closed.html'), 'utf8');
+  const msg = appStatus.message ? escapeHtmlServer(appStatus.message) : '';
+  return tpl.replace('<!--CLOSED_MESSAGE-->', msg);
+}
+
+// Middleware : bloquer tout accès (y compris fichiers statiques) quand l'application est fermée
+function checkAppStatus(req, res, next) {
+  if (appStatus.isOpen) return next();
+  if (
+    req.path === '/admin-panel.html' ||
+    req.path.startsWith('/api/admin') ||
+    req.path === '/health' ||
+    req.path === '/logo-etablissement.png'
+  ) {
+    return next();
+  }
+  if (req.path.startsWith('/api/')) {
+    return res.status(503).json({
+      error: appStatus.message || 'Application temporairement fermée.',
+      closed: true,
+    });
+  }
+  return res.status(503).type('html').send(renderClosedHtml());
+}
+
 app.get('/admin-panel.html', basicAuthMiddleware, (req, res) => {
   res.sendFile(path.join(__dirname, 'public', 'admin-panel.html'));
 });
+
+app.use(checkAppStatus);
 
 app.use(express.static(path.join(__dirname, 'public')));
 
@@ -268,6 +353,12 @@ function hashPassword(password) {
   return `pbkdf2_sha256$210000$${salt}$${digest}`;
 }
 
+async function hashPasswordAsync(password) {
+  const salt = crypto.randomBytes(16).toString('hex');
+  const digest = (await pbkdf2Async(String(password), salt, 210000, 32, 'sha256')).toString('hex');
+  return `pbkdf2_sha256$210000$${salt}$${digest}`;
+}
+
 function verifyPassword(password, stored) {
   if (!stored) return false;
   if (typeof stored === 'string' && stored.startsWith('pbkdf2_sha256$')) {
@@ -278,8 +369,19 @@ function verifyPassword(password, stored) {
   return false;
 }
 
-function defaultAliasPasswordMatches(role, password, stored) {
-  if (role !== BEHAVIOUR_ROLE || !passwordIsDefault(role, stored)) return false;
+async function verifyPasswordAsync(password, stored) {
+  if (!stored) return false;
+  if (typeof stored === 'string' && stored.startsWith('pbkdf2_sha256$')) {
+    const [, iterations, salt, digest] = stored.split('$');
+    const candidate = await pbkdf2Async(String(password), salt, Number(iterations), 32, 'sha256');
+    return crypto.timingSafeEqual(Buffer.from(digest, 'hex'), candidate);
+  }
+  return false;
+}
+
+function defaultAliasPasswordMatches(role, password, stored, session = null) {
+  const isDefault = session ? defaultRolesOf(session).includes(role) : passwordIsDefault(role, stored);
+  if (role !== BEHAVIOUR_ROLE || !isDefault) return false;
   const normalized = String(password || '').toLowerCase().normalize('NFD')
     .replace(/[\u0300-\u036f]/g, '')
     .replace(/[^a-z0-9]/g, '');
@@ -288,6 +390,11 @@ function defaultAliasPasswordMatches(role, password, stored) {
 
 function verifyRolePassword(role, password, stored) {
   return verifyPassword(password, stored) || defaultAliasPasswordMatches(role, password, stored);
+}
+
+async function verifyRolePasswordAsync(role, password, stored, session = null) {
+  if (await verifyPasswordAsync(password, stored)) return true;
+  return defaultAliasPasswordMatches(role, password, stored, session);
 }
 
 function decodeBase32(str) {
@@ -306,11 +413,8 @@ function decodeBase32(str) {
   return Buffer.from(body);
 }
 
-function getTOTP(secret, timeOffset = 0) {
+function getTOTPForCounter(secret, counter) {
   const key = decodeBase32(secret);
-  const epoch = Math.floor(Date.now() / 1000);
-  const counter = Math.floor(epoch / 30) + timeOffset;
-
   const buf = Buffer.alloc(8);
   buf.writeUInt32BE(counter, 4);
 
@@ -328,10 +432,22 @@ function getTOTP(secret, timeOffset = 0) {
   return String(otp).padStart(6, '0');
 }
 
-function verifyTOTP(secret, code) {
+function getTOTP(secret, timeOffset = 0) {
+  const epoch = Math.floor(Date.now() / 1000);
+  return getTOTPForCounter(secret, Math.floor(epoch / 30) + timeOffset);
+}
+
+function verifyTOTP(secret, code, session = null) {
   const sanitizedCode = String(code || '').trim();
+  if (!/^\d{6}$/.test(sanitizedCode)) return false;
+  const baseCounter = Math.floor(Date.now() / 1000 / 30);
   for (let offset = -2; offset <= 2; offset++) {
-    if (getTOTP(secret, offset) === sanitizedCode) return true;
+    const step = baseCounter + offset;
+    if (session && Number.isFinite(session.lastTotpStep) && step <= session.lastTotpStep) continue;
+    if (safeEqual(getTOTPForCounter(secret, step), sanitizedCode)) {
+      if (session) session.lastTotpStep = step;
+      return true;
+    }
   }
   return false;
 }
@@ -377,10 +493,14 @@ function generateAccessCode() {
   }
 }
 
-function createSessionWithRandomCodes(code) {
+async function createSessionWithRandomCodesAsync(code) {
   const plain = {};
-  for (const role of Object.keys(defaultPasswords())) plain[role] = generateAccessCode();
-  loadedSessions[code] = normalizeLoadedSession({ levels: {}, passwords: plain });
+  const hashed = {};
+  for (const role of Object.keys(defaultPasswords())) {
+    plain[role] = generateAccessCode();
+    hashed[role] = await hashPasswordAsync(plain[role]);
+  }
+  loadedSessions[code] = normalizeLoadedSession({ levels: {}, passwords: hashed });
   loadedSessions[code]._lastAccessedAt = Date.now();
   loadedSessions[code]._defaultRoles = [];
   saveSession(code);
@@ -543,6 +663,7 @@ function normalizeLoadedSession(parsed) {
     users: {},
     lastBackupTime: parsed.lastBackupTime || 0,
     totpSecret: parsed.totpSecret || null,
+    lastTotpStep: Number.isFinite(parsed.lastTotpStep) ? parsed.lastTotpStep : null,
     establishment: normalizeEstablishment(parsed.establishment),
   };
 
@@ -627,6 +748,7 @@ function serializableSession(session) {
     serverVersions: Array.isArray(session.serverVersions) ? session.serverVersions.slice(0, SERVER_VERSIONS_LIMIT) : [],
     lastBackupTime: session.lastBackupTime || 0,
     totpSecret: session.totpSecret || null,
+    lastTotpStep: Number.isFinite(session.lastTotpStep) ? session.lastTotpStep : null,
     establishment: normalizeEstablishment(session.establishment),
   };
 }
@@ -656,9 +778,10 @@ function purgeSessionFiles(sessionCode) {
     });
     if (kept.length !== lines.length) {
       removed.logLines += lines.length - kept.length;
-      fs.writeFileSync(filePath, kept.join('\n'), 'utf8');
+      writeFileAtomic(filePath, kept.join('\n'));
     }
   }
+  closeSseClients(code);
   for (const [token, auth] of activeTokens.entries()) {
     if (auth.sessionCode === code) activeTokens.delete(token);
   }
@@ -692,21 +815,40 @@ function pruneBackups(sessionCode) {
 
 const sseClients = new Map();
 
-function sseSubscribe(sessionCode, res) {
+function sseSubscribe(sessionCode, client) {
   if (!sseClients.has(sessionCode)) sseClients.set(sessionCode, new Set());
-  sseClients.get(sessionCode).add(res);
+  sseClients.get(sessionCode).add(client);
 }
 
-function sseUnsubscribe(sessionCode, res) {
-  sseClients.get(sessionCode)?.delete(res);
+function sseUnsubscribe(sessionCode, client) {
+  sseClients.get(sessionCode)?.delete(client);
 }
 
-function notifySession(sessionCode, event, data) {
+function closeSseClients(sessionCode, predicate = () => true) {
+  const clients = sseClients.get(sessionCode);
+  if (!clients) return;
+  for (const client of [...clients]) {
+    if (predicate(client)) {
+      clients.delete(client);
+      try { client.res.end(); } catch (_) {}
+    }
+  }
+  if (!clients.size) sseClients.delete(sessionCode);
+}
+
+function closeAllSseClients() {
+  for (const sessionCode of [...sseClients.keys()]) {
+    closeSseClients(sessionCode);
+  }
+}
+
+function notifySession(sessionCode, event, data, level = null) {
   const clients = sseClients.get(sessionCode);
   if (!clients?.size) return;
   const payload = `event: ${event}\ndata: ${JSON.stringify(data)}\n\n`;
-  for (const res of clients) {
-    try { res.write(payload); } catch (_) { clients.delete(res); }
+  for (const client of [...clients]) {
+    if (level && !canAccessLevel(client.auth, level)) continue;
+    try { client.res.write(payload); } catch (_) { clients.delete(client); }
   }
 }
 
@@ -715,14 +857,14 @@ function saveSession(sessionCode) {
   if (!session) return;
 
   const plaintext = JSON.stringify(serializableSession(session), null, 2);
-  fs.writeFileSync(path.join(SESSIONS_DIR, `${sessionCode}.json`), encryptData(plaintext), 'utf8');
+  writeFileAtomic(path.join(SESSIONS_DIR, `${sessionCode}.json`), encryptData(plaintext));
 
   const now = Date.now();
   if (now - (session.lastBackupTime || 0) > 10 * 60 * 1000) {
     session.lastBackupTime = now;
     const dateStr = new Date().toISOString().replace(/:/g, '-').slice(0, 16).replace('T', '_');
     const backupPath = path.join(BACKUPS_DIR, `${sessionCode}_${dateStr}.json`);
-    fs.writeFileSync(backupPath, encryptData(plaintext), 'utf8');
+    writeFileAtomic(backupPath, encryptData(plaintext));
     pruneBackups(sessionCode);
   }
 }
@@ -771,7 +913,20 @@ function snapshotForLevel(entry, level, name) {
 }
 
 function addServerVersion(session, version) {
-  session.serverVersions = [version, ...(session.serverVersions || [])].slice(0, SERVER_VERSIONS_LIMIT);
+  const list = [version, ...(session.serverVersions || [])];
+  while (list.length > SERVER_VERSIONS_LIMIT) {
+    // Évincer d'abord la plus ancienne sauvegarde automatique ou de niveau avant une archive manuelle du Guru.
+    let idxToRemove = -1;
+    for (let i = list.length - 1; i >= 0; i--) {
+      if (list[i].automatic || list[i].role !== 'guru') {
+        idxToRemove = i;
+        break;
+      }
+    }
+    if (idxToRemove === -1) idxToRemove = list.length - 1;
+    list.splice(idxToRemove, 1);
+  }
+  session.serverVersions = list;
 }
 
 function maybeAutoServerVersion(session, entry, level, auth, reason) {
@@ -986,15 +1141,22 @@ function canAccessLevel(auth, level) {
   return auth.role === 'guru' || auth.role === 'reader' || auth.role === BEHAVIOUR_ROLE || auth.role === level;
 }
 
-function canEditBehaviour(auth, level) {
-  return auth.role === 'guru' || auth.role === BEHAVIOUR_ROLE || auth.role === level;
+function canEditBehaviour(auth, level, entry = null) {
+  if (auth.role === 'guru') return true;
+  const status = normalizeWorkflow(entry?.workflow).status;
+  if (status === 'validated') return false;
+  if (auth.role === BEHAVIOUR_ROLE) return true;
+  if (auth.role === level) return status === 'draft';
+  return false;
 }
 
 function canEditRelations(auth, level, entry = null) {
-  if (auth.role === 'guru' || auth.role === BEHAVIOUR_ROLE) return true;
-  if (auth.role !== level) return false;
+  if (auth.role === 'guru') return true;
   const status = normalizeWorkflow(entry?.workflow).status;
-  return status === 'draft';
+  if (status === 'validated') return false;
+  if (auth.role === BEHAVIOUR_ROLE) return true;
+  if (auth.role === level) return status === 'draft';
+  return false;
 }
 
 function normalizeBehaviourMap(value) {
@@ -1055,40 +1217,6 @@ function normalizeStudentMetaMap(value) {
   return out;
 }
 
-// === Gestion du statut de l'application (ouverte/fermée) ===
-const APP_STATUS_FILE = path.join(__dirname, 'app_status.json');
-
-function loadAppStatus() {
-  try {
-    if (fs.existsSync(APP_STATUS_FILE)) {
-      const data = JSON.parse(fs.readFileSync(APP_STATUS_FILE, 'utf8'));
-      return { isOpen: !!data.isOpen, closedAt: data.closedAt, closedBy: data.closedBy, message: data.message };
-    }
-  } catch (e) {}
-  return { isOpen: true, closedAt: null, closedBy: null, message: null };
-}
-
-function saveAppStatus(status) {
-  try {
-    fs.writeFileSync(APP_STATUS_FILE, JSON.stringify(status, null, 2), 'utf8');
-    auditLog('APP_STATUS_CHANGED', { details: `isOpen=${status.isOpen}` });
-  } catch (e) {
-    console.error('[ERROR] Impossible de sauvegarder app_status.json:', e.message);
-  }
-}
-
-let appStatus = loadAppStatus();
-
-// Middleware : vérifier si l'app est ouverte (sauf pour les endpoints d'administration)
-function checkAppStatus(req, res, next) {
-  if (!appStatus.isOpen && !req.path.startsWith('/api/admin')) {
-    return res.status(503).sendFile(path.join(__dirname, 'public', 'closed.html'));
-  }
-  next();
-}
-
-app.use(checkAppStatus);
-
 app.get('/api/config', (req, res) => {
   res.json(instanceConfig());
 });
@@ -1097,26 +1225,30 @@ app.get('/', (req, res) => {
   res.sendFile(path.join(__dirname, 'public', 'Outil_confection_classes copie.html'));
 });
 
-app.post('/api/sessions', sessionCreationLimiter, (req, res) => {
-  const requiredCreationCode = process.env.SESSION_CREATION_CODE || '';
-  if (requiredCreationCode && !safeEqual(String(req.body.creationCode || '').trim(), requiredCreationCode)) {
-    auditLog('SESSION_CREATION_REFUSED', { ip: clientIp(req), details: 'code de creation invalide' });
-    return res.status(403).json({ error: 'Code de création incorrect.', creationCodeRequired: true });
+app.post('/api/sessions', sessionCreationLimiter, async (req, res, next) => {
+  try {
+    const requiredCreationCode = process.env.SESSION_CREATION_CODE || '';
+    if (requiredCreationCode && !safeEqual(String(req.body.creationCode || '').trim(), requiredCreationCode)) {
+      auditLog('SESSION_CREATION_REFUSED', { ip: clientIp(req), details: 'code de creation invalide' });
+      return res.status(403).json({ error: 'Code de création incorrect.', creationCodeRequired: true });
+    }
+    const sessionCode = safeCode(req.body.sessionCode);
+    const username = String(req.body.username || 'Guru').trim().slice(0, 80) || 'Guru';
+    if (!sessionCode) return res.status(400).json({ error: 'Code de session invalide.' });
+    if (!/^[a-zA-Z0-9\-_]{3,50}$/.test(sessionCode)) {
+      auditLog('SESSION_CREATION_INVALID_FORMAT', { sessionCode, ip: clientIp(req) });
+      return res.status(400).json({ error: 'Code de session invalide : caracteres alphanumeriques, tirets et underscores seulement (3-50 caracteres).' });
+    }
+    const filePath = path.join(SESSIONS_DIR, `${sessionCode}.json`);
+    if (fs.existsSync(filePath) || loadedSessions[sessionCode]) return res.status(409).json({ error: 'Une session avec ce code existe deja.' });
+    const initialCodes = await createSessionWithRandomCodesAsync(sessionCode);
+    auditLog('SESSION_CREATED', { sessionCode, username, role: 'guru', ip: clientIp(req) });
+    const payload = openUserSession(req, res, { session: loadedSessions[sessionCode], sessionCode, username, role: 'guru' });
+    // Les codes en clair ne sont transmis qu'une seule fois, à la création.
+    res.status(201).json({ ok: true, ...payload, initialCodes });
+  } catch (err) {
+    next(err);
   }
-  const sessionCode = safeCode(req.body.sessionCode);
-  const username = String(req.body.username || 'Guru').trim().slice(0, 80) || 'Guru';
-  if (!sessionCode) return res.status(400).json({ error: 'Code de session invalide.' });
-  if (!/^[a-zA-Z0-9\-_]{3,50}$/.test(sessionCode)) {
-    auditLog('SESSION_CREATION_INVALID_FORMAT', { sessionCode, ip: clientIp(req) });
-    return res.status(400).json({ error: 'Code de session invalide : caracteres alphanumeriques, tirets et underscores seulement (3-50 caracteres).' });
-  }
-  const filePath = path.join(SESSIONS_DIR, `${sessionCode}.json`);
-  if (fs.existsSync(filePath) || loadedSessions[sessionCode]) return res.status(409).json({ error: 'Une session avec ce code existe deja.' });
-  const initialCodes = createSessionWithRandomCodes(sessionCode);
-  auditLog('SESSION_CREATED', { sessionCode, username, role: 'guru', ip: clientIp(req) });
-  const payload = openUserSession(req, res, { session: loadedSessions[sessionCode], sessionCode, username, role: 'guru' });
-  // Les codes en clair ne sont transmis qu'une seule fois, à la création.
-  res.status(201).json({ ok: true, ...payload, initialCodes });
 });
 
 app.get('/api/session/:code/events', authMiddleware, requireSession, (req, res) => {
@@ -1126,7 +1258,8 @@ app.get('/api/session/:code/events', authMiddleware, requireSession, (req, res) 
   res.flushHeaders();
   res.write(': connected\n\n');
 
-  sseSubscribe(req.sessionCode, res);
+  const clientEntry = { res, auth: req.auth };
+  sseSubscribe(req.sessionCode, clientEntry);
 
   const heartbeat = setInterval(() => {
     try { res.write(': ping\n\n'); } catch (_) { clearInterval(heartbeat); }
@@ -1134,71 +1267,81 @@ app.get('/api/session/:code/events', authMiddleware, requireSession, (req, res) 
 
   req.on('close', () => {
     clearInterval(heartbeat);
-    sseUnsubscribe(req.sessionCode, res);
+    sseUnsubscribe(req.sessionCode, clientEntry);
   });
 });
 
-app.post('/api/login', loginLimiter, (req, res) => {
-  const sessionCode = safeCode(req.body.sessionCode);
-  const password = String(req.body.password || '').trim();
-  const username = String(req.body.username || 'Enseignant').trim().slice(0, 80) || 'Enseignant';
+app.post('/api/login', loginLimiter, async (req, res, next) => {
+  try {
+    const sessionCode = safeCode(req.body.sessionCode);
+    const password = String(req.body.password || '').trim();
+    const username = String(req.body.username || 'Enseignant').trim().slice(0, 80) || 'Enseignant';
 
-  if (!sessionCode || !password) {
-    return res.status(400).json({ error: 'Code de session et mot de passe obligatoires.' });
-  }
-  if (isLoginLimited(req, sessionCode)) {
-    auditLog('AUTH_LIMITED', { sessionCode, username, ip: clientIp(req), details: 'trop de tentatives' });
-    return res.status(429).json({ error: 'Trop de tentatives. Reessayez dans quelques minutes.' });
-  }
-
-  const session = loadSession(sessionCode);
-  if (!session) {
-    // Plus de création implicite : la création passe par POST /api/sessions, avec des codes aléatoires.
-    auditLog('AUTH_UNKNOWN_SESSION', { sessionCode, username, ip: clientIp(req) });
-    return res.status(404).json({
-      error: 'Aucune session ne porte ce code.',
-      unknownSession: true,
-      creationCodeRequired: !!process.env.SESSION_CREATION_CODE,
-    });
-  }
-  const role = Object.keys(defaultPasswords()).find(key => verifyRolePassword(key, password, session.passwords[key]));
-
-  if (!role) {
-    recordLoginFailure(req, sessionCode);
-    auditLog('AUTH_FAILURE', { sessionCode, username, ip: clientIp(req), details: 'code invalide' });
-    return res.status(401).json({ error: 'Code d acces incorrect pour cette session.' });
-  }
-
-  if (role === 'guru' && session.totpSecret) {
-    const otp = req.body.otp;
-    if (!otp) {
-      return res.json({ require2FA: true });
+    if (!sessionCode || !password) {
+      return res.status(400).json({ error: 'Code de session et mot de passe obligatoires.' });
     }
-    if (!verifyTOTP(session.totpSecret, otp)) {
+    if (isLoginLimited(req, sessionCode)) {
+      auditLog('AUTH_LIMITED', { sessionCode, username, ip: clientIp(req), details: 'trop de tentatives' });
+      return res.status(429).json({ error: 'Trop de tentatives. Reessayez dans quelques minutes.' });
+    }
+
+    const session = loadSession(sessionCode);
+    if (!session) {
+      // Plus de création implicite : la création passe par POST /api/sessions, avec des codes aléatoires.
+      auditLog('AUTH_UNKNOWN_SESSION', { sessionCode, username, ip: clientIp(req) });
+      return res.status(404).json({
+        error: 'Aucune session ne porte ce code.',
+        unknownSession: true,
+        creationCodeRequired: !!process.env.SESSION_CREATION_CODE,
+      });
+    }
+    const roles = Object.keys(defaultPasswords());
+    const matches = await Promise.all(roles.map(async key => (
+      (await verifyRolePasswordAsync(key, password, session.passwords[key], session)) ? key : null
+    )));
+    const role = matches.find(Boolean) || null;
+
+    if (!role) {
       recordLoginFailure(req, sessionCode);
-      auditLog('AUTH_FAILURE', { sessionCode, username, ip: clientIp(req), details: 'code 2FA invalide' });
-      return res.status(401).json({ error: 'Code de double authentification incorrect.' });
+      auditLog('AUTH_FAILURE', { sessionCode, username, ip: clientIp(req), details: 'code invalide' });
+      return res.status(401).json({ error: 'Code d acces incorrect pour cette session.' });
     }
-  }
 
-  const defaults = defaultRolesOf(session);
-  if (defaults.includes(role) && role !== 'guru') {
-    recordLoginFailure(req, sessionCode);
-    auditLog('AUTH_DEFAULT_REFUSED', { sessionCode, username, role, ip: clientIp(req) });
-    return res.status(403).json({
-      error: "Ce code d'accès par défaut n'est plus accepté. Demandez au Guru de la session le code de votre profil.",
-      defaultCodeRefused: true,
-    });
-  }
-  const restricted = role === 'guru' && defaults.includes('guru');
+    if (role === 'guru' && session.totpSecret) {
+      const otp = req.body.otp;
+      if (!otp) {
+        return res.json({ require2FA: true });
+      }
+      if (!verifyTOTP(session.totpSecret, otp, session)) {
+        recordLoginFailure(req, sessionCode);
+        auditLog('AUTH_FAILURE', { sessionCode, username, ip: clientIp(req), details: 'code 2FA invalide ou rejoue' });
+        return res.status(401).json({ error: 'Code de double authentification incorrect.' });
+      }
+      saveSession(sessionCode);
+    }
 
-  clearLoginFailures(req, sessionCode);
-  auditLog('AUTH_SUCCESS', { sessionCode, username, role, ip: clientIp(req), details: restricted ? 'code guru par defaut : changement exige' : undefined });
-  res.json(openUserSession(req, res, { session, sessionCode, username, role, restricted }));
+    const defaults = defaultRolesOf(session);
+    if (defaults.includes(role) && role !== 'guru') {
+      recordLoginFailure(req, sessionCode);
+      auditLog('AUTH_DEFAULT_REFUSED', { sessionCode, username, role, ip: clientIp(req) });
+      return res.status(403).json({
+        error: "Ce code d'accès par défaut n'est plus accepté. Demandez au Guru de la session le code de votre profil.",
+        defaultCodeRefused: true,
+      });
+    }
+    const restricted = role === 'guru' && defaults.includes('guru');
+
+    clearLoginFailures(req, sessionCode);
+    auditLog('AUTH_SUCCESS', { sessionCode, username, role, ip: clientIp(req), details: restricted ? 'code guru par defaut : changement exige' : undefined });
+    res.json(openUserSession(req, res, { session, sessionCode, username, role, restricted }));
+  } catch (err) {
+    next(err);
+  }
 });
 
 app.post('/api/logout', authMiddleware, csrfMiddleware, (req, res) => {
   const session = loadSession(req.auth.sessionCode);
+  closeSseClients(req.auth.sessionCode, c => c.auth.token === req.auth.token);
   if (!session) {
     activeTokens.delete(req.auth.token);
     res.clearCookie('cc_session', { path: '/' });
@@ -1272,6 +1415,10 @@ app.put('/api/session/:code/level/:level', authMiddleware, csrfMiddleware, requi
     return res.status(409).json({ error: `Niveau verrouille par ${entry.lock.username}.` });
   }
 
+  if (req.body.state !== null && req.body.state !== undefined && (typeof req.body.state !== 'object' || Array.isArray(req.body.state))) {
+    return res.status(400).json({ error: 'Format d etat invalide.' });
+  }
+
   const forceUpdate = req.body.force === true;
   const baseRevision = Number(req.body.baseRevision ?? entry.revision);
   if (!forceUpdate && entry.revision && baseRevision !== entry.revision) {
@@ -1301,7 +1448,7 @@ app.put('/api/session/:code/level/:level', authMiddleware, csrfMiddleware, requi
   maybeAutoServerVersion(session, entry, level, req.auth, 'sauvegarde');
   saveSession(req.sessionCode);
   auditLog('UPDATE_LEVEL', { sessionCode: req.sessionCode, username: req.auth.username, role: req.auth.role, ip: clientIp(req), details: `level=${level} rev=${entry.revision}` });
-  notifySession(req.sessionCode, 'level_updated', { level, revision: entry.revision, updatedAt: entry.updatedAt, updatedBy: entry.updatedBy });
+  notifySession(req.sessionCode, 'level_updated', { level, revision: entry.revision, updatedAt: entry.updatedAt, updatedBy: entry.updatedBy }, level);
 
   res.json({
     ok: true,
@@ -1318,11 +1465,15 @@ app.put('/api/session/:code/level/:level/behaviour', authMiddleware, csrfMiddlew
   const level = req.params.level;
   const session = req.sessionData;
   const entry = ensureLevel(session, level);
-  if (!canEditBehaviour(req.auth, level)) {
+  if (!canEditBehaviour(req.auth, level, entry)) {
     return res.status(403).json({ error: `Vous ne pouvez pas modifier le comportement du niveau ${level}.` });
   }
   if (!entry.state || entry.state._type !== 'confection-classes-version') {
     return res.status(400).json({ error: 'Aucun etat de niveau disponible pour enregistrer le comportement.' });
+  }
+
+  if (req.body.state !== null && req.body.state !== undefined && (typeof req.body.state !== 'object' || Array.isArray(req.body.state))) {
+    return res.status(400).json({ error: 'Format d etat invalide.' });
   }
 
   const forceUpdate = req.body.force === true;
@@ -1363,7 +1514,7 @@ app.put('/api/session/:code/level/:level/behaviour', authMiddleware, csrfMiddlew
     ip: clientIp(req),
     details: `level=${level} rev=${entry.revision}`,
   });
-  notifySession(req.sessionCode, 'level_updated', { level, revision: entry.revision, updatedAt: entry.updatedAt, updatedBy: entry.updatedBy });
+  notifySession(req.sessionCode, 'level_updated', { level, revision: entry.revision, updatedAt: entry.updatedAt, updatedBy: entry.updatedBy }, level);
 
   res.json({
     ok: true,
@@ -1385,6 +1536,10 @@ app.put('/api/session/:code/level/:level/relations', authMiddleware, csrfMiddlew
   }
   if (!entry.state || entry.state._type !== 'confection-classes-version') {
     return res.status(400).json({ error: 'Aucun etat de niveau disponible pour enregistrer les contraintes relationnelles.' });
+  }
+
+  if (req.body.state !== null && req.body.state !== undefined && (typeof req.body.state !== 'object' || Array.isArray(req.body.state))) {
+    return res.status(400).json({ error: 'Format d etat invalide.' });
   }
 
   const forceUpdate = req.body.force === true;
@@ -1423,7 +1578,7 @@ app.put('/api/session/:code/level/:level/relations', authMiddleware, csrfMiddlew
     ip: clientIp(req),
     details: `level=${level} rev=${entry.revision}`,
   });
-  notifySession(req.sessionCode, 'level_updated', { level, revision: entry.revision, updatedAt: entry.updatedAt, updatedBy: entry.updatedBy });
+  notifySession(req.sessionCode, 'level_updated', { level, revision: entry.revision, updatedAt: entry.updatedAt, updatedBy: entry.updatedBy }, level);
 
   res.json({
     ok: true,
@@ -1463,7 +1618,7 @@ app.post('/api/session/:code/level/:level/restore', authMiddleware, csrfMiddlewa
 
   saveSession(req.sessionCode);
   auditLog('RESTORE_LEVEL', { sessionCode: req.sessionCode, username: req.auth.username, role: req.auth.role, ip: clientIp(req), details: `level=${level}` });
-  notifySession(req.sessionCode, 'level_updated', { level, revision: entry.revision, updatedAt: entry.updatedAt, updatedBy: entry.updatedBy });
+  notifySession(req.sessionCode, 'level_updated', { level, revision: entry.revision, updatedAt: entry.updatedAt, updatedBy: entry.updatedBy }, level);
   res.json({ ok: true, level, state: entry.state, revision: entry.revision, hasHistory: entry.history.length > 0 });
 });
 
@@ -1503,7 +1658,7 @@ app.put('/api/session/:code/level/:level/workflow', authMiddleware, csrfMiddlewa
     ip: clientIp(req),
     details: `level=${level} action=${action} status=${entry.workflow.status}`,
   });
-  notifySession(req.sessionCode, 'workflow_updated', { level, workflow: entry.workflow });
+  notifySession(req.sessionCode, 'workflow_updated', { level, workflow: entry.workflow }, level);
   res.json({ ok: true, level, workflow: entry.workflow, locks: publicLocks(session, req.auth) });
 });
 
@@ -1594,7 +1749,7 @@ app.post('/api/session/:code/level/:level/comments', authMiddleware, csrfMiddlew
     ip: clientIp(req),
     details: `level=${level}`,
   });
-  notifySession(req.sessionCode, 'comment_added', { level, comment });
+  notifySession(req.sessionCode, 'comment_added', { level, comment }, level);
   res.json({ ok: true, comment, commentCount: entry.comments.length });
 });
 
@@ -1614,40 +1769,45 @@ app.put('/api/session/:code/level/:level/guru-note', authMiddleware, csrfMiddlew
   res.json({ ok: true, level, guruNote: entry.guruNote });
 });
 
-app.put('/api/session/:code/passwords', authMiddleware, csrfMiddleware, requireSession, (req, res) => {
-  if (req.auth.role !== 'guru') return res.status(403).json({ error: 'Seul le Guru peut modifier les codes.' });
-  const incoming = req.body.passwords || {};
-  const session = req.sessionData;
-  if (req.auth.restricted && !String(incoming.guru || '').trim()) {
-    return res.status(400).json({ error: 'Choisissez d abord un nouveau code Guru.' });
-  }
-  const updates = {};
-  for (const role of Object.keys(defaultPasswords())) {
-    const value = String(incoming[role] || '').trim();
-    if (value) {
-      const reason = weakPasswordReason(role, value);
-      if (reason) return res.status(400).json({ error: `Code ${role} trop faible : ${reason}.` });
-      updates[role] = value;
+app.put('/api/session/:code/passwords', authMiddleware, csrfMiddleware, requireSession, async (req, res, next) => {
+  try {
+    if (req.auth.role !== 'guru') return res.status(403).json({ error: 'Seul le Guru peut modifier les codes.' });
+    const incoming = req.body.passwords || {};
+    const session = req.sessionData;
+    if (req.auth.restricted && !String(incoming.guru || '').trim()) {
+      return res.status(400).json({ error: 'Choisissez d abord un nouveau code Guru.' });
     }
-  }
-  const changed = Object.keys(updates);
-  if (!changed.length) return res.status(400).json({ error: 'Aucun nouveau code saisi.' });
-  for (const role of changed) session.passwords[role] = hashPassword(updates[role]);
-  delete session._defaultRoles;
-  // Les personnes connectées avec un code qui vient de changer doivent se reconnecter.
-  let revoked = 0;
-  for (const [token, auth] of activeTokens.entries()) {
-    if (auth.sessionCode === req.sessionCode && token !== req.auth.token && changed.includes(auth.role)) {
-      activeTokens.delete(token);
-      delete session.users[token];
-      revoked += 1;
+    const updates = {};
+    for (const role of Object.keys(defaultPasswords())) {
+      const value = String(incoming[role] || '').trim();
+      if (value) {
+        const reason = weakPasswordReason(role, value);
+        if (reason) return res.status(400).json({ error: `Code ${role} trop faible : ${reason}.` });
+        updates[role] = value;
+      }
     }
+    const changed = Object.keys(updates);
+    if (!changed.length) return res.status(400).json({ error: 'Aucun nouveau code saisi.' });
+    for (const role of changed) session.passwords[role] = await hashPasswordAsync(updates[role]);
+    delete session._defaultRoles;
+    // Les personnes connectées avec un code qui vient de changer doivent se reconnecter.
+    let revoked = 0;
+    for (const [token, auth] of activeTokens.entries()) {
+      if (auth.sessionCode === req.sessionCode && token !== req.auth.token && changed.includes(auth.role)) {
+        closeSseClients(req.sessionCode, c => c.auth.token === token);
+        activeTokens.delete(token);
+        delete session.users[token];
+        revoked += 1;
+      }
+    }
+    const own = activeTokens.get(req.auth.token);
+    if (own && !defaultRolesOf(session).includes('guru')) own.restricted = false;
+    saveSession(req.sessionCode);
+    auditLog('UPDATE_PASSWORDS', { sessionCode: req.sessionCode, username: req.auth.username, role: req.auth.role, ip: clientIp(req), details: `roles=${changed.join('|')} deconnectes=${revoked}` });
+    res.json({ ok: true, changed, revoked, security: securityPayload(session, req.auth) });
+  } catch (err) {
+    next(err);
   }
-  const own = activeTokens.get(req.auth.token);
-  if (own && !defaultRolesOf(session).includes('guru')) own.restricted = false;
-  saveSession(req.sessionCode);
-  auditLog('UPDATE_PASSWORDS', { sessionCode: req.sessionCode, username: req.auth.username, role: req.auth.role, ip: clientIp(req), details: `roles=${changed.join('|')} deconnectes=${revoked}` });
-  res.json({ ok: true, changed, revoked, security: securityPayload(session, req.auth) });
 });
 
 app.put('/api/session/:code/establishment', authMiddleware, csrfMiddleware, requireSession, (req, res) => {
@@ -1672,7 +1832,7 @@ app.delete('/api/session/:code', authMiddleware, csrfMiddleware, requireSession,
   res.json({ ok: true, removed });
 });
 
-app.post('/api/session/:code/2fa/setup', authMiddleware, requireSession, (req, res) => {
+app.post('/api/session/:code/2fa/setup', authMiddleware, csrfMiddleware, requireSession, (req, res) => {
   if (req.auth.role !== 'guru') return res.status(403).json({ error: 'Acces refuse.' });
   const secret = generateBase32Secret();
   const otpauthUrl = `otpauth://totp/ClassesConfection:${req.sessionCode}?secret=${secret}&issuer=ClassesConfection`;
@@ -1702,6 +1862,7 @@ app.post('/api/session/:code/2fa/disable', authMiddleware, csrfMiddleware, requi
     }
   }
   req.sessionData.totpSecret = null;
+  req.sessionData.lastTotpStep = null;
   saveSession(req.sessionCode);
   auditLog('DISABLE_2FA', { sessionCode: req.sessionCode, username: req.auth.username, role: req.auth.role, ip: clientIp(req) });
   res.json({ ok: true, security: securityPayload(req.sessionData, req.auth) });
@@ -1727,7 +1888,12 @@ app.get('/api/session/:code/export', authMiddleware, requireSession, (req, res) 
 });
 
 app.get('/api/session/:code/server-versions', authMiddleware, requireSession, (req, res) => {
-  const versions = (req.sessionData.serverVersions || []).map(v => ({
+  const visible = (req.sessionData.serverVersions || []).filter(v => {
+    if (req.auth.role === 'guru' || req.auth.role === 'reader') return true;
+    if (ALLOWED_LEVELS.has(req.auth.role)) return v.level === req.auth.role;
+    return false;
+  });
+  const versions = visible.map(v => ({
     id: v.id,
     name: v.name,
     savedAt: v.savedAt,
@@ -1743,6 +1909,12 @@ app.get('/api/session/:code/server-versions', authMiddleware, requireSession, (r
 app.post('/api/session/:code/server-versions', authMiddleware, csrfMiddleware, requireSession, (req, res) => {
   if (req.auth.role !== 'guru' && !ALLOWED_LEVELS.has(req.auth.role)) {
     return res.status(403).json({ error: 'Ce profil ne peut pas creer de sauvegarde serveur.' });
+  }
+  if (req.auth.role !== 'guru') {
+    const levelEntry = ensureLevel(req.sessionData, req.auth.role);
+    if (!canEdit(req.auth, req.auth.role, levelEntry)) {
+      return res.status(403).json({ error: `Le niveau ${req.auth.role} est en lecture seule.` });
+    }
   }
   const snapshot = req.body.snapshot;
   if (!snapshot || snapshot._type !== 'confection-classes-version') {
@@ -1852,6 +2024,7 @@ app.post('/api/session/:code/disconnect-others', authMiddleware, csrfMiddleware,
   let disconnected = 0;
   for (const [token, auth] of activeTokens.entries()) {
     if (auth.sessionCode === req.sessionCode && token !== req.auth.token) {
+      closeSseClients(req.sessionCode, c => c.auth.token === token);
       activeTokens.delete(token);
       delete session.users[token];
       disconnected += 1;
@@ -1946,6 +2119,14 @@ app.post('/api/admin/purge', adminAuthMiddleware, express.json(), (req, res) => 
       }
     }
 
+    // Supprimer les journaux d'activité existants
+    if (fs.existsSync(LOGS_DIR)) {
+      for (const file of fs.readdirSync(LOGS_DIR)) {
+        const logPath = path.join(LOGS_DIR, file);
+        if (fs.statSync(logPath).isFile()) fs.unlinkSync(logPath);
+      }
+    }
+
     // Réinitialiser l'état de l'app
     appStatus = {
       isOpen: true,
@@ -1956,10 +2137,12 @@ app.post('/api/admin/purge', adminAuthMiddleware, express.json(), (req, res) => 
     saveAppStatus(appStatus);
 
     // Vider les sessions en mémoire et déconnecter tout le monde
+    closeAllSseClients();
     for (const code of Object.keys(loadedSessions)) {
       delete loadedSessions[code];
     }
     activeTokens.clear();
+    loginFailures.clear();
 
     auditLog('DATA_PURGED', { ip: clientIp(req) });
     res.json({ ok: true, message: 'Toutes les données ont été supprimées.' });
@@ -1987,15 +2170,9 @@ function getDirSize(dirPath) {
 }
 
 app.get('/health', (req, res) => {
-  const sessionsSize = getDirSize(SESSIONS_DIR);
-  const logsSize = getDirSize(LOGS_DIR);
   res.json({
     status: 'UP',
     timestamp: new Date().toISOString(),
-    uptime: process.uptime(),
-    memory: process.memoryUsage(),
-    sessionsSize,
-    logsSize,
     appStatus: appStatus.isOpen ? 'open' : 'closed',
   });
 });

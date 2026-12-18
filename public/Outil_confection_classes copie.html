@@ -29,6 +29,10 @@
     --warn: #b35e13;
     --bad: #b53535;
     --bad-light: #fff0f0;
+    --good: var(--ok);
+    --good-light: var(--ok-light);
+    --body: var(--paper);
+    --bg-soft: var(--paper-2);
     --c0: #2f7d83; --c1: #7c6fb0; --c2: #b8694d; --c3: #4f8d58; --c4: #9b6a9a; --c5: #60758f;
     --radius: 13px;
     --radius-sm: 10px;
@@ -758,6 +762,7 @@
   
   @media print {
     body { background: #fff; }
+    body:has(.idle-lock.active) .wrap, body:has(.portal-overlay.active) .wrap, .idle-lock, .portal-overlay { display: none !important; }
     .step, .res-actions, .gen-bar, footer, .warnbox, .stamp, nav.tabs, .toast, .top-controls, .sync-widget, .options-analysis { display: none !important; }
     .wrap { max-width: none; padding: 0; }
     .columns { display: block; }
@@ -1291,7 +1296,7 @@
         <button class="btn sm accent" id="guru2faToggleBtn">Configurer la 2FA</button>
         <div id="guru2faDisableArea" class="hidden" style="margin-top:10px;">
           <input type="text" id="guru2faDisableCode" placeholder="Code OTP actuel" maxlength="6" style="padding:6px; font-size:13px; width:120px; margin-right:10px;">
-          <button class="btn sm bad" id="guru2faDisableBtn">Désactiver la 2FA</button>
+          <button class="btn sm danger" id="guru2faDisableBtn">Désactiver la 2FA</button>
         </div>
       </div>
     </div>
@@ -1538,55 +1543,54 @@
 const DEMO = {
   "students": {
     "5e": [
-      {"nom": "AUPRÊTRE", "prenom": "Leila", "sexe": "F", "origine": "6A", "acc": "", "lv2": "", "latin": "", "cham": "", "chorale": "", "options": ""},
-      {"nom": "BENG BOUMTJE", "prenom": "Eryka", "sexe": "F", "origine": "6A", "acc": "", "lv2": "", "latin": "", "cham": "", "chorale": "CHANT CHORAL COLLECT", "options": "CHANT CHORAL COLLECT"},
-      {"nom": "BIBAUD JAMAULT", "prenom": "Solam", "sexe": "M", "origine": "6A", "acc": "", "lv2": "", "latin": "", "cham": "", "chorale": "", "options": ""},
-      {"nom": "BOUCHET", "prenom": "Louis", "sexe": "M", "origine": "6A", "acc": "", "lv2": "", "latin": "", "cham": "", "chorale": "", "options": ""},
-      {"nom": "CANTIN", "prenom": "Margaux", "sexe": "F", "origine": "6A", "acc": "", "lv2": "", "latin": "", "cham": "", "chorale": "", "options": ""},
-      {"nom": "CAUQUI", "prenom": "Matéo", "sexe": "M", "origine": "6A", "acc": "", "lv2": "", "latin": "", "cham": "", "chorale": "", "options": ""},
-      {"nom": "CORNUAU", "prenom": "Nathan", "sexe": "M", "origine": "6A", "acc": "PPS - Médical", "lv2": "", "latin": "", "cham": "", "chorale": "", "options": ""},
-      {"nom": "GERMAIN", "prenom": "Ethan", "sexe": "M", "origine": "6A", "acc": "", "lv2": "", "latin": "", "cham": "", "chorale": "", "options": ""},
-      {"nom": "GILLES", "prenom": "Sophie", "sexe": "F", "origine": "6A", "acc": "", "lv2": "", "latin": "", "cham": "", "chorale": "CHANT CHORAL COLLECT", "options": "CHANT CHORAL COLLECT"},
-      {"nom": "GOUTELLE", "prenom": "Léon", "sexe": "M", "origine": "6A", "acc": "", "lv2": "", "latin": "", "cham": "", "chorale": "", "options": ""},
-      {"nom": "GUENET", "prenom": "Célestin", "sexe": "M", "origine": "6A", "acc": "", "lv2": "", "latin": "", "cham": "", "chorale": "", "options": ""},
-      {"nom": "LAROCHE", "prenom": "Mattias", "sexe": "M", "origine": "6A", "acc": "", "lv2": "", "latin": "", "cham": "", "chorale": "", "options": ""},
-      {"nom": "LARRIEU LAHARGUE", "prenom": "Eva", "sexe": "F", "origine": "6A", "acc": "", "lv2": "", "latin": "", "cham": "", "chorale": "", "options": ""},
-      {"nom": "LECLERC", "prenom": "Elena", "sexe": "F", "origine": "6A", "acc": "PAP", "lv2": "", "latin": "", "cham": "", "chorale": "CHANT CHORAL COLLECT", "options": "CHANT CHORAL COLLECT"},
-      {"nom": "LLOPIS", "prenom": "Ethan", "sexe": "M", "origine": "6A", "acc": "", "lv2": "", "latin": "", "cham": "", "chorale": "CHANT CHORAL COLLECT", "options": "CHANT CHORAL COLLECT"},
-      {"nom": "MALLET", "prenom": "Côme", "sexe": "M", "origine": "6A", "acc": "PAP", "lv2": "", "latin": "", "cham": "", "chorale": "", "options": ""},
-      {"nom": "METAYER", "prenom": "Méline", "sexe": "F", "origine": "6A", "acc": "", "lv2": "", "latin": "", "cham": "", "chorale": "", "options": ""},
-      {"nom": "MORISSET", "prenom": "Louna", "sexe": "F", "origine": "6A", "acc": "", "lv2": "", "latin": "", "cham": "", "chorale": "", "options": ""},
-      {"nom": "NAPIÉRALA", "prenom": "Maëlys", "sexe": "F", "origine": "6A", "acc": "", "lv2": "", "latin": "", "cham": "", "chorale": "CHANT CHORAL COLLECT", "options": "CHANT CHORAL COLLECT"},
-      {"nom": "NEUILLE", "prenom": "Eric", "sexe": "M", "origine": "6A", "acc": "PPS - Dyspraxie", "lv2": "", "latin": "", "cham": "", "chorale": "", "options": ""},
-      {"nom": "PASQUAY PARANT", "prenom": "Louise", "sexe": "F", "origine": "6A", "acc": "", "lv2": "", "latin": "", "cham": "", "chorale": "CHANT CHORAL COLLECT", "options": "CHANT CHORAL COLLECT"},
-      {"nom": "THEVENET", "prenom": "Lya", "sexe": "F", "origine": "6A", "acc": "", "lv2": "", "latin": "", "cham": "", "chorale": "CHANT CHORAL COLLECT", "options": "CHANT CHORAL COLLECT"},
-      {"nom": "TRILLAUD", "prenom": "Mathis", "sexe": "M", "origine": "6A", "acc": "", "lv2": "", "latin": "", "cham": "", "chorale": "CHANT CHORAL COLLECT", "options": "CHANT CHORAL COLLECT"},
-      {"nom": "BACLE", "prenom": "Bastien", "sexe": "M", "origine": "6B", "acc": "", "lv2": "", "latin": "", "cham": "", "chorale": "", "options": ""},
-      {"nom": "BAUDIN", "prenom": "Lanna", "sexe": "F", "origine": "6B", "acc": "", "lv2": "", "latin": "", "cham": "", "chorale": "", "options": ""},
-      {"nom": "BERENGER BONIN", "prenom": "Lola", "sexe": "F", "origine": "6B", "acc": "", "lv2": "", "latin": "", "cham": "", "chorale": "CHANT CHORAL COLLECT", "options": "CHANT CHORAL COLLECT"},
-      {"nom": "BERNARDEAU", "prenom": "Jade", "sexe": "F", "origine": "6B", "acc": "", "lv2": "", "latin": "", "cham": "", "chorale": "CHANT CHORAL COLLECT", "options": "CHANT CHORAL COLLECT"},
-      {"nom": "BERNARDEAU", "prenom": "Obeline", "sexe": "F", "origine": "6B", "acc": "", "lv2": "", "latin": "", "cham": "", "chorale": "CHANT CHORAL COLLECT", "options": "CHANT CHORAL COLLECT"},
-      {"nom": "BOUTET", "prenom": "Lilou", "sexe": "F", "origine": "6B", "acc": "", "lv2": "", "latin": "", "cham": "", "chorale": "CHANT CHORAL COLLECT", "options": "CHANT CHORAL COLLECT"},
-      {"nom": "BRISSON", "prenom": "Sam", "sexe": "M", "origine": "6B", "acc": "", "lv2": "", "latin": "", "cham": "", "chorale": "", "options": ""},
-      {"nom": "BROUWERS", "prenom": "Arthur", "sexe": "M", "origine": "6B", "acc": "", "lv2": "", "latin": "", "cham": "", "chorale": "", "options": ""},
-      {"nom": "COTTINEAU", "prenom": "Elisa", "sexe": "F", "origine": "6B", "acc": "", "lv2": "", "latin": "", "cham": "", "chorale": "CHANT CHORAL COLLECT", "options": "CHANT CHORAL COLLECT"},
-      {"nom": "DINET", "prenom": "Clara", "sexe": "F", "origine": "6B", "acc": "", "lv2": "", "latin": "", "cham": "", "chorale": "CHANT CHORAL COLLECT", "options": "CHANT CHORAL COLLECT"},
-      {"nom": "DUVAL CAGNIET", "prenom": "Milan", "sexe": "M", "origine": "6B", "acc": "", "lv2": "", "latin": "", "cham": "", "chorale": "", "options": ""},
-      {"nom": "FARHAOUI", "prenom": "Imran", "sexe": "M", "origine": "6B", "acc": "", "lv2": "", "latin": "", "cham": "", "chorale": "", "options": ""},
-      {"nom": "FUSY", "prenom": "Léon", "sexe": "M", "origine": "6B", "acc": "", "lv2": "", "latin": "", "cham": "", "chorale": "", "options": ""},
-      {"nom": "LANDREAU", "prenom": "Pierre-André", "sexe": "M", "origine": "6B", "acc": "", "lv2": "", "latin": "", "cham": "", "chorale": "", "options": ""},
-      {"nom": "LEROY", "prenom": "Lylia", "sexe": "F", "origine": "6B", "acc": "", "lv2": "", "latin": "", "cham": "", "chorale": "CHANT CHORAL COLLECT", "options": "CHANT CHORAL COLLECT"},
-      {"nom": "MOUSSA", "prenom": "Soan", "sexe": "M", "origine": "6B", "acc": "", "lv2": "", "latin": "", "cham": "", "chorale": "", "options": ""},
-      {"nom": "NINEUIL", "prenom": "Kaïs", "sexe": "M", "origine": "6B", "acc": "", "lv2": "", "latin": "", "cham": "", "chorale": "", "options": ""},
-      {"nom": "PERAULT", "prenom": "Hugo", "sexe": "M", "origine": "6B", "acc": "", "lv2": "", "latin": "", "cham": "", "chorale": "", "options": ""},
-      {"nom": "POTDEVIN", "prenom": "Maëlya", "sexe": "F", "origine": "6B", "acc": "", "lv2": "", "latin": "", "cham": "", "chorale": "CHANT CHORAL COLLECT", "options": "CHANT CHORAL COLLECT"},
-      {"nom": "SARRAZIN", "prenom": "Maxime", "sexe": "M", "origine": "6B", "acc": "PAP", "lv2": "", "latin": "", "cham": "", "chorale": "", "options": ""},
-      {"nom": "TRAVANI", "prenom": "Louise", "sexe": "F", "origine": "6B", "acc": "", "lv2": "", "latin": "", "cham": "", "chorale": "CHANT CHORAL COLLECT", "options": "CHANT CHORAL COLLECT"},
-      {"nom": "AYRAULT", "prenom": "Lola", "sexe": "F", "origine": "6C", "acc": "", "lv2": "", "latin": "", "cham": "CHAM", "chorale": "FORMATION VOCALE", "options": "FORMATION VOCALE CHAM"},
-      {"nom": "BEGAY", "prenom": "Louise", "sexe": "F", "origine": "6C", "acc": "", "lv2": "", "latin": "", "cham": "", "chorale": "CHANT CHORAL COLLECT", "options": "CHANT CHORAL COLLECT"},
-      {"nom": "BERGERON", "prenom": "Callie", "sexe": "F", "origine": "6C", "acc": "", "lv2": "", "latin": "", "cham": "", "chorale": "", "options": ""},
-      {"nom": "BIRÉ", "prenom": "Raphaël", "sexe": "M", "origine": "6C", "acc": "", "lv2": "", "latin": "", "cham": "", "chorale": "", "options": ""},
-      {"nom": "BROSSARD", "prenom": "Gina", "sexe": "F", "origine": "6C", "acc": "", "lv2": "", "latin": "", "cham": "", "chorale": "CHANT CHORAL COLLECT", "options": "CHANT CHORAL COLLECT"}
+      {"nom": "MARTIN", "prenom": "Camille", "sexe": "F", "origine": "6A", "acc": "", "lv2": "", "latin": "", "cham": "", "chorale": "", "options": ""},
+      {"nom": "BERNARD", "prenom": "Lucas", "sexe": "M", "origine": "6A", "acc": "", "lv2": "", "latin": "", "cham": "", "chorale": "CHANT CHORAL COLLECT", "options": "CHANT CHORAL COLLECT"},
+      {"nom": "THOMAS", "prenom": "Emma", "sexe": "F", "origine": "6A", "acc": "", "lv2": "", "latin": "", "cham": "", "chorale": "", "options": ""},
+      {"nom": "PETIT", "prenom": "Hugo", "sexe": "M", "origine": "6A", "acc": "", "lv2": "", "latin": "", "cham": "", "chorale": "", "options": ""},
+      {"nom": "ROBERT", "prenom": "Chloé", "sexe": "F", "origine": "6A", "acc": "", "lv2": "", "latin": "", "cham": "", "chorale": "", "options": ""},
+      {"nom": "RICHARD", "prenom": "Nathan", "sexe": "M", "origine": "6A", "acc": "PPS", "lv2": "", "latin": "", "cham": "", "chorale": "", "options": ""},
+      {"nom": "DURAND", "prenom": "Léa", "sexe": "F", "origine": "6A", "acc": "", "lv2": "", "latin": "", "cham": "", "chorale": "CHANT CHORAL COLLECT", "options": "CHANT CHORAL COLLECT"},
+      {"nom": "DUBOIS", "prenom": "Gabriel", "sexe": "M", "origine": "6A", "acc": "", "lv2": "", "latin": "", "cham": "", "chorale": "", "options": ""},
+      {"nom": "MOREAU", "prenom": "Manon", "sexe": "F", "origine": "6A", "acc": "", "lv2": "", "latin": "", "cham": "", "chorale": "", "options": ""},
+      {"nom": "LAURENT", "prenom": "Louis", "sexe": "M", "origine": "6A", "acc": "", "lv2": "", "latin": "", "cham": "", "chorale": "", "options": ""},
+      {"nom": "SIMON", "prenom": "Jade", "sexe": "F", "origine": "6A", "acc": "PAP", "lv2": "", "latin": "", "cham": "", "chorale": "CHANT CHORAL COLLECT", "options": "CHANT CHORAL COLLECT"},
+      {"nom": "MICHEL", "prenom": "Jules", "sexe": "M", "origine": "6A", "acc": "", "lv2": "", "latin": "", "cham": "", "chorale": "CHANT CHORAL COLLECT", "options": "CHANT CHORAL COLLECT"},
+      {"nom": "LEFEBVRE", "prenom": "Louise", "sexe": "F", "origine": "6A", "acc": "PAP", "lv2": "", "latin": "", "cham": "", "chorale": "", "options": ""},
+      {"nom": "LEROY", "prenom": "Arthur", "sexe": "M", "origine": "6A", "acc": "", "lv2": "", "latin": "", "cham": "", "chorale": "", "options": ""},
+      {"nom": "ROUX", "prenom": "Alice", "sexe": "F", "origine": "6A", "acc": "", "lv2": "", "latin": "", "cham": "", "chorale": "CHANT CHORAL COLLECT", "options": "CHANT CHORAL COLLECT"},
+      {"nom": "DAVID", "prenom": "Adam", "sexe": "M", "origine": "6A", "acc": "PPS", "lv2": "", "latin": "", "cham": "", "chorale": "", "options": ""},
+      {"nom": "BERTRAND", "prenom": "Lina", "sexe": "F", "origine": "6B", "acc": "", "lv2": "", "latin": "", "cham": "", "chorale": "", "options": ""},
+      {"nom": "MOREL", "prenom": "Raphaël", "sexe": "M", "origine": "6B", "acc": "", "lv2": "", "latin": "", "cham": "", "chorale": "", "options": ""},
+      {"nom": "FOURNIER", "prenom": "Rose", "sexe": "F", "origine": "6B", "acc": "", "lv2": "", "latin": "", "cham": "", "chorale": "CHANT CHORAL COLLECT", "options": "CHANT CHORAL COLLECT"},
+      {"nom": "GIRARD", "prenom": "Maël", "sexe": "M", "origine": "6B", "acc": "", "lv2": "", "latin": "", "cham": "", "chorale": "", "options": ""},
+      {"nom": "BONNET", "prenom": "Anna", "sexe": "F", "origine": "6B", "acc": "", "lv2": "", "latin": "", "cham": "", "chorale": "CHANT CHORAL COLLECT", "options": "CHANT CHORAL COLLECT"},
+      {"nom": "DUPONT", "prenom": "Noah", "sexe": "M", "origine": "6B", "acc": "", "lv2": "", "latin": "", "cham": "", "chorale": "", "options": ""},
+      {"nom": "LAMBERT", "prenom": "Inès", "sexe": "F", "origine": "6B", "acc": "", "lv2": "", "latin": "", "cham": "", "chorale": "CHANT CHORAL COLLECT", "options": "CHANT CHORAL COLLECT"},
+      {"nom": "FONTAINE", "prenom": "Liam", "sexe": "M", "origine": "6B", "acc": "", "lv2": "", "latin": "", "cham": "", "chorale": "", "options": ""},
+      {"nom": "ROUSSEAU", "prenom": "Mila", "sexe": "F", "origine": "6B", "acc": "", "lv2": "", "latin": "", "cham": "", "chorale": "CHANT CHORAL COLLECT", "options": "CHANT CHORAL COLLECT"},
+      {"nom": "VINCENT", "prenom": "Ethan", "sexe": "M", "origine": "6B", "acc": "", "lv2": "", "latin": "", "cham": "", "chorale": "", "options": ""},
+      {"nom": "MULLER", "prenom": "Ambre", "sexe": "F", "origine": "6B", "acc": "", "lv2": "", "latin": "", "cham": "", "chorale": "", "options": ""},
+      {"nom": "LEFEVRE", "prenom": "Sacha", "sexe": "M", "origine": "6B", "acc": "PAP", "lv2": "", "latin": "", "cham": "", "chorale": "", "options": ""},
+      {"nom": "FAURE", "prenom": "Julia", "sexe": "F", "origine": "6B", "acc": "", "lv2": "", "latin": "", "cham": "", "chorale": "CHANT CHORAL COLLECT", "options": "CHANT CHORAL COLLECT"},
+      {"nom": "ANDRE", "prenom": "Tom", "sexe": "M", "origine": "6B", "acc": "", "lv2": "", "latin": "", "cham": "", "chorale": "", "options": ""},
+      {"nom": "MERCIER", "prenom": "Zoé", "sexe": "F", "origine": "6B", "acc": "", "lv2": "", "latin": "", "cham": "", "chorale": "CHANT CHORAL COLLECT", "options": "CHANT CHORAL COLLECT"},
+      {"nom": "BLANC", "prenom": "Gabin", "sexe": "M", "origine": "6B", "acc": "PPRE", "lv2": "", "latin": "", "cham": "", "chorale": "", "options": ""},
+      {"nom": "GUERIN", "prenom": "Agathe", "sexe": "F", "origine": "6C", "acc": "", "lv2": "", "latin": "", "cham": "CHAM", "chorale": "FORMATION VOCALE", "options": "FORMATION VOCALE CHAM"},
+      {"nom": "BOYER", "prenom": "Paul", "sexe": "M", "origine": "6C", "acc": "", "lv2": "", "latin": "", "cham": "CHAM", "chorale": "FORMATION VOCALE", "options": "FORMATION VOCALE CHAM"},
+      {"nom": "GARNIER", "prenom": "Romy", "sexe": "F", "origine": "6C", "acc": "", "lv2": "", "latin": "", "cham": "", "chorale": "CHANT CHORAL COLLECT", "options": "CHANT CHORAL COLLECT"},
+      {"nom": "CHEVALIER", "prenom": "Théo", "sexe": "M", "origine": "6C", "acc": "", "lv2": "", "latin": "", "cham": "", "chorale": "", "options": ""},
+      {"nom": "FRANCOIS", "prenom": "Léonie", "sexe": "F", "origine": "6C", "acc": "", "lv2": "", "latin": "", "cham": "", "chorale": "", "options": ""},
+      {"nom": "LEGRAND", "prenom": "Victor", "sexe": "M", "origine": "6C", "acc": "", "lv2": "", "latin": "", "cham": "", "chorale": "", "options": ""},
+      {"nom": "GAUTHIER", "prenom": "Iris", "sexe": "F", "origine": "6C", "acc": "PAP", "lv2": "", "latin": "", "cham": "", "chorale": "", "options": ""},
+      {"nom": "GARCIA", "prenom": "Nino", "sexe": "M", "origine": "6C", "acc": "", "lv2": "", "latin": "", "cham": "", "chorale": "", "options": ""},
+      {"nom": "PERRIN", "prenom": "Eva", "sexe": "F", "origine": "6C", "acc": "", "lv2": "", "latin": "", "cham": "", "chorale": "CHANT CHORAL COLLECT", "options": "CHANT CHORAL COLLECT"},
+      {"nom": "ROBIN", "prenom": "Yanis", "sexe": "M", "origine": "6C", "acc": "", "lv2": "", "latin": "", "cham": "", "chorale": "", "options": ""},
+      {"nom": "CLEMENT", "prenom": "Clara", "sexe": "F", "origine": "6C", "acc": "", "lv2": "", "latin": "", "cham": "CHAM", "chorale": "FORMATION VOCALE", "options": "FORMATION VOCALE CHAM"},
+      {"nom": "MORIN", "prenom": "Axel", "sexe": "M", "origine": "6C", "acc": "", "lv2": "", "latin": "", "cham": "", "chorale": "", "options": ""},
+      {"nom": "NICOLAS", "prenom": "Margot", "sexe": "F", "origine": "6C", "acc": "", "lv2": "", "latin": "", "cham": "", "chorale": "", "options": ""},
+      {"nom": "HENRY", "prenom": "Antoine", "sexe": "M", "origine": "6C", "acc": "PPRE", "lv2": "", "latin": "", "cham": "", "chorale": "", "options": ""},
+      {"nom": "ROUSSEL", "prenom": "Lucie", "sexe": "F", "origine": "6C", "acc": "", "lv2": "", "latin": "", "cham": "", "chorale": "CHANT CHORAL COLLECT", "options": "CHANT CHORAL COLLECT"},
+      {"nom": "MATHIEU", "prenom": "Léo", "sexe": "M", "origine": "6C", "acc": "", "lv2": "", "latin": "", "cham": "", "chorale": "", "options": ""}
     ]
   },
   "structures": {
@@ -1901,6 +1905,7 @@ const relationSaveTimers = {};
 const relationSaveInFlight = {};
 const relationSaveQueued = {};
 const levelSaveInFlight = {};
+const levelSaveQueued = {};
 const levelSaveDirty = {};
 
 function apiUrl(path) {
@@ -2078,7 +2083,7 @@ async function purgeCurrentSession() {
     alert(err.message || "Effacement impossible.");
     return;
   }
-  if (LS) ["__cc_sync_session", "__cc_sync_user", "__cc_sync_password"].forEach(k => LS.removeItem(k));
+  if (LS) ["__cc_sync_session", "__cc_sync_user", "__cc_sync_password", LS_KEY].forEach(k => LS.removeItem(k));
   currentSessionCode = null;
   currentEstablishment = null;
   applyEstablishmentBranding();
@@ -2297,7 +2302,7 @@ function processSessionPayload(payload, { initial = false, password = "", url = 
     document.getElementById("serverVersionsSection").style.display = isBehaviourRole(currentUserRole) ? "none" : "block";
     document.getElementById("pushLocalDataBtn").onclick = () => {
       if (confirm("Attention : Envoyer tout votre travail local actuel sur le serveur en ligne ? Cela écrasera les données de cette session sur le serveur.")) {
-        syncAllLevelsToServer();
+        syncAllLevelsToServer(true);
       }
     };
 
@@ -2319,7 +2324,7 @@ function processSessionPayload(payload, { initial = false, password = "", url = 
     }
 
     if (useLocalData) {
-      syncAllLevelsToServer();
+      syncAllLevelsToServer(true);
     } else {
       for (const lvl in payload.levels || {}) {
         const levelData = payload.levels[lvl];
@@ -2327,6 +2332,7 @@ function processSessionPayload(payload, { initial = false, password = "", url = 
         if (levelData.state) restoreLevelState(lvl, levelData.state);
       }
     }
+    clearAutoLocalSnapshot();
   } else {
     for (const lvl in payload.levels || {}) {
       const levelData = payload.levels[lvl];
@@ -2502,6 +2508,7 @@ function disconnectCollaborativeServer(message) {
   commentsByLevel = {};
   document.getElementById("supervisionTabBtn").style.display = "none";
   ws = null;
+  clearAutoLocalSnapshot();
   if (window.location.protocol !== 'file:') {
     resetClientSessionState();
     document.getElementById("portalPassword").value = "";
@@ -2513,7 +2520,7 @@ function disconnectCollaborativeServer(message) {
   }
 }
 
-async function syncLevelToServer(attempt = 0, forcedSnap = null, forcedLevel = null) {
+async function syncLevelToServer(attempt = 0, forcedSnap = null, forcedLevel = null, forceOverwrite = false) {
   if (!SERVER_SYNC_ENABLED) return;
   if (simulationMode) return;
   if (!ws || ws.readyState !== 1 || !(forcedLevel || state.level)) return;
@@ -2521,6 +2528,10 @@ async function syncLevelToServer(attempt = 0, forcedSnap = null, forcedLevel = n
   const activeLevel = forcedLevel || state.level;
   const lock = serverLocks[activeLevel];
   if (lock && !lock.isMine) return;
+  if (levelSaveInFlight[activeLevel] && attempt === 0) {
+    levelSaveQueued[activeLevel] = true;
+    return;
+  }
   
   const snap = forcedSnap || snapshot(activeLevel + " - collaboratif");
   levelSaveInFlight[activeLevel] = true;
@@ -2529,7 +2540,11 @@ async function syncLevelToServer(attempt = 0, forcedSnap = null, forcedLevel = n
     updateSaveIndicator("saving", attempt ? "Resynchronisation..." : "Sauvegarde...");
     const payload = await apiFetch(`/api/session/${encodeURIComponent(currentSessionCode)}/level/${encodeURIComponent(activeLevel)}`, {
       method: "PUT",
-      body: { state: snap, force: true }
+      body: {
+        state: snap,
+        baseRevision: currentRevisionByLevel[activeLevel] ?? 0,
+        force: !!forceOverwrite
+      }
     });
     currentRevisionByLevel[activeLevel] = payload.revision || currentRevisionByLevel[activeLevel] || 0;
     serverLocks = payload.locks || serverLocks;
@@ -2541,17 +2556,44 @@ async function syncLevelToServer(attempt = 0, forcedSnap = null, forcedLevel = n
   } catch (err) {
     if (err.status === 409 && err.data && err.data.state) {
       currentRevisionByLevel[activeLevel] = err.data.revision || currentRevisionByLevel[activeLevel] || 0;
-      if (attempt < 5) {
-        return syncLevelToServer(attempt + 1, snap, activeLevel);
+      const remoteSnap = err.data.state;
+      if (attempt < 3 && remoteSnap && remoteSnap._type === "confection-classes-version") {
+        const localResJson = JSON.stringify(snap.resultByLevel?.[activeLevel] || null);
+        const remoteResJson = JSON.stringify(remoteSnap.resultByLevel?.[activeLevel] || null);
+        if (remoteSnap.behaviour?.[activeLevel]) {
+          state.behaviour[activeLevel] = remoteSnap.behaviour[activeLevel];
+          snap.behaviour[activeLevel] = remoteSnap.behaviour[activeLevel];
+        }
+        if (remoteSnap.studentMeta?.[activeLevel]) {
+          state.studentMeta[activeLevel] = remoteSnap.studentMeta[activeLevel];
+          snap.studentMeta[activeLevel] = remoteSnap.studentMeta[activeLevel];
+        }
+        if (remoteSnap.relations?.[activeLevel]) {
+          state.relations[activeLevel] = remoteSnap.relations[activeLevel];
+          snap.relations[activeLevel] = remoteSnap.relations[activeLevel];
+        }
+        if (localResJson === remoteResJson || confirm("Une modification plus récente a été enregistrée sur ce niveau.\n\nOK : conserver votre répartition (en fusionnant les derniers comportements et relations du serveur).\nAnnuler : recharger la version du serveur.")) {
+          levelSaveInFlight[activeLevel] = false;
+          return syncLevelToServer(attempt + 1, snap, activeLevel, false);
+        }
+        restoreLevelState(activeLevel, remoteSnap);
+        if (state.level === activeLevel) loadLevel(activeLevel);
+        levelSaveDirty[activeLevel] = false;
+        updateSaveIndicator("saved", "Version serveur rechargée");
+        return;
       }
       updateSaveIndicator("error", "Sauvegarde à relancer");
-      toast("Le serveur a changé pendant la sauvegarde. Vos données locales sont conservées : cliquez sur Sauvegarder sur serveur pour forcer l'envoi.");
+      toast("Le serveur a changé pendant la sauvegarde. Vos données locales sont conservées : cliquez sur Pousser local -> serveur pour forcer l'envoi.");
       return;
     }
     updateSaveIndicator("error", "Erreur sauvegarde");
     toast(err.message || "Sauvegarde serveur impossible.");
   } finally {
     levelSaveInFlight[activeLevel] = false;
+    if (levelSaveQueued[activeLevel]) {
+      levelSaveQueued[activeLevel] = false;
+      syncLevelToServer(0, null, activeLevel, false);
+    }
   }
 }
 
@@ -2569,8 +2611,8 @@ async function syncBehaviourToServer(level, attempt = 0, forcedBehaviour = null,
       body: {
         behaviour: behaviourSnapshot,
         studentMeta: metaSnapshot,
-        source: "client",
-        force: true
+        baseRevision: currentRevisionByLevel[level] ?? 0,
+        source: "client"
       }
     });
     currentRevisionByLevel[level] = payload.revision || currentRevisionByLevel[level] || 0;
@@ -2580,7 +2622,7 @@ async function syncBehaviourToServer(level, attempt = 0, forcedBehaviour = null,
   } catch (err) {
     if (err.status === 409 && err.data && err.data.state) {
       currentRevisionByLevel[level] = err.data.revision || currentRevisionByLevel[level] || 0;
-      if (attempt < 5) {
+      if (attempt < 3) {
         return syncBehaviourToServer(level, attempt + 1, behaviourSnapshot, metaSnapshot);
       }
       updateSaveIndicator("error", "Comportement à relancer");
@@ -2627,8 +2669,8 @@ async function flushRelationsToServer(level, attempt = 0) {
       method: "PUT",
       body: {
         relations: relationsSnapshot,
-        source: "client",
-        force: true
+        baseRevision: currentRevisionByLevel[level] ?? 0,
+        source: "client"
       }
     });
     currentRevisionByLevel[level] = payload.revision || currentRevisionByLevel[level] || 0;
@@ -2655,7 +2697,7 @@ async function flushRelationsToServer(level, attempt = 0) {
   }
 }
 
-function syncAllLevelsToServer() {
+function syncAllLevelsToServer(forceOverwrite = false) {
   if (!SERVER_SYNC_ENABLED) return;
   if (simulationMode) return;
   if (!ws || ws.readyState !== 1) return;
@@ -2666,12 +2708,16 @@ function syncAllLevelsToServer() {
   }
   levels.forEach(async lvl => {
     const snap = snapshot(lvl + " - synchronisation globale");
-    for (let attempt = 0; attempt < 5; attempt++) {
+    for (let attempt = 0; attempt < 3; attempt++) {
       try {
         updateSaveIndicator("saving", attempt ? "Resynchronisation..." : "Sauvegarde...");
         const payload = await apiFetch(`/api/session/${encodeURIComponent(currentSessionCode)}/level/${encodeURIComponent(lvl)}`, {
           method: "PUT",
-          body: { state: snap, force: true }
+          body: {
+            state: snap,
+            baseRevision: currentRevisionByLevel[lvl] ?? 0,
+            force: !!forceOverwrite
+          }
         });
         currentRevisionByLevel[lvl] = payload.revision || currentRevisionByLevel[lvl] || 0;
         updateSaveIndicator("saved", `Sauvegardé ${new Date().toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'})}`);
@@ -2830,12 +2876,14 @@ function isBehaviourRole(role) {
 
 function canEditBehaviourLevel(level) {
   if (!level) return false;
+  if (ws && ws.readyState === 1 && currentUserRole !== 'guru' && getLevelWorkflow(level).status === 'validated') return false;
   if (isBehaviourRole(currentUserRole)) return true;
   return !state.readOnly;
 }
 
 function canEditRelationsLevel(level) {
   if (!level) return false;
+  if (ws && ws.readyState === 1 && currentUserRole !== 'guru' && getLevelWorkflow(level).status === 'validated') return false;
   if (isBehaviourRole(currentUserRole)) return true;
   return !state.readOnly;
 }
@@ -2941,6 +2989,8 @@ function lockForInactivity() {
   currentPasswords = null;
   csrfToken = null;
   serverLocks = {};
+  clearAutoLocalSnapshot();
+  resetClientSessionState();
   updateSaveIndicator("idle", "Session verrouillée");
 }
 
@@ -3359,7 +3409,7 @@ function loadDemo(){
   for(const lvl in DEMO.students) state.studentsByLevel[lvl]=DEMO.students[lvl].map(s=>({...s}));
   for(const lvl in DEMO.structures) state.structByLevel[lvl]=DEMO.structures[lvl].map(c=>({...c}));
   document.getElementById("dropStudents").classList.add("loaded");
-  document.getElementById("dropStudents").querySelector(".fn").textContent="démonstration (Confection_classes.xlsx)";
+  document.getElementById("dropStudents").querySelector(".fn").textContent="démonstration (jeu fictif)";
   document.getElementById("dropStructure").classList.add("loaded");
   document.getElementById("dropStructure").querySelector(".fn").textContent="démonstration (Structure.xlsx)";
   openConfig();
@@ -3504,12 +3554,33 @@ window.updateCell = (lvl, idx, key, value) => {
   const list = state.studentsByLevel[lvl];
   if (!list || !list[idx]) return;
   
-  const prevVal = list[idx][key];
+  const oldKey = skey(list[idx]);
   let cleanVal = value.trim();
   
   if (key === 'nom') cleanVal = cleanVal.toUpperCase();
   
   list[idx][key] = cleanVal;
+  const newKey = skey(list[idx]);
+  if (oldKey && newKey && oldKey !== newKey) {
+    if (state.behaviour[lvl] && oldKey in state.behaviour[lvl]) {
+      if (!(newKey in state.behaviour[lvl])) state.behaviour[lvl][newKey] = state.behaviour[lvl][oldKey];
+      delete state.behaviour[lvl][oldKey];
+    }
+    if (state.studentMeta[lvl] && oldKey in state.studentMeta[lvl]) {
+      if (!(newKey in state.studentMeta[lvl])) state.studentMeta[lvl][newKey] = state.studentMeta[lvl][oldKey];
+      delete state.studentMeta[lvl][oldKey];
+    }
+    if (state.locks[lvl] && oldKey in state.locks[lvl]) {
+      if (!(newKey in state.locks[lvl])) state.locks[lvl][newKey] = state.locks[lvl][oldKey];
+      delete state.locks[lvl][oldKey];
+    }
+    if (Array.isArray(state.relations[lvl])) {
+      state.relations[lvl].forEach(rel => {
+        if (rel.a === oldKey) rel.a = newKey;
+        if (rel.b === oldKey) rel.b = newKey;
+      });
+    }
+  }
   
   // Si on change les options, réajuster les lv2 / latin / cham d'après le texte brut pour rester robuste
   if (key === 'options') {
@@ -4802,15 +4873,31 @@ document.getElementById("closeStudentDetailBtn").onclick = closeStudentDetail;
 document.getElementById("closeStudentDetailBtn2").onclick = closeStudentDetail;
 
 window.addEventListener("keydown", e => {
-  if ((e.ctrlKey || e.metaKey) && e.key === "z") {
+  if (state.readOnly) return;
+  const target = e.target;
+  if (target && (target.isContentEditable || ["INPUT", "TEXTAREA", "SELECT"].includes(target.tagName))) return;
+  if ((e.ctrlKey || e.metaKey) && !e.shiftKey && e.key.toLowerCase() === "z") {
     e.preventDefault();
     historyStack.undo();
-  }
-  if ((e.ctrlKey || e.metaKey) && e.key === "y") {
+  } else if ((e.ctrlKey || e.metaKey) && (e.key.toLowerCase() === "y" || (e.shiftKey && e.key.toLowerCase() === "z"))) {
     e.preventDefault();
     historyStack.redo();
   }
 });
+
+function safeSpreadsheetValue(val) {
+  if (val == null || typeof val === "number" || typeof val === "boolean") return val;
+  const str = String(val);
+  return /^[=+\-@]/.test(str.trimStart()) ? `'${str}` : str;
+}
+
+function sanitizeSheetRows(rows) {
+  return rows.map(row => {
+    const out = {};
+    for (const [k, v] of Object.entries(row)) out[k] = safeSpreadsheetValue(v);
+    return out;
+  });
+}
 
 /* ---------- export ---------- */
 function exportXlsx(){
@@ -4832,7 +4919,7 @@ function exportXlsx(){
           "LV2":s.lv2, "Latin":s.latin, "CHAM":s.cham, "Chorale":s.chorale, "Options":s.options});
       });
     });
-    const ws=XLSX.utils.json_to_sheet(rows);
+    const ws=XLSX.utils.json_to_sheet(sanitizeSheetRows(rows));
     ws["!cols"]=[{wch:13},{wch:22},{wch:16},{wch:6},{wch:14},{wch:14},{wch:34},{wch:14},{wch:18},{wch:8},{wch:20},{wch:24}];
     XLSX.utils.book_append_sheet(wb,ws,("Affectation "+lvl.replace('e','ème')).slice(0,31));
     
@@ -4932,7 +5019,7 @@ function exportFinalDirection(){
       "Options": [s.lv2, s.latin, s.cham, s.chorale, s.options].filter(Boolean).join(" | "),
       "Comportement": ["Neutre", "À surveiller", "Perturbateur"][bhavOf(level, s)] || "Neutre"
     })).sort((a,b) => (a.Classe || "").localeCompare(b.Classe || "", 'fr') || a.Nom.localeCompare(b.Nom, 'fr'));
-    const ws = XLSX.utils.json_to_sheet(rows);
+    const ws = XLSX.utils.json_to_sheet(sanitizeSheetRows(rows));
     ws["!cols"] = [{wch:14},{wch:22},{wch:18},{wch:8},{wch:18},{wch:18},{wch:45},{wch:16}];
     XLSX.utils.book_append_sheet(wb, ws, levelDisplay(level).slice(0,31));
   });
@@ -4966,7 +5053,7 @@ function exportClassSheets(){
           "Note interne": meta.note || ""
         };
       });
-      const ws = XLSX.utils.json_to_sheet(rows.length ? rows : [{ "Nom": "Aucun élève" }]);
+      const ws = XLSX.utils.json_to_sheet(rows.length ? sanitizeSheetRows(rows) : [{ "Nom": "Aucun élève" }]);
       ws["!cols"] = [{wch:24},{wch:18},{wch:8},{wch:14},{wch:28},{wch:38},{wch:16},{wch:16},{wch:10},{wch:36}];
       XLSX.utils.book_append_sheet(wb, ws, `${level} ${c.nom}`.slice(0,31));
       sheetCount++;
@@ -6246,8 +6333,17 @@ function restore(snap){
 }
 function loadVersions(){if(!LS)return [];try{return JSON.parse(LS.getItem(LS_KEY)||"[]");}catch(e){return [];}}
 function saveVersions(arr){if(!LS)return;try{LS.setItem(LS_KEY,JSON.stringify(arr));}catch(e){toast("Espace navigateur saturé — exportez en .json");}}
+function clearAutoLocalSnapshot(){
+  if(!LS)return;
+  try{
+    const kept=loadVersions().filter(x=>!x._auto);
+    if(kept.length)LS.setItem(LS_KEY,JSON.stringify(kept));
+    else LS.removeItem(LS_KEY);
+  }catch(e){}
+}
 function autosave(){
   if(!LS||!Object.keys(state.studentsByLevel).length)return;
+  if(ws && ws.readyState === 1)return;
   const arr=loadVersions();
   const auto=arr.find(x=>x._auto);
   const snap=snapshot("(auto) dernier état"); snap._auto=true; snap.id="auto";
@@ -6274,7 +6370,7 @@ function updateCompareSelectors() {
 }
 
 function studentKey(s) {
-  return norm(`${s?.nom || ""}|${s?.prenom || ""}`);
+  return s?.origine ? skey(s) : norm(`${s?.nom || ""}|${s?.prenom || ""}`);
 }
 
 function classMapForVersion(v, level) {
@@ -6979,7 +7075,7 @@ function exportCsv() {
     c.ids.map(id => slist[id]).filter(Boolean).sort((a,b)=>a.nom.localeCompare(b.nom,'fr')).forEach(s => {
       const line = [
         c.nom, s.nom, s.prenom, s.sexe, s.origine, s.lv2, s.latin, s.cham, s.chorale, s.options
-      ].map(val => `"${String(val || '').replace(/"/g, '""')}"`).join(";");
+      ].map(val => `"${String(safeSpreadsheetValue(val || '')).replace(/"/g, '""')}"`).join(";");
       csvContent += line + "\n";
     });
   });

@@ -35,8 +35,9 @@ case "$CMD" in
     echo -e "${YELLOW}🔒 Fermeture de l'application...${NC}"
     if [ -n "$MESSAGE" ]; then
       echo "Message : $MESSAGE"
+      PAYLOAD=$(jq -nc --arg msg "$MESSAGE" '{message: $msg}')
       curl -s -X POST -H "X-Admin-Token: $ADMIN_TOKEN" -H "Content-Type: application/json" \
-        -d "{\"message\":\"$MESSAGE\"}" "$DOMAIN/api/admin/close" | jq .
+        -d "$PAYLOAD" "$DOMAIN/api/admin/close" | jq .
     else
       curl -s -X POST -H "X-Admin-Token: $ADMIN_TOKEN" -H "Content-Type: application/json" \
         -d '{}' "$DOMAIN/api/admin/close" | jq .

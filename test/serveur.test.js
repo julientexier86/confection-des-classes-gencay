@@ -266,3 +266,88 @@ test('relations : l année de signalement est conservée', async () => {
   assert.deepEqual(rels[0], { a: 'A|B|', b: 'C|D|', type: 'separate', since: '2025-2026' });
   assert.equal(rels[1].since, undefined);
 });
+
+test('contrôle de concurrence (baseRevision) et verrouillage après validation Guru', async () => {
+  const g = client(srv.base);
+  const codes = (await g.call('POST', '/api/sessions', { sessionCode: 'concurrence', username: 'Guru' })).data.initialCodes;
+  const p6 = client(srv.base);
+  await p6.call('POST', '/api/login', { sessionCode: 'concurrence', password: codes['6e'], username: 'Prof6' });
+  const vs = client(srv.base);
+  await vs.call('POST', '/api/login', { sessionCode: 'concurrence', password: codes['vie-scolaire'], username: 'VS' });
+
+  const r1 = await p6.call('PUT', '/api/session/concurrence/level/6e', {
+    baseRevision: 0,
+    state: { _type: 'confection-classes-version', data: { studentsByLevel: { '6e': [{ nom: 'MARTIN', prenom: 'Lea', origine: 'CM2' }] } } },
+  });
+  assert.equal(r1.status, 200);
+  assert.equal(r1.data.revision, 1);
+
+  // Vie scolaire enregistre un comportement sur rev 1 -> passe à rev 2
+  const r2 = await vs.call('PUT', '/api/session/concurrence/level/6e/behaviour', {
+    baseRevision: 1,
+    behaviour: { 'MARTIN|LEA|CM2': 1 },
+    studentMeta: {},
+  });
+  assert.equal(r2.status, 200);
+  assert.equal(r2.data.revision, 2);
+
+  // Prof6 tente d'écraser avec l'ancienne révision 1 sans force -> 409 Conflict
+  const conflict = await p6.call('PUT', '/api/session/concurrence/level/6e', {
+    baseRevision: 1,
+    state: { _type: 'confection-classes-version', data: {} },
+  });
+  assert.equal(conflict.status, 409);
+  assert.equal(conflict.data.revision, 2);
+
+  // Validation par le Guru : ni Prof6 ni Vie scolaire ne peuvent modifier le niveau validé
+  await g.call('PUT', '/api/session/concurrence/level/6e/workflow', { action: 'validate' });
+  assert.equal((await p6.call('PUT', '/api/session/concurrence/level/6e/behaviour', { baseRevision: 2, behaviour: {} })).status, 403);
+  assert.equal((await vs.call('PUT', '/api/session/concurrence/level/6e/behaviour', { baseRevision: 2, behaviour: {} })).status, 403);
+  assert.equal((await vs.call('PUT', '/api/session/concurrence/level/6e/relations', { baseRevision: 2, relations: [] })).status, 403);
+  assert.equal((await p6.call('POST', '/api/session/concurrence/server-versions', { name: 'test', snapshot: { _type: 'confection-classes-version', data: {} } })).status, 403);
+
+  // Sauvegarde serveur du Guru sur 5e : invisible dans la liste de Prof6
+  await g.call('POST', '/api/session/concurrence/server-versions', {
+    name: 'Archive 5e',
+    snapshot: { _type: 'confection-classes-version', level: '5e', data: { studentsByLevel: { '5e': [] } } },
+  });
+  const vList6 = await p6.call('GET', '/api/session/concurrence/server-versions');
+  assert.equal(vList6.status, 200);
+  assert.ok(vList6.data.versions.every(v => v.level === '6e'));
+});
+
+test('fermeture de l application : bloque aussi les fichiers statiques, affiche le message et garde /health', async () => {
+  const token = crypto.randomBytes(16).toString('hex');
+  const s5 = await startServer({ ADMIN_PANEL_USER: 'dir', ADMIN_PANEL_PASS: 'secret-123', ADMIN_TOKEN: token });
+  const closeRes = await fetch(`${s5.base}/api/admin/close`, {
+    method: 'POST',
+    headers: { 'X-Admin-Token': token, 'Content-Type': 'application/json' },
+    body: JSON.stringify({ message: 'Maintenance <test> 18h' }),
+  });
+  assert.equal(closeRes.status, 200);
+
+  const rootRes = await fetch(`${s5.base}/`);
+  assert.equal(rootRes.status, 503);
+  const rootHtml = await rootRes.text();
+  assert.ok(rootHtml.includes('Maintenance &lt;test&gt; 18h'));
+
+  const directHtmlRes = await fetch(`${s5.base}/Outil_confection_classes%20copie.html`);
+  assert.equal(directHtmlRes.status, 503);
+
+  const apiCfgRes = await fetch(`${s5.base}/api/config`);
+  assert.equal(apiCfgRes.status, 503);
+  assert.equal((await apiCfgRes.json()).closed, true);
+
+  const healthRes = await fetch(`${s5.base}/health`);
+  assert.equal(healthRes.status, 200);
+  const healthJson = await healthRes.json();
+  assert.equal(healthJson.appStatus, 'closed');
+  assert.equal(healthJson.memory, undefined);
+
+  const reopenRes = await fetch(`${s5.base}/api/admin/open`, {
+    method: 'POST',
+    headers: { 'X-Admin-Token': token },
+  });
+  assert.equal(reopenRes.status, 200);
+  assert.equal((await fetch(`${s5.base}/Outil_confection_classes%20copie.html`)).status, 200);
+});

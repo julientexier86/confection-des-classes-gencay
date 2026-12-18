@@ -8,13 +8,7 @@ Le panneau d'administration (`/admin-panel.html`) est protégé par **HTTP Basic
 
 ### Configurer les identifiants
 
-**Par défaut :**
-```
-Identifiant : admin
-Mot de passe : admin
-```
-
-⚠️ **À CHANGER IMMÉDIATEMENT** avant un usage réel.
+**Aucun identifiant par défaut n'est actif** : tant que `ADMIN_PANEL_USER` et `ADMIN_PANEL_PASS` ne sont pas définis, `/admin-panel.html` est désactivé (erreur `503`).
 
 ### Via variables d'environnement (recommandé)
 
@@ -208,7 +202,7 @@ R: Oui. Définissez une nouvelle valeur de `ADMIN_TOKEN` dans l'environnement et
 R: Non. La fermeture ne fait que bloquer l'accès. Les données restent intactes.
 
 **Q: Qui peut accéder à /admin-panel.html ?**  
-R: N'importe qui, mais il faut le token pour faire des actions. Il est recommandé de configurer une authentification HTTP basique supplémentaire si vous exposez l'admin sur Internet.
+R: Uniquement une personne connaissant les identifiants HTTP Basic Auth (`ADMIN_PANEL_USER` et `ADMIN_PANEL_PASS`), puis disposant en plus du jeton `ADMIN_TOKEN` pour exécuter une action. Sans ces variables, le panneau reste désactivé (`503`).
 
 **Q: Puis-je automatiser les fermetures/ouvertures ?**  
 R: Oui. Utilisez le script bash ou curl dans un cron job, GitHub Actions, etc.

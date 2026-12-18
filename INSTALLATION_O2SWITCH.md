@@ -23,15 +23,16 @@ Vous avez besoin de :
 
 ---
 
-## 📁 Étape 2 : Créer le dossier de l'application
+## 📁 Étape 2 : Créer le dossier de l'application (HORS de `public_html`)
 
 1. Dans le panel O2Switch, ouvrez le **« Gestionnaire de fichiers »**
-2. Naviguez au dossier **`/public_html`** (c'est la racine de vos sites)
-3. **Créez un nouveau dossier** nommé `JJclasses`
+2. Restez à la **racine de votre compte** (`/home/votre_compte/`), **surtout pas dans `/public_html`**
+   > ⚠️ **Sécurité importante :** ne placez jamais une application Node.js dans `/public_html`, sinon Apache risquerait d'exposer `.env`, `sessions/` ou `logs/` sur votre domaine principal.
+3. **Créez un nouveau dossier** nommé `JJclasses` à la racine de votre compte :
    - Clic droit → « Créer un dossier »
    - Nommez-le : `JJclasses` (exactement comme ça)
 
-✓ Vous avez maintenant : `/public_html/JJclasses/`
+✓ Vous avez maintenant : `/home/votre_compte/JJclasses/` (affiché `JJclasses` dans cPanel)
 
 ---
 
@@ -62,25 +63,33 @@ Vous avez besoin de :
    - `admin-panel.html` ← Important !
    - `logo-etablissement.png`
    - `xlsx.full.min.js`
+   - le sous-dossier `vendor/` contenant `qrcode.js` ← Important pour le QR code 2FA !
+   - le sous-dossier `docs/modes_emploi_enseignants/` contenant `mode_emploi_complet.html` ← Pour le bouton Mode d'emploi !
 
-5. **Créez aussi le dossier `docs`** à la racine et versez-y le mode d'emploi (optionnel, pour la documentation)
+5. **Créez aussi le dossier `docs`** à la racine si vous souhaitez conserver les sources Markdown/DOCX des modes d'emploi (optionnel)
 
 ✓ Votre arborescence ressemble maintenant à :
 ```
-/public_html/JJclasses/
+JJclasses/                 ← À la racine du compte (hors de public_html)
 ├── server.js
 ├── package.json
 ├── package-lock.json
+├── .htaccess
 ├── FERMETURE_APPLICATION.md
 ├── admin-control.sh
 ├── app_status.json
-├── .env          ← À créer (voir étape 4)
+├── .env                   ← À créer (voir étape 4)
 ├── public/
 │   ├── Outil_confection_classes copie.html
 │   ├── closed.html
 │   ├── admin-panel.html
 │   ├── logo-etablissement.png
-│   └── xlsx.full.min.js
+│   ├── xlsx.full.min.js
+│   ├── vendor/
+│   │   └── qrcode.js
+│   └── docs/
+│       └── modes_emploi_enseignants/
+│           └── mode_emploi_complet.html
 └── docs/
     └── (fichiers de documentation)
 ```
@@ -91,14 +100,17 @@ Vous avez besoin de :
 
 C'est l'étape CRITIQUE pour la sécurité et la fermeture de l'app.
 
-1. **Créez un fichier** `.env` **(avec le point)** à la racine (`/public_html/JJclasses/`)
+1. **Créez un fichier** `.env` **(avec le point)** à la racine du dossier `JJclasses/`
    - Clic droit → « Créer un fichier »
    - Nommez-le : `.env` (attention au point !)
 
 2. **Ouvrez-le** avec l'éditeur de texte du gestionnaire de fichiers
 
-3. **Collez ces lignes** (adaptez aux valeurs que vous créez) :
+3. **Collez ces lignes** (remplacez chaque valeur par vos propres secrets ; `SESSION_ENCRYPTION_KEY` doit compter **exactement 64 caractères hexadécimaux**, générés avec `openssl rand -hex 32`) :
 ```
+# OBLIGATOIRE en production : clé de chiffrement AES-256 des données élèves (64 caractères hexadécimaux, 0-9 et a-f)
+SESSION_ENCRYPTION_KEY=remplacez_par_64_caracteres_hexadecimaux_generes_avec_openssl
+
 # Authentification panneau admin (HTTP Basic Auth)
 ADMIN_PANEL_USER=votre_identifiant_admin
 ADMIN_PANEL_PASS=votre_mot_de_passe_securise
@@ -122,7 +134,7 @@ ADMIN_TOKEN=votre_token_aleatoire_long
 3. Remplissez le formulaire :
    - **Nom de l'application** : `JJclasses`
    - **Version de Node.js** : `18` ou `20` (la plus récente)
-   - **Dossier de l'application** : `/public_html/JJclasses`
+   - **Dossier de l'application** : `JJclasses` (à la racine du compte, hors `public_html`)
    - **Fichier de démarrage** : `server.js`
    - **Mode** : `production`
    - **Domaine** : `jjclasses.lestexier.fr` (votre domaine)
