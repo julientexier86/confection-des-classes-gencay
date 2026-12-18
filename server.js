@@ -87,7 +87,7 @@ const loginLimiter = rateLimit({
 
 const sessionCreationLimiter = rateLimit({
   windowMs: 60 * 60 * 1000,
-  max: 5,
+  max: Number(process.env.SESSION_CREATION_LIMIT || 5),
   standardHeaders: true,
   legacyHeaders: false,
   message: { error: 'Trop de sessions creees. Reessayez dans une heure.' },
@@ -173,13 +173,31 @@ app.use(express.static(path.join(__dirname, 'public')));
 const activeTokens = new Map();
 const loadedSessions = {};
 const loginFailures = new Map();
-const LOG_FILE = path.join(LOGS_DIR, `access_${new Date().toISOString().slice(0, 10)}.log`);
+// Un fichier de journal par jour, calculé à chaque écriture (et non figé au démarrage du serveur).
+function logFileFor(date = new Date()) {
+  return path.join(LOGS_DIR, `access_${date.toISOString().slice(0, 10)}.log`);
+}
+
+// Lignes de journal d'une session, sur toute la période conservée, des plus anciennes aux plus récentes.
+function sessionLogLines(sessionCode) {
+  const needle = `"session":"${sessionCode}"`;
+  let files = [];
+  try { files = fs.readdirSync(LOGS_DIR).filter(f => /^access_\d{4}-\d{2}-\d{2}\.log$/.test(f)).sort(); } catch (_) {}
+  const out = [];
+  for (const f of files) {
+    for (const line of fs.readFileSync(path.join(LOGS_DIR, f), 'utf8').split('\n')) {
+      if (line.includes(needle)) out.push(line);
+    }
+  }
+  return out;
+}
 
 setInterval(() => {
   const now = Date.now();
   for (const [token, auth] of activeTokens.entries()) {
     if (auth.expiresAt <= now) activeTokens.delete(token);
   }
+  cleanOldLogs();
   for (const [key, record] of loginFailures.entries()) {
     if (now - record.firstAt > LOGIN_WINDOW_MS) loginFailures.delete(key);
   }
@@ -232,7 +250,7 @@ function auditLog(action, { sessionCode, username, role, ip, details } = {}) {
     ...(ip && { ip }),
     ...(details && { details }),
   };
-  fs.appendFile(LOG_FILE, JSON.stringify(entry) + '\n', () => {});
+  fs.appendFile(logFileFor(), JSON.stringify(entry) + '\n', () => {});
   console.log(`[${entry.ts.slice(0, 19)}] ${action.padEnd(20)} ${sessionCode || ''} ${username ? `"${username}"` : ''} ${role || ''} ${ip || ''} ${details || ''}`.trimEnd());
 }
 
@@ -1003,7 +1021,8 @@ function normalizeRelationList(value) {
     const key = `${type}::${pair}`;
     if (seen.has(key)) continue;
     seen.add(key);
-    out.push({ a, b, type });
+    const since = String(raw.since || '').trim().slice(0, 30);
+    out.push(since ? { a, b, type, since } : { a, b, type });
   }
   return out.slice(0, 500);
 }
@@ -1490,6 +1509,7 @@ app.put('/api/session/:code/level/:level/workflow', authMiddleware, csrfMiddlewa
 
 app.get('/api/session/:code/level/:level/student/:id/history', authMiddleware, requireLevel, requireSession, (req, res) => {
   const level = req.params.level;
+  if (!canAccessLevel(req.auth, level)) return res.status(403).json({ error: `Vous ne pouvez pas consulter le niveau ${level}.` });
   const studentSkey = Buffer.from(req.params.id, 'hex').toString('utf8');
   const session = req.sessionData;
   const entry = session.levels[level];
@@ -1689,20 +1709,13 @@ app.post('/api/session/:code/2fa/disable', authMiddleware, csrfMiddleware, requi
 
 app.get('/api/session/:code/audit', authMiddleware, requireSession, (req, res) => {
   if (req.auth.role !== 'guru') return res.status(403).json({ error: 'Seul le Guru peut consulter le journal.' });
-  if (!fs.existsSync(LOG_FILE)) return res.json({ entries: [] });
-  const lines = fs.readFileSync(LOG_FILE, 'utf8')
-    .split('\n')
-    .filter(line => line.includes(`"session":"${req.sessionCode}"`))
-    .slice(-200)
-    .reverse();
+  const lines = sessionLogLines(req.sessionCode).slice(-200).reverse();
   res.json({ entries: lines });
 });
 
 app.get('/api/session/:code/audit/export', authMiddleware, requireSession, (req, res) => {
   if (req.auth.role !== 'guru') return res.status(403).json({ error: 'Seul le Guru peut exporter le journal.' });
-  const entries = fs.existsSync(LOG_FILE)
-    ? fs.readFileSync(LOG_FILE, 'utf8').split('\n').filter(line => line.includes(`"session":"${req.sessionCode}"`))
-    : [];
+  const entries = sessionLogLines(req.sessionCode);
   auditLog('EXPORT_AUDIT', { sessionCode: req.sessionCode, username: req.auth.username, role: req.auth.role, ip: clientIp(req) });
   res.type('text/plain').send(entries.join('\n'));
 });

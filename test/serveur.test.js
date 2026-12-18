@@ -16,7 +16,7 @@ function startServer(env = {}) {
   const port = 20000 + Math.floor(Math.random() * 20000);
   const child = spawn(process.execPath, ['server.js'], {
     cwd: ROOT,
-    env: { PATH: process.env.PATH, PORT: String(port), DATA_DIR: dataDir, ...env },
+    env: { PATH: process.env.PATH, PORT: String(port), DATA_DIR: dataDir, SESSION_CREATION_LIMIT: '100', ...env },
     stdio: ['ignore', 'pipe', 'pipe'],
   });
   const srv = { child, dataDir, base: `http://127.0.0.1:${port}` };
@@ -207,6 +207,13 @@ test('panneau d administration : désactivé sans configuration', async () => {
   assert.equal(s.status, 403);
 });
 
+test('création de sessions limitée par adresse', async () => {
+  const s4 = await startServer({ SESSION_CREATION_LIMIT: '2' });
+  const codes = [];
+  for (let i = 0; i < 3; i++) codes.push((await client(s4.base).call('POST', '/api/sessions', { sessionCode: `limite-${i}`, username: 'G' })).status);
+  assert.deepEqual(codes, [201, 201, 429]);
+});
+
 test('panneau d administration et jeton : configurés', async () => {
   const token = crypto.randomBytes(16).toString('hex');
   const s2 = await startServer({ ADMIN_PANEL_USER: 'direction', ADMIN_PANEL_PASS: 'mot:de:passe', ADMIN_TOKEN: token, SESSION_CREATION_CODE: 'cree-2027' });
@@ -230,4 +237,32 @@ test('mode multi-établissements', async () => {
   const g = client(s3.base);
   const r = await g.call('POST', '/api/sessions', { sessionCode: 'lycee-nord', username: 'G' });
   assert.equal(r.data.establishment.name, 'Établissement');
+});
+
+test('historique élève et journal : réservés aux bons profils', async () => {
+  const g = client(srv.base);
+  const codes = (await g.call('POST', '/api/sessions', { sessionCode: 'histo', username: 'G' })).data.initialCodes;
+  const p6 = client(srv.base);
+  await p6.call('POST', '/api/login', { sessionCode: 'histo', password: codes['6e'], username: 'P6' });
+  await g.call('PUT', '/api/session/histo/level/5e', { state: { a: 1 } });
+  const id = Buffer.from('DUPONT|LEA|').toString('hex');
+  assert.equal((await p6.call('GET', `/api/session/histo/level/5e/student/${id}/history`)).status, 403);
+  assert.equal((await g.call('GET', `/api/session/histo/level/5e/student/${id}/history`)).status, 200);
+  assert.equal((await p6.call('GET', '/api/session/histo/audit')).status, 403);
+  const audit = await g.call('GET', '/api/session/histo/audit');
+  assert.equal(audit.status, 200);
+  assert.ok(audit.data.entries.some(l => l.includes('SESSION_CREATED')));
+  assert.ok(audit.data.entries.every(l => l.includes('"session":"histo"')));
+});
+
+test('relations : l année de signalement est conservée', async () => {
+  const g = client(srv.base);
+  await g.call('POST', '/api/sessions', { sessionCode: 'relations', username: 'G' });
+  await g.call('PUT', '/api/session/relations/level/5e', { state: { _type: 'confection-classes-version', data: {} } });
+  const r = await g.call('PUT', '/api/session/relations/level/5e/relations', { force: true, relations: [{ a: 'A|B|', b: 'C|D|', type: 'separate', since: '2025-2026' }, { a: 'A|B|', b: 'E|F|', type: 'together' }] });
+  assert.equal(r.status, 200);
+  const s = await g.call('GET', '/api/session/relations');
+  const rels = s.data.levels['5e'].state.relations['5e'];
+  assert.deepEqual(rels[0], { a: 'A|B|', b: 'C|D|', type: 'separate', since: '2025-2026' });
+  assert.equal(rels[1].since, undefined);
 });

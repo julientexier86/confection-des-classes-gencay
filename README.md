@@ -1069,6 +1069,23 @@ Pour un usage avec de vraies données élèves, l'établissement reste responsab
 - de ses sauvegardes ;
 - de la conformité avec les règles applicables aux données personnelles.
 
+## Registre des mésententes d'une année sur l'autre
+
+Les paires d'élèves « à séparer » peuvent être reportées d'une année sur l'autre.
+
+1. **En fin d'année**, dans l'onglet `Comportement`, le bouton **« Registre des mésententes »** télécharge un fichier Excel. Il contient toutes les paires à séparer de tous les niveaux, avec l'année où chacune a été signalée.
+2. **L'année suivante**, une fois la nouvelle liste d'élèves importée, le bouton **« Reprendre un registre »** relit ce fichier.
+   - Les élèves sont retrouvés par nom et prénom dans leur nouveau niveau, sans tenir compte des accents ni des majuscules.
+   - Chaque paire dont les deux élèves sont dans le même niveau redevient une contrainte « à séparer », avec son année d'origine affichée (« signalé en 2025-2026 »).
+3. **Le compte rendu** indique :
+   - les paires reprises et celles déjà présentes ;
+   - les paires dont les élèves sont désormais dans des niveaux différents ;
+   - les élèves introuvables (départ, nom modifié) et les homonymes, à traiter à la main.
+
+Le registre se cumule : les paires reprises figurent dans l'export suivant. Avant de le reprendre, on peut supprimer dans le fichier les lignes qui ne sont plus d'actualité.
+
+Le registre concerne des mineurs : il est conservé par la direction ou la vie scolaire, hors des dossiers partagés, et n'est jamais stocké sur le serveur en dehors de la session de l'année.
+
 ## Variables d'environnement
 
 Le serveur lit les variables de l'hébergeur et, à défaut, le fichier `.env` placé à côté de `server.js`. Une variable définie chez l'hébergeur garde la priorité.
@@ -1084,6 +1101,7 @@ Le serveur lit les variables de l'hébergeur et, à défaut, le fichier `.env` p
 | `SESSION_TTL_HOURS` | Durée d'une connexion sans activité | 8 |
 | `TRUST_PROXY` | Proxys dont l'en-tête `X-Forwarded-For` est cru (réglage Express) | `loopback` (Passenger / Apache local) |
 | `JSON_LIMIT` | Taille maximale d'une requête | `10mb` |
+| `SESSION_CREATION_LIMIT` | Nombre de sessions qu'une même adresse peut créer par heure | 5 |
 | `DATA_DIR` | Dossier contenant `sessions/` et `logs/` | dossier de l'application |
 
 ## Tests

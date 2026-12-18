@@ -152,7 +152,10 @@ const messageBox = document.getElementById('messageBox');
 const messageInput = document.getElementById('message');
 
 function showAlert(message, type = 'success') {
-  alertBox.innerHTML = `<div class="alert alert-${type}">${message}</div>`;
+  const box = document.createElement("div");
+  box.className = `alert alert-${type === "error" ? "error" : "success"}`;
+  box.textContent = message;
+  alertBox.replaceChildren(box);
   setTimeout(() => { alertBox.innerHTML = ''; }, 4000);
 }
 

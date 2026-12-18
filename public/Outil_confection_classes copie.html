@@ -9,7 +9,7 @@
 <style>
   :root {
     --ink: #0f1b29;
-    --ink-soft: #64748b;
+    --ink-soft: #566274;
     --paper: #f4f6f8;
     --paper-2: #eef2f6;
     --card: #ffffff;
@@ -18,7 +18,7 @@
     --accent: #246b63;
     --accent-soft: #3f8f84;
     --accent-light: #eaf6f4;
-    --gold: #a26f16;
+    --gold: #8a5c0f;
     --gold-light: #fff6df;
     --f: #7952a8;
     --f-light: #f2ecfb;
@@ -703,6 +703,7 @@
   .access-codes th { font-size: 13px; font-weight: 600; width: 42%; }
   .access-codes code, .access-codes input[type="text"] { font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 15px; letter-spacing: .04em; }
   .access-codes input[type="text"] { width: 100%; height: auto; padding: 7px 9px; border: 1.5px solid var(--line); border-radius: 6px; background: #fff; box-sizing: border-box; appearance: auto; }
+  .relation-since { color: var(--ink-soft); font-weight: 600; margin-left: 4px; }
   .portal-error {
     background: var(--bad-light);
     border: 1px solid var(--bad);
@@ -1128,6 +1129,9 @@
           <select id="bhavLevel"></select>
           <input type="search" id="bhavFilter" placeholder="Rechercher un élève…">
           <button class="btn ghost sm" id="bhavRelationsBtn">Relations élèves</button>
+          <button class="btn ghost sm" id="exportMesententesBtn" title="Liste de toutes les paires d'élèves à séparer, tous niveaux, pour la reprendre l'an prochain">⬇ Registre des mésententes</button>
+          <button class="btn ghost sm" id="importMesententesBtn" title="Reprendre les paires à séparer d'une année précédente">⬆ Reprendre un registre</button>
+          <input type="file" id="importMesententesInput" accept=".xlsx,.xls" hidden>
         </div>
       </div>
 	      <p style="color:var(--ink-soft);font-size:13.5px;margin-bottom:12px">
@@ -1366,7 +1370,7 @@
             </div>
           </div>
           <div class="field">
-            <label>Adresse du serveur collaboratif</label>
+            <label for="syncServerUrl">Adresse du serveur collaboratif</label>
             <input type="text" id="syncServerUrl" value="">
           </div>
         </div>
@@ -1396,7 +1400,7 @@
             <input type="text" id="addSPrenom" placeholder="Prénom">
           </div>
           <div class="field">
-            <label>Sexe</label>
+            <label for="addSSexe">Sexe</label>
             <select id="addSSexe">
               <option value="F">Fille (F)</option>
               <option value="M">Garçon (M)</option>
@@ -1421,9 +1425,9 @@
         <div class="relations-panel">
           <h4 style="font-size:14px; margin-bottom:6px;">Contraintes relationnelles</h4>
           <div class="relation-row">
-            <div class="field"><label>Élève 1</label><select id="relA"></select></div>
-            <div class="field"><label>Élève 2</label><select id="relB"></select></div>
-            <div class="field"><label>Contrainte</label><select id="relType"><option value="separate">À séparer</option><option value="together">À regrouper</option></select></div>
+            <div class="field"><label for="relA">Élève 1</label><select id="relA"></select></div>
+            <div class="field"><label for="relB">Élève 2</label><select id="relB"></select></div>
+            <div class="field"><label for="relType">Contrainte</label><select id="relType"><option value="separate">À séparer</option><option value="together">À regrouper</option></select></div>
             <button class="btn accent sm" id="addRelationBtn">Ajouter</button>
           </div>
           <div class="relation-list" id="relationList"></div>
@@ -1450,7 +1454,7 @@
       <div class="modal-body" style="display:flex; flex-direction:column; gap:12px">
         <div style="display:flex; align-items:center; justify-content:space-between">
           <div style="display:flex; align-items:center; gap:12px">
-            <label style="font-weight:600; font-size:13.5px">Niveau à afficher :</label>
+            <label for="editorLevelFilter" style="font-weight:600; font-size:13.5px">Niveau à afficher :</label>
             <select id="editorLevelFilter" style="width:auto; padding:6px 10px"></select>
           </div>
           <div style="display:flex; gap:10px">
@@ -1461,7 +1465,7 @@
         <p style="font-size:12px; color:var(--ink-soft); font-style:italic">
           💡 Double-cliquez sur une cellule pour en modifier la valeur. Appuyez sur Entrée ou cliquez ailleurs pour enregistrer.
         </p>
-        <div style="overflow:auto; flex:1; border:1px solid var(--line); border-radius:8px; max-height:55vh">
+        <div tabindex="0" role="region" aria-label="Tableau des élèves" style="overflow:auto; flex:1; border:1px solid var(--line); border-radius:8px; max-height:55vh">
           <table class="editor-table">
             <thead>
               <tr>
@@ -1499,7 +1503,7 @@
         <div style="display:flex; align-items:center; justify-content:space-between">
           <div style="display:flex; align-items:center; gap:12px">
             <label style="font-weight:600; font-size:13.5px">Niveau :</label>
-            <select id="editorStructLevelFilter" style="width:auto; padding:6px 10px"></select>
+            <select id="editorStructLevelFilter" aria-label="Niveau à afficher" style="width:auto; padding:6px 10px"></select>
           </div>
           <button class="btn sm accent" id="editorStructAddBtn">➕ Ajouter une division</button>
         </div>
@@ -5683,6 +5687,99 @@ function relationStudentLabel(level, key) {
   return s ? `${s.nom} ${s.prenom || ""}`.trim() : "Élève supprimé";
 }
 
+// === Registre des mésententes : report des paires « à séparer » d'une année sur l'autre ===
+// Année scolaire en cours au calendrier (septembre à août) : c'est l'année où la mésentente est constatée.
+function currentSchoolYear() {
+  const now = new Date();
+  const start = now.getMonth() >= 7 ? now.getFullYear() : now.getFullYear() - 1;
+  return `${start}-${start + 1}`;
+}
+
+function exportMesententesRegister() {
+  const rows = [];
+  for (const level of Object.keys(state.studentsByLevel).sort()) {
+    const resolve = relationStudentResolver(state.studentsByLevel[level] || []);
+    for (const r of relationsOf(level)) {
+      if (r.type !== "separate") continue;
+      const a = resolve(r.a), b = resolve(r.b);
+      if (!a || !b) continue;
+      rows.push([a.nom || "", a.prenom || "", level, b.nom || "", b.prenom || "", level, r.since || currentSchoolYear()]);
+    }
+  }
+  if (!rows.length) { alert("Aucune paire d'élèves « à séparer » n'est enregistrée pour l'instant."); return; }
+  const wb = XLSX.utils.book_new();
+  const header = ["Élève 1 — Nom", "Élève 1 — Prénom", "Élève 1 — Niveau", "Élève 2 — Nom", "Élève 2 — Prénom", "Élève 2 — Niveau", "Signalé en"];
+  const ws = XLSX.utils.aoa_to_sheet([header, ...rows]);
+  ws["!cols"] = [{wch:18},{wch:16},{wch:10},{wch:18},{wch:16},{wch:10},{wch:12}];
+  XLSX.utils.book_append_sheet(wb, ws, "Mésententes");
+  const info = XLSX.utils.aoa_to_sheet([
+    ["Registre des mésententes entre élèves"],
+    [`Exporté le ${new Date().toLocaleDateString("fr-FR")} — année ${currentSchoolYear()}`],
+    [""],
+    ["Document confidentiel : il concerne des mineurs. À conserver par la direction ou la vie scolaire, hors des dossiers partagés."],
+    ["Usage : l'an prochain, onglet Comportement, « Reprendre un registre ». Les élèves sont retrouvés par nom et prénom dans leur nouveau niveau."],
+    ["Supprimez les lignes qui ne sont plus d'actualité avant de reprendre le registre."],
+  ]);
+  info["!cols"] = [{wch:110}];
+  XLSX.utils.book_append_sheet(wb, info, "À lire");
+  XLSX.writeFile(wb, `${exportPrefix()}registre_mesententes_${currentSchoolYear()}.xlsx`);
+  toast(`${rows.length} paire(s) exportée(s).`);
+}
+
+// Lit un registre et ajoute les paires dont les deux élèves sont dans un même niveau de la session.
+function importMesententesRegister(rows) {
+  const looseIndex = {};
+  for (const level of Object.keys(state.studentsByLevel)) {
+    for (const s of state.studentsByLevel[level] || []) {
+      const k = relationLooseKeyForStudent(s);
+      (looseIndex[k] = looseIndex[k] || []).push({ level, s });
+    }
+  }
+  const find = (nom, prenom) => {
+    const hits = looseIndex[`${norm(nom)}|${norm(prenom)}`] || [];
+    return hits.length === 1 ? hits[0] : (hits.length > 1 ? "ambigu" : null);
+  };
+  const report = { added: 0, already: 0, differentLevels: 0, notFound: [], ambiguous: [], refused: 0 };
+  const touched = new Set();
+  for (const row of rows) {
+    const vals = Object.values(row).map(v => String(v ?? "").trim());
+    const [nomA, prenomA, , nomB, prenomB, , since] = vals;
+    if (!nomA || !nomB) continue;
+    const a = find(nomA, prenomA), b = find(nomB, prenomB);
+    if (a === "ambigu" || b === "ambigu") { report.ambiguous.push(`${nomA} ${prenomA} / ${nomB} ${prenomB}`); continue; }
+    if (!a || !b) {
+      if (!a) report.notFound.push(`${nomA} ${prenomA}`.trim());
+      if (!b) report.notFound.push(`${nomB} ${prenomB}`.trim());
+      continue;
+    }
+    if (a.level !== b.level) { report.differentLevels += 1; continue; }
+    if (!canEditRelationsLevel(a.level) || (isLevelRole(currentUserRole) && currentUserRole !== a.level)) { report.refused += 1; continue; }
+    const rels = relationsOf(a.level);
+    const ka = skey(a.s), kb = skey(b.s);
+    const resolve = relationStudentResolver(state.studentsByLevel[a.level] || []);
+    const exists = rels.some(r => r.type === "separate" && [resolve(r.a), resolve(r.b)].includes(a.s) && [resolve(r.a), resolve(r.b)].includes(b.s));
+    if (exists) { report.already += 1; continue; }
+    rels.push({ a: ka, b: kb, type: "separate", since: since || "année précédente" });
+    report.added += 1;
+    touched.add(a.level);
+  }
+  touched.forEach(level => syncRelationsToServer(level));
+  if (touched.size) autosave();
+  renderBhavRelationsSummary(document.getElementById("bhavLevel")?.value || state.level);
+  if (state.result) render(false);
+  const uniq = arr => [...new Set(arr)];
+  const lines = [
+    `${report.added} paire(s) reprise(s).`,
+    report.already ? `${report.already} déjà présente(s).` : "",
+    report.differentLevels ? `${report.differentLevels} paire(s) ignorée(s) : les deux élèves ne sont plus dans le même niveau.` : "",
+    report.refused ? `${report.refused} paire(s) dans un niveau que votre profil ne peut pas modifier.` : "",
+    report.notFound.length ? `Élèves introuvables (partis, ou nom différent) : ${uniq(report.notFound).slice(0, 15).join(", ")}${uniq(report.notFound).length > 15 ? "…" : ""}` : "",
+    report.ambiguous.length ? `Homonymes à traiter à la main : ${report.ambiguous.slice(0, 10).join(" ; ")}` : "",
+  ].filter(Boolean);
+  alert("Reprise du registre des mésententes\n\n" + lines.join("\n"));
+  return report;
+}
+
 function renderBhavRelationsSummary(level) {
   const host = document.getElementById("bhavRelationsSummary");
   if (!host) return;
@@ -5691,7 +5788,7 @@ function renderBhavRelationsSummary(level) {
   const together = rels.filter(r => r.type === "together").length;
   const listHtml = rels.length
     ? rels.map(r => `<div class="relation-chip">
-        <span><b>${escapeHtml(relationStudentLabel(level, r.a))}</b> ${r.type==="separate"?"à séparer de":"à regrouper avec"} <b>${escapeHtml(relationStudentLabel(level, r.b))}</b></span>
+        <span><b>${escapeHtml(relationStudentLabel(level, r.a))}</b> ${r.type==="separate"?"à séparer de":"à regrouper avec"} <b>${escapeHtml(relationStudentLabel(level, r.b))}</b>${r.since && r.since !== currentSchoolYear() ? ` <small class="relation-since">signalé en ${escapeHtml(r.since)}</small>` : ""}</span>
       </div>`).join("")
     : `<div class="bhav-relations-empty">Aucune contrainte relationnelle renseignée pour ce niveau.</div>`;
   host.innerHTML = `<div class="bhav-relations-head">
@@ -6569,8 +6666,30 @@ document.getElementById("addRelationBtn").onclick=()=>{
   const rels=relationsOf(state.level);
   const ka=skey(a), kb=skey(b);
   if(rels.some(r=>((r.a===ka&&r.b===kb)||(r.a===kb&&r.b===ka))&&r.type===type)){toast("Contrainte déjà présente.");return;}
-  rels.push({a:ka,b:kb,type});
+  rels.push(type==="separate"?{a:ka,b:kb,type,since:currentSchoolYear()}:{a:ka,b:kb,type});
   renderRelationsList(); renderBhavRelationsSummary(state.level); autosave(); syncRelationsToServer(state.level); if(state.result)render(false);
+};
+
+document.getElementById("exportMesententesBtn").onclick = exportMesententesRegister;
+document.getElementById("importMesententesBtn").onclick = () => {
+  if (!Object.keys(state.studentsByLevel).length) { alert("Importez d'abord la liste des élèves de cette année, puis reprenez le registre."); return; }
+  document.getElementById("importMesententesInput").click();
+};
+document.getElementById("importMesententesInput").onchange = (ev) => {
+  const file = ev.target.files[0];
+  ev.target.value = "";
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = e => {
+    try {
+      const wb = XLSX.read(new Uint8Array(e.target.result), { type: "array" });
+      const sheet = wb.Sheets["Mésententes"] || wb.Sheets[wb.SheetNames[0]];
+      importMesententesRegister(XLSX.utils.sheet_to_json(sheet, { defval: "" }));
+    } catch (err) {
+      alert("Fichier illisible : utilisez un registre exporté par l'outil.");
+    }
+  };
+  reader.readAsArrayBuffer(file);
 };
 
 document.getElementById("bhavRelationsBtn").onclick=()=>{
