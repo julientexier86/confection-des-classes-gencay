@@ -121,7 +121,7 @@ app.use((req, res, next) => {
   res.setHeader('Permissions-Policy', 'camera=(), microphone=(), geolocation=()');
   res.setHeader(
     'Content-Security-Policy',
-    "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; font-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self';"
+    "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; font-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self';"
   );
   next();
 });
@@ -845,9 +845,10 @@ function closeAllSseClients() {
 function notifySession(sessionCode, event, data, level = null) {
   const clients = sseClients.get(sessionCode);
   if (!clients?.size) return;
-  const payload = `event: ${event}\ndata: ${JSON.stringify(data)}\n\n`;
   for (const client of [...clients]) {
     if (level && !canAccessLevel(client.auth, level)) continue;
+    const resolved = typeof data === 'function' ? data(client.auth) : data;
+    const payload = `event: ${event}\ndata: ${JSON.stringify(resolved)}\n\n`;
     try { client.res.write(payload); } catch (_) { clients.delete(client); }
   }
 }
@@ -964,13 +965,28 @@ function publicLocks(session, auth) {
   return locks;
 }
 
-function visibleLevels(session, auth) {
+function parseSinceRevs(raw) {
+  if (!raw || typeof raw !== 'string') return null;
+  const map = {};
+  for (const part of raw.split(',')) {
+    const [lvl, rev] = part.split(':');
+    if (lvl && ALLOWED_LEVELS.has(lvl) && rev !== undefined && !isNaN(Number(rev))) {
+      map[lvl] = Number(rev);
+    }
+  }
+  return Object.keys(map).length ? map : null;
+}
+
+function visibleLevels(session, auth, sinceRevs = null) {
   const levels = {};
   for (const [level, entry] of Object.entries(session.levels)) {
     if (auth.role !== 'guru' && auth.role !== 'reader' && auth.role !== BEHAVIOUR_ROLE && auth.role !== level) continue;
+    const rev = entry.revision || 0;
+    const unchanged = !!(sinceRevs && sinceRevs[level] !== undefined && sinceRevs[level] === rev);
     levels[level] = {
-      state: entry.state,
-      revision: entry.revision || 0,
+      state: unchanged ? undefined : entry.state,
+      ...(unchanged ? { stateUnchanged: true } : {}),
+      revision: rev,
       updatedAt: entry.updatedAt || null,
       updatedBy: entry.updatedBy || null,
       workflow: normalizeWorkflow(entry.workflow),
@@ -1077,13 +1093,15 @@ function openUserSession(req, res, { session, sessionCode, username, role, restr
   activeTokens.set(token, auth);
   session.users[token] = { username, role, expiresAt: auth.expiresAt, lastSeenAt: auth.lastSeenAt };
   res.cookie('cc_session', token, cookieOptions(req));
+  const usersList = activeUsers(session);
+  notifySession(sessionCode, 'users_updated', { users: usersList });
   return {
     sessionCode,
     role,
     username,
     levels: restricted ? {} : visibleLevels(session, { role, token }),
     locks: restricted ? {} : publicLocks(session, { role, token }),
-    users: activeUsers(session),
+    users: usersList,
     passwords: null,
     security: securityPayload(session, { role }),
     establishment: normalizeEstablishment(session.establishment),
@@ -1222,7 +1240,11 @@ app.get('/api/config', (req, res) => {
 });
 
 app.get('/', (req, res) => {
-  res.sendFile(path.join(__dirname, 'public', 'Outil_confection_classes copie.html'));
+  res.sendFile(path.join(__dirname, 'public', 'app.html'));
+});
+
+app.get(['/Outil_confection_classes copie.html', '/Outil_confection_classes%20copie.html'], (req, res) => {
+  res.redirect(302, '/');
 });
 
 app.post('/api/sessions', sessionCreationLimiter, async (req, res, next) => {
@@ -1352,6 +1374,8 @@ app.post('/api/logout', authMiddleware, csrfMiddleware, (req, res) => {
     if (entry.lock?.token === req.auth.token) entry.lock = null;
   }
   activeTokens.delete(req.auth.token);
+  notifySession(req.auth.sessionCode, 'users_updated', { users: activeUsers(session) });
+  notifySession(req.auth.sessionCode, 'locks', clientAuth => ({ locks: publicLocks(session, clientAuth) }));
   auditLog('LOGOUT', { sessionCode: req.auth.sessionCode, username: req.auth.username, role: req.auth.role, ip: clientIp(req) });
   res.clearCookie('cc_session', { path: '/' });
   res.json({ ok: true });
@@ -1360,11 +1384,12 @@ app.post('/api/logout', authMiddleware, csrfMiddleware, (req, res) => {
 app.get('/api/session/:code', authMiddleware, requireSession, (req, res) => {
   const session = req.sessionData;
   const restricted = !!req.auth.restricted;
+  const sinceRevs = parseSinceRevs(req.query.sinceRevs);
   res.json({
     sessionCode: req.sessionCode,
     role: req.auth.role,
     username: req.auth.username,
-    levels: restricted ? {} : visibleLevels(session, req.auth),
+    levels: restricted ? {} : visibleLevels(session, req.auth, sinceRevs),
     locks: restricted ? {} : publicLocks(session, req.auth),
     users: activeUsers(session),
     passwords: null,
@@ -1385,7 +1410,7 @@ app.post('/api/session/:code/level/:level/lock', authMiddleware, csrfMiddleware,
   if (action === 'release') {
     if (entry.lock?.token === req.auth.token || req.auth.role === 'guru') entry.lock = null;
     auditLog('RELEASE_LOCK', { sessionCode: req.sessionCode, username: req.auth.username, role: req.auth.role, ip: clientIp(req), details: `level=${level}` });
-    notifySession(req.sessionCode, 'locks', publicLocks(session, req.auth));
+    notifySession(req.sessionCode, 'locks', clientAuth => ({ locks: publicLocks(session, clientAuth) }));
     return res.json({ ok: true, locks: publicLocks(session, req.auth) });
   }
 
@@ -1400,7 +1425,7 @@ app.post('/api/session/:code/level/:level/lock', authMiddleware, csrfMiddleware,
     expiresAt: Date.now() + LOCK_TTL_MS,
   };
   auditLog('ACQUIRE_LOCK', { sessionCode: req.sessionCode, username: req.auth.username, role: req.auth.role, ip: clientIp(req), details: `level=${level}` });
-  notifySession(req.sessionCode, 'locks', publicLocks(session, req.auth));
+  notifySession(req.sessionCode, 'locks', clientAuth => ({ locks: publicLocks(session, clientAuth) }));
   res.json({ ok: true, locks: publicLocks(session, req.auth) });
 });
 
@@ -1749,7 +1774,7 @@ app.post('/api/session/:code/level/:level/comments', authMiddleware, csrfMiddlew
     ip: clientIp(req),
     details: `level=${level}`,
   });
-  notifySession(req.sessionCode, 'comment_added', { level, comment }, level);
+  notifySession(req.sessionCode, 'comment_added', { level, comment, commentCount: entry.comments.length }, level);
   res.json({ ok: true, comment, commentCount: entry.comments.length });
 });
 
@@ -2033,6 +2058,8 @@ app.post('/api/session/:code/disconnect-others', authMiddleware, csrfMiddleware,
   for (const entry of Object.values(session.levels)) {
     if (entry.lock && entry.lock.token !== req.auth.token) entry.lock = null;
   }
+  notifySession(req.sessionCode, 'users_updated', { users: activeUsers(session) });
+  notifySession(req.sessionCode, 'locks', clientAuth => ({ locks: publicLocks(session, clientAuth) }));
   auditLog('DISCONNECT_OTHERS', {
     sessionCode: req.sessionCode,
     username: req.auth.username,

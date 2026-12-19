@@ -8,13 +8,14 @@ Une même installation peut aussi servir **plusieurs établissements** (variable
 
 ## ✨ Points forts
 
-✅ **Équilibre intelligent** — Répartition par effectifs, parité, comportement, niveaux scolaires, options  
-✅ **Collaboration temps réel** — Plusieurs enseignants travaillent simultanément par niveau  
-✅ **Contrôle d'accès** — Fermeture/réouverture de l'application à la demande (pour maintenance ou hors-saison)  
-✅ **Historique & versioning** — Sauvegarde nommées et export JSON  
-✅ **Supervision complète** — Dashboard Guru, audit, journal d'activité  
-✅ **Compatible hébergement mutualisé** — Fonctionne sur O2Switch, cPanel, Heroku, VPS  
-✅ **Sécurité intégrée** — Chiffrement AES-256, mots de passe PBKDF2, logs d'audit  
+✅ **Équilibre intelligent & PIAL** — Répartition par effectifs, parité, comportement, niveaux scolaires et options, avec **dispersion PAP/PPRE/PAI** et **regroupement PIAL (ULIS / AESH)** sur 1 à 3 divisions cibles pour l'emploi du temps  
+✅ **Diagnostic barrettes EDT** — Vérification automatique des groupes d'options (seuil 28 élèves, classes pures vs barrettes multi-divisions, micro-effectifs)  
+✅ **Kit Liaison Écoles → 6e** — Génération d'un classeur navette multi-écoles (`.xlsx`) et d'un formulaire web hors-ligne autonome (`.html`), avec fusion automatique, dédoublonnage et création des paires à séparer / regrouper  
+✅ **Assistant d'échange 1 contre 1 & vue par origine** — Permutations bilatérales à effectifs constants depuis chaque fiche élève et bascule « Classes futures / Par origine » détectant les élèves isolés  
+✅ **Dates de naissance & INE SIECLE conservés** — Préservés de l'import jusqu'aux exports Excel, CSV et XML Pronote (`<DATE_NAISS>`, `<INE>`)  
+✅ **Collaboration temps réel (SSE + différentiel)** — Diffusion instantanée des verrous, statuts et commentaires via `EventSource` et synchronisation différentielle économe (`?sinceRevs=`)  
+✅ **Contrôle d'accès & CSP stricte** — Fermeture/réouverture à la demande, architecture front-end modulaire (`app.html`, `app.css`, `app.js`) sous `script-src 'self'` et compilateur hors-ligne (`npm run build:offline`)  
+✅ **Sécurité intégrée** — Chiffrement AES-256-GCM, mots de passe PBKDF2, 2FA TOTP locale, logs d'audit  
 
 Cette version est pensée pour un usage réel en établissement : plusieurs enseignants peuvent travailler en même temps, chacun sur son niveau, pendant qu'un profil **Guru** supervise l'ensemble, valide les niveaux et prépare les exports.
 
@@ -777,9 +778,9 @@ ou aucun `PORT` si l'hébergeur le définit automatiquement.
 
 ### ⚡ Guide rapide (5 étapes)
 
-1. **Créer le dossier** `/public_html/JJclasses` (ou autre)
+1. **Créer le dossier** `JJclasses` à la racine de votre compte (hors de `/public_html`)
 2. **Uploader les fichiers** via le gestionnaire de fichiers ou FTP
-3. **Créer le fichier `.env`** avec votre token admin
+3. **Créer le fichier `.env`** avec votre clé `SESSION_ENCRYPTION_KEY` et votre token admin
 4. **Créer l'app Node.js** dans le panel O2Switch
 5. **Redémarrer** et tester sur `https://jjclasses.lestexier.fr/`
 

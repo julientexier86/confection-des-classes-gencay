@@ -1,1673 +1,65 @@
-<!DOCTYPE html>
-<html lang="fr">
-<head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Confection des classes — Collège Jean Jaurès</title>
-<script src="xlsx.full.min.js"></script>
-<script src="vendor/qrcode.js"></script>
-<script src="dialogues.js"></script>
-<style>
-  :root {
-    --ink: #0f1b29;
-    --ink-soft: #566274;
-    --paper: #f4f6f8;
-    --paper-2: #eef2f6;
-    --card: #ffffff;
-    --line: #e6eaf0;
-    --line-strong: #d4dbe3;
-    --accent: #246b63;
-    --accent-soft: #3f8f84;
-    --accent-light: #eaf6f4;
-    --gold: #8a5c0f;
-    --gold-light: #fff6df;
-    --f: #7952a8;
-    --f-light: #f2ecfb;
-    --m: #21768f;
-    --m-light: #e8f5f8;
-    --ok: #25764b;
-    --ok-light: #eaf7ef;
-    --warn: #b35e13;
-    --bad: #b53535;
-    --bad-light: #fff0f0;
-    --good: var(--ok);
-    --good-light: var(--ok-light);
-    --body: var(--paper);
-    --bg-soft: var(--paper-2);
-    --c0: #2f7d83; --c1: #7c6fb0; --c2: #b8694d; --c3: #4f8d58; --c4: #9b6a9a; --c5: #60758f;
-    --radius: 13px;
-    --radius-sm: 10px;
-    --shadow: 0 1px 3px rgba(15,27,41,.05);
-    --shadow-hover: 0 8px 24px rgba(15,27,41,.10);
-    --transition: all 0.15s cubic-bezier(0.4, 0, 0.2, 1);
-  }
+const HAS_DOM = typeof document !== "undefined" && typeof window !== "undefined";
+if (typeof globalThis.uiAlert !== "function") {
+  globalThis.uiAlert = (msg) => (HAS_DOM && typeof window.alert === "function" ? Promise.resolve(window.alert(msg)) : Promise.resolve());
+}
+if (typeof globalThis.uiConfirm !== "function") {
+  globalThis.uiConfirm = (msg) => (HAS_DOM && typeof window.confirm === "function" ? Promise.resolve(window.confirm(msg)) : Promise.resolve(true));
+}
+if (typeof globalThis.uiPrompt !== "function") {
+  globalThis.uiPrompt = (msg, def = "") => (HAS_DOM && typeof window.prompt === "function" ? Promise.resolve(window.prompt(msg, def)) : Promise.resolve(null));
+}
 
-  [data-theme="dark"] {
-    --ink: #f5f1e8;
-    --ink-soft: #a5b4cc;
-    --paper: #10161d;
-    --paper-2: #17212b;
-    --card: #1b2631;
-    --line: #314253;
-    --line-strong: #4a5f74;
-    --accent: #57b7aa;
-    --accent-soft: #8ccfc6;
-    --accent-light: #15322f;
-    --gold: #d7a94a;
-    --gold-light: #332817;
-    --ok: #52a466;
-    --ok-light: #162a1c;
-    --bad: #e25c50;
-    --bad-light: #2e1d1c;
-    --f-light: #251b30;
-    --m-light: #152c2e;
-  }
-
-  * { box-sizing: border-box; margin: 0; padding: 0; }
-  html, body { background: var(--paper); color: var(--ink); font-family: system-ui, -apple-system, "Segoe UI", sans-serif; font-size: 15px; line-height: 1.5; transition: background 0.3s, color 0.3s; }
-  body { background-image: none; }
-  
-  .wrap { max-width: none; margin: 0; padding: 26px 34px 70px 264px; transition: padding .18s ease; }
-  body.nav-collapsed .wrap { padding-left: 96px; }
-  h1, h2, h3 { font-family: system-ui, -apple-system, "Segoe UI", sans-serif; letter-spacing: -0.01em; }
-  .serif { font-family: system-ui, -apple-system, "Segoe UI", sans-serif; }
-  a { color: var(--accent); text-decoration: none; }
-  a:hover { text-decoration: underline; }
-
-  /* Header & Barres d'outils */
-  header.top { display: flex; align-items: flex-end; justify-content: space-between; gap: 20px; border-bottom: 1px solid var(--line); padding: 16px 0 18px; margin-bottom: 8px; flex-wrap: wrap; }
-  .brand { display: flex; flex-direction: column; gap: 2px; }
-  .brand-lockup { display: flex; align-items: center; gap: 16px; min-width: 0; }
-  .school-logo-main { width: 250px; max-width: 28vw; height: auto; max-height: 82px; object-fit: contain; background: #fff; border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px; box-shadow: var(--shadow); flex: none; }
-  .kicker { font-size: 11px; letter-spacing: .18em; text-transform: uppercase; color: var(--accent); font-weight: 800; }
-  header.top h1 { font-size: 34px; font-weight: 700; letter-spacing: 0; line-height: 1.05; }
-  header.top .sub { color: var(--ink-soft); font-size: 13.5px; max-width: 560px; margin-top: 4px; }
-  .stamp { font-family: Georgia, serif; font-style: italic; color: var(--ink-soft); font-size: 13px; text-align: right; border-left: 1px solid var(--line-strong); padding-left: 14px; }
-  
-  .top-controls { display: flex; align-items: center; gap: 12px; }
-  
-  /* Collaboration widget */
-  .sync-widget { background: var(--card); border: 1px solid var(--line); border-radius: var(--radius-sm); padding: 8px 12px; display: flex; align-items: center; gap: 10px; font-size: 12.5px; box-shadow: var(--shadow); }
-  .sync-status { display: inline-flex; align-items: center; gap: 6px; font-weight: 600; }
-  .status-dot { width: 8px; height: 8px; border-radius: 50%; background: #999; display: inline-block; }
-  .status-dot.online { background: var(--ok); box-shadow: 0 0 8px var(--ok); }
-  .status-dot.local { background: var(--gold); }
-  .save-indicator { font-size: 11.5px; color: var(--ink-soft); border-left: 1px solid var(--line); padding-left: 9px; white-space: nowrap; }
-  .save-indicator.saving { color: var(--gold); }
-  .save-indicator.saved { color: var(--ok); }
-  .save-indicator.error { color: var(--bad); }
-  
-  /* Barre latérale (ex-onglets) */
-  nav.tabs { position: fixed; left: 0; top: 0; bottom: 0; z-index: 50; width: 230px; display: flex; flex-direction: column; gap: 4px; padding: 16px 14px 18px; background: var(--card); border-right: 1px solid var(--line); overflow-y: auto; overflow-x: hidden; transition: width .18s ease; }
-  body.nav-collapsed nav.tabs { width: 70px; padding-left: 11px; padding-right: 11px; }
-  .nav-brand { display: flex; align-items: center; gap: 10px; padding: 2px 4px 14px; margin-bottom: 6px; border-bottom: 1px solid var(--line); }
-  .nav-brand .jj { width: 38px; height: 38px; flex: none; border-radius: 10px; background: var(--accent); color: #fff; display: grid; place-items: center; font-weight: 800; font-size: 16px; }
-  .nav-brand .nb-txt { line-height: 1.15; min-width: 0; flex: 1; }
-  .nav-brand .nb-txt b { font-size: 14px; color: var(--ink); display: block; }
-  .nav-brand .nb-txt span { font-size: 11px; color: var(--ink-soft); font-weight: 600; }
-  .nav-toggle { flex: none; width: 26px; height: 26px; border-radius: 7px; border: 1px solid var(--line); background: var(--paper-2); color: var(--ink-soft); cursor: pointer; display: grid; place-items: center; font-size: 0; }
-  .nav-toggle::before { content: "\00ab"; font-size: 14px; font-weight: 800; }
-  body.nav-collapsed .nav-toggle::before { content: "\00bb"; }
-  body.nav-collapsed .nav-brand { justify-content: center; padding: 2px 0 14px; }
-  body.nav-collapsed .nav-brand .jj, body.nav-collapsed .nav-brand .nb-txt { display: none; }
-  nav.tabs button { display: flex; align-items: center; gap: 11px; background: transparent; border: none; border-radius: 9px; padding: 9px 11px; font-size: 13.5px; font-weight: 600; color: var(--ink-soft); font-family: inherit; transition: var(--transition); cursor: pointer; white-space: nowrap; text-align: left; }
-  nav.tabs button:hover { color: var(--ink); background: var(--paper-2); }
-  nav.tabs button.active { color: var(--accent); font-weight: 800; background: var(--accent-light); box-shadow: inset 3px 0 0 var(--accent); }
-  nav.tabs button .ti { width: 30px; height: 30px; flex: none; border-radius: 8px; display: grid; place-items: center; font-size: 13px; font-weight: 800; background: var(--paper-2); color: var(--ink-soft); }
-  nav.tabs button.active .ti { background: var(--accent); color: #fff; }
-  body.nav-collapsed nav.tabs button { justify-content: center; gap: 0; padding: 8px; }
-  body.nav-collapsed nav.tabs button.active { box-shadow: none; background: transparent; }
-  body.nav-collapsed nav.tabs .tl { display: none; }
-  nav.tabs button .pill { font-size: 11px; background: var(--accent); color: #fff; border-radius: 999px; padding: 1px 7px; margin-left: auto; font-weight: 700; }
-  body.nav-collapsed nav.tabs button .pill { display: none; }
-
-  .guru-board { margin-top: 22px; display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 14px; }
-  .guru-card { background: var(--card); border: 1px solid var(--line); border-radius: var(--radius-sm); padding: 16px; box-shadow: var(--shadow); transition: var(--transition); }
-  .guru-card:hover { transform: translateY(-1px); box-shadow: var(--shadow-hover); }
-  .guru-card.good { border-left: 5px solid var(--ok); }
-  .guru-card.watch { border-left: 5px solid var(--gold); }
-  .guru-card.risk { border-left: 5px solid var(--bad); }
-  .guru-card-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 12px; }
-  .guru-card h3 { font-size: 22px; font-weight: 600; }
-  .status-pill { display: inline-flex; align-items: center; border-radius: 999px; padding: 4px 10px; font-size: 11.5px; font-weight: 800; border: 1px solid var(--line-strong); color: var(--ink-soft); background: var(--paper); }
-  .status-pill.draft { color: var(--ink-soft); background: var(--paper-2); }
-  .status-pill.submitted { color: var(--gold); background: var(--gold-light); border-color: var(--gold); }
-  .status-pill.validated { color: var(--ok); background: var(--ok-light); border-color: var(--ok); }
-  .guru-meta { display: grid; gap: 6px; font-size: 12.5px; color: var(--ink-soft); margin-bottom: 14px; }
-  .guru-meta b { color: var(--ink); }
-  .guru-actions { display: flex; gap: 8px; flex-wrap: wrap; }
-  .guru-signal { display: flex; align-items: center; gap: 8px; padding: 8px 10px; border-radius: 8px; background: var(--paper); border: 1px solid var(--line); font-size: 12.5px; font-weight: 800; color: var(--ink); }
-  .workflow-strip { margin-top: 10px; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; font-size: 12.5px; color: var(--ink-soft); }
-  .security-alert { margin-top: 16px; background: var(--bad-light); border: 1.5px solid var(--bad); color: var(--bad); border-radius: var(--radius-sm); padding: 12px 14px; font-size: 13px; font-weight: 600; display: none; }
-  .audit-panel { margin-top: 22px; background: var(--card); border: 1px solid var(--line); border-radius: var(--radius-sm); padding: 16px; box-shadow: var(--shadow); }
-  .audit-head { display: flex; justify-content: space-between; align-items: center; gap: 10px; margin-bottom: 10px; }
-  .audit-actions { display: flex; gap: 8px; flex-wrap: wrap; }
-  .audit-list { max-height: 260px; overflow: auto; font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 11.5px; color: var(--ink-soft); background: var(--paper); border: 1px solid var(--line); border-radius: 8px; padding: 10px; white-space: pre-wrap; }
-  .supervision-actions { margin-top: 14px; display: flex; gap: 8px; flex-wrap: wrap; }
-  .home-grid { margin-top: 22px; display: grid; grid-template-columns: minmax(280px, 1.2fr) minmax(260px, .8fr); gap: 16px; }
-  .home-panel { background: var(--card); border: 1px solid var(--line); border-radius: var(--radius-sm); padding: 18px; box-shadow: var(--shadow); }
-  .home-panel:first-child { border-left: 5px solid var(--accent); }
-  .home-panel h3 { font-size: 19px; margin-bottom: 10px; }
-  .home-main { display: grid; gap: 8px; color: var(--ink-soft); font-size: 13px; }
-  .home-main b { color: var(--ink); }
-  .home-actions { margin-top: 16px; display: flex; gap: 8px; flex-wrap: wrap; }
-  .home-levels { display: grid; gap: 8px; }
-  .home-level-row { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 10px; padding: 10px 0; border-bottom: 1px solid var(--line); font-size: 13px; }
-  .home-level-row:last-child { border-bottom: 0; }
-  .home-level-main { display: grid; gap: 5px; min-width: 0; }
-  .progress-track { height: 7px; border-radius: 999px; background: var(--line); overflow: hidden; }
-  .progress-fill { height: 100%; border-radius: 999px; background: var(--accent); transition: width .2s ease; }
-  .progress-fill.draft { background: var(--line-strong); }
-  .progress-fill.submitted { background: var(--gold); }
-  .progress-fill.validated { background: var(--ok); }
-  .signal-dot { width: 9px; height: 9px; border-radius: 50%; display: inline-block; margin-right: 6px; background: var(--line-strong); }
-  .signal-dot.good { background: var(--ok); }
-  .signal-dot.watch { background: var(--gold); }
-  .signal-dot.risk { background: var(--bad); }
-  .checklist { display: grid; gap: 8px; margin: 12px 0; }
-  .checkitem { display: flex; gap: 8px; align-items: flex-start; font-size: 13px; }
-  .checkitem .mark { width: 20px; height: 20px; border-radius: 50%; display: inline-grid; place-items: center; font-weight: 800; flex: none; border: 1px solid var(--line-strong); }
-  .checkitem.ok .mark { background: var(--ok-light); color: var(--ok); border-color: var(--ok); }
-  .checkitem.warn .mark { background: var(--gold-light); color: var(--gold); border-color: var(--gold); }
-  .checkitem.bad .mark { background: var(--bad-light); color: var(--bad); border-color: var(--bad); }
-  .level-comments { margin-top: 14px; border-top: 1px solid var(--line); padding-top: 14px; display: none; }
-  .comments-head { display: flex; justify-content: space-between; align-items: center; gap: 10px; margin-bottom: 8px; }
-  .comments-head h3 { font-size: 15px; font-family: system-ui; }
-  .comments-list { display: grid; gap: 8px; max-height: 180px; overflow: auto; margin-bottom: 10px; }
-  .comment-item { background: var(--paper); border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px; font-size: 12.5px; }
-  .comment-meta { color: var(--ink-soft); font-size: 11px; margin-bottom: 3px; }
-  .comment-form { display: grid; grid-template-columns: 1fr auto; gap: 8px; align-items: start; }
-  .comment-form textarea { width: 100%; min-height: 44px; resize: vertical; font-family: inherit; border: 1px solid var(--line-strong); border-radius: 8px; background: var(--card); color: var(--ink); padding: 8px 10px; }
-  .student-detail-grid { display: grid; grid-template-columns: 130px 1fr; gap: 8px 12px; font-size: 13px; }
-  .student-detail-grid .k { color: var(--ink-soft); font-weight: 700; }
-  .student-detail-grid .v { color: var(--ink); }
-  .idle-lock { position: fixed; inset: 0; z-index: 9999; background: rgba(18,24,32,.94); color: #fff; display: none; align-items: center; justify-content: center; padding: 24px; }
-  .idle-lock.active { display: flex; }
-  .idle-box { max-width: 460px; background: #fffdf8; color: #1d2733; border-radius: 12px; border: 1px solid #ddd5c4; box-shadow: 0 20px 80px rgba(0,0,0,.35); padding: 24px; text-align: center; }
-  .idle-box h2 { font-size: 24px; margin-bottom: 8px; }
-  .idle-box p { color: #46566a; font-size: 14px; margin-bottom: 16px; }
-  .review-panel { margin-top: 22px; background: var(--card); border: 1px solid var(--line); border-radius: var(--radius-sm); padding: 16px; box-shadow: var(--shadow); }
-  .review-head { display: flex; justify-content: space-between; align-items: center; gap: 10px; margin-bottom: 12px; }
-  .review-summary { display: flex; gap: 10px; flex-wrap: wrap; margin-bottom: 12px; }
-  .review-chip { border: 1px solid var(--line); background: var(--paper); border-radius: 8px; padding: 8px 10px; font-size: 12.5px; color: var(--ink-soft); }
-  .review-chip b { color: var(--ink); }
-  .review-list { display: grid; gap: 10px; }
-  .review-row { border: 1px solid var(--line); border-radius: 8px; padding: 10px 12px; background: var(--paper); display: grid; gap: 5px; }
-  .review-row.bad { border-color: var(--bad); background: var(--bad-light); }
-  .review-row.warn { border-color: var(--gold); background: var(--gold-light); }
-  .review-row.ok { border-color: var(--ok); background: var(--ok-light); }
-  .review-title { display: flex; justify-content: space-between; gap: 10px; font-weight: 700; font-size: 13px; }
-  .review-detail { font-size: 12.5px; color: var(--ink-soft); }
-  .meeting-mode-banner { display:none; position: sticky; top: 0; z-index: 90; margin: 10px 0; background: var(--ink); color: var(--paper); border-radius: 8px; padding: 10px 12px; align-items: center; justify-content: space-between; gap: 10px; box-shadow: var(--shadow); }
-  body.meeting-mode .meeting-mode-banner { display:flex; }
-  body.meeting-mode nav.tabs,
-  body.meeting-mode .top-controls,
-  body.meeting-mode .audit-panel,
-  body.meeting-mode .guru-note-panel,
-  body.meeting-mode .supervision-actions .meeting-hide,
-  body.meeting-mode .review-row button,
-  body.meeting-mode .guru-actions { display:none !important; }
-  body.meeting-mode .wrap { max-width: 1800px; }
-  body.meeting-mode .step { box-shadow: none; }
-  .insight-grid { margin-top: 18px; display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 14px; }
-  .insight-panel { background: var(--card); border: 1px solid var(--line); border-radius: var(--radius-sm); padding: 16px; box-shadow: var(--shadow); }
-  .insight-panel h3 { font-size: 17px; margin-bottom: 10px; }
-  .insight-list { display: grid; gap: 8px; }
-  .insight-row { border: 1px solid var(--line); background: var(--paper); border-radius: 8px; padding: 9px 10px; font-size: 12.5px; color: var(--ink-soft); }
-  .insight-row b { color: var(--ink); }
-  .insight-row.bad { border-color: var(--bad); background: var(--bad-light); }
-  .insight-row.warn { border-color: var(--gold); background: var(--gold-light); }
-  .watch-table { width: 100%; border-collapse: collapse; font-size: 12.5px; }
-  .watch-table th, .watch-table td { border-top: 1px solid var(--line); padding: 7px 8px; text-align: left; vertical-align: top; }
-  .watch-table th { color: var(--ink-soft); font-size: 11px; text-transform: uppercase; letter-spacing: .05em; }
-  .guru-note-panel { margin-top: 22px; background: var(--card); border: 1px solid var(--line); border-radius: var(--radius-sm); padding: 16px; box-shadow: var(--shadow); display: none; }
-  .guru-note-grid { display: grid; grid-template-columns: 160px 1fr auto; gap: 10px; align-items: start; margin-top: 10px; }
-  .guru-note-grid textarea { width: 100%; min-height: 88px; resize: vertical; font-family: inherit; border: 1px solid var(--line-strong); border-radius: 8px; background: var(--card); color: var(--ink); padding: 9px 11px; }
-  .balance-board { margin: 10px 0 16px; display: grid; gap: 9px; }
-  .balance-row { display: grid; grid-template-columns: 90px 1fr auto; gap: 10px; align-items: center; font-size: 12.5px; color: var(--ink-soft); }
-  .balance-track { height: 12px; border-radius: 999px; background: var(--line); overflow: hidden; display: flex; }
-  .balance-seg { height: 100%; }
-  .balance-seg.f { background: var(--f); }
-  .balance-seg.m { background: var(--m); }
-  .balance-seg.behav { background: var(--bad); }
-  .server-version-auto .vname::before { content: "Auto · "; color: var(--gold); font-family: system-ui; font-size: 12px; font-weight: 800; }
-  .compare-panel { margin-top: 22px; border-top: 2px dashed var(--line); padding-top: 20px; }
-  .compare-controls { display: grid; grid-template-columns: minmax(180px, 1fr) minmax(180px, 1fr) auto; gap: 10px; align-items: end; }
-  .compare-result { margin-top: 12px; display: grid; gap: 8px; }
-  .diff-row { background: var(--paper); border: 1px solid var(--line); border-radius: 8px; padding: 9px 11px; font-size: 12.5px; }
-  .diff-row.warn { border-color: var(--gold); background: var(--gold-light); }
-  .diff-row.bad { border-color: var(--bad); background: var(--bad-light); }
-
-  /* Tab panes */
-  .tabpane { display: none; }
-  .tabpane.active { display: block; }
-  .pane-empty { text-align: center; color: var(--ink-soft); font-style: italic; font-family: Georgia, serif; padding: 60px 20px; font-size: 15px; }
-
-  .theme-toggle { background: none; border: none; font-size: 18px; cursor: pointer; padding: 6px; border-radius: 50%; transition: var(--transition); display: flex; align-items: center; justify-content: center; border: 1px solid transparent; }
-  .theme-toggle:hover { background: var(--paper-2); border-color: var(--line); }
-
-  /* Bannières d'alerte */
-  .read-only-banner { background: var(--gold-light); border: 1px solid var(--gold); color: var(--gold); border-radius: 8px; padding: 12px 18px; font-size: 13.5px; margin: 16px 0; display: flex; align-items: center; justify-content: space-between; gap: 16px; font-weight: 700; animation: fadeIn 0.3s ease; }
-  .read-only-banner button { margin-left: auto; }
-  
-  /* Steps */
-  .step { background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); padding: 22px 24px; margin-top: 22px; box-shadow: var(--shadow); transition: var(--transition); position: relative; }
-  .step.hidden { display: none; }
-  .step-head { display: flex; align-items: center; gap: 12px; margin-bottom: 4px; }
-  .num { font-family: system-ui, sans-serif; font-size: 13px; width: 30px; height: 30px; flex: none; display: grid; place-items: center; border-radius: 8px; background: var(--accent); color: #fff; font-weight: 800; }
-  .step-head h2 { font-size: 20px; font-weight: 700; }
-  .step-head .hint { color: var(--ink-soft); font-size: 13px; margin-left: auto; font-style: italic; font-family: Georgia, serif; }
-  .step > p.lead { color: var(--ink-soft); font-size: 13.5px; margin: 2px 0 16px 42px; }
-
-  /* Import */
-  .drops { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-left: 42px; }
-  .drop { border: 1px dashed var(--line-strong); border-radius: 8px; padding: 20px; text-align: center; cursor: pointer; transition: var(--transition); background: var(--paper); position: relative; min-height: 150px; }
-  .drop:hover, .drop.over { border-color: var(--accent); background: var(--accent-light); transform: translateY(-1px); }
-  .drop .ico { font-size: 26px; margin-bottom: 8px; }
-  .drop b { display: block; font-size: 14px; margin-top: 6px; }
-  .drop small { color: var(--ink-soft); font-size: 12px; display: block; margin-top: 4px; }
-  .drop .ok { color: var(--ok); font-weight: 600; font-size: 12.5px; margin-top: 8px; display: none; }
-  .drop.loaded { border-style: solid; border-color: var(--ok); background: var(--ok-light); }
-  .drop.loaded .ok { display: block; }
-  .replace-btn { position: absolute; bottom: 8px; right: 8px; z-index: 10; display: none; }
-  .drop.loaded .replace-btn { display: inline-flex; }
-  .import-report { display: none; margin: 16px 0 0 42px; border: 1px solid var(--line); border-radius: 8px; background: var(--card); box-shadow: var(--shadow); padding: 14px; }
-  .import-report.show { display: block; }
-  .import-report h3 { font-family: system-ui; font-size: 14px; text-transform: uppercase; color: var(--ink-soft); margin-bottom: 10px; }
-  .import-report-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 8px; margin-bottom: 10px; }
-  .import-chip { border: 1px solid var(--line); border-radius: 8px; background: var(--paper); padding: 8px 10px; font-size: 12.5px; color: var(--ink-soft); }
-  .import-chip b { display: block; color: var(--ink); font-size: 18px; }
-  .import-issues { display: grid; gap: 6px; font-size: 12.5px; }
-  .import-issue { border-radius: 7px; padding: 7px 9px; border: 1px solid var(--line); background: var(--paper); }
-  .import-issue.warn { border-color: var(--gold); background: var(--gold-light); color: var(--gold); }
-  .import-issue.bad { border-color: var(--bad); background: var(--bad-light); color: var(--bad); }
-  
-  .or { display: flex; align-items: center; gap: 14px; margin: 18px 0 4px 42px; color: var(--ink-soft); font-size: 12px; letter-spacing: .12em; text-transform: uppercase; }
-  .or::before, .or::after { content: ""; height: 1px; flex: 1; background: var(--line); }
-  .demo-btn-wrap { margin-left: 42px; margin-top: 14px; display: flex; gap: 10px; }
-
-  /* Buttons */
-  button { font-family: inherit; cursor: pointer; border: none; outline: none; }
-  .btn { border: 1px solid var(--accent); background: var(--accent); color: #fff; padding: 10px 18px; border-radius: 9px; font-weight: 700; font-size: 14px; transition: var(--transition); display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 40px; box-shadow: 0 4px 12px rgba(36,107,99,.20); }
-  .btn:hover { filter: brightness(1.08); transform: translateY(-1px); }
-  .btn.ghost { background: var(--card); color: var(--ink); border-color: var(--line-strong); box-shadow: none; }
-  .btn.ghost:hover { background: var(--paper-2); border-color: var(--ink); filter: none; }
-  .btn.accent { background: var(--accent); border-color: var(--accent); color: #fff; }
-  .btn.accent:hover { filter: brightness(1.07); }
-  .btn:disabled { opacity: .4; cursor: not-allowed; }
-  .btn.sm { padding: 6px 12px; font-size: 12.5px; border-radius: 7px; min-height: 32px; }
-  .btn.danger { background: var(--bad); border-color: var(--bad); color: #fff; }
-  .btn.danger:hover { filter: brightness(1.1); }
-  .btn.gold { background: var(--gold); border-color: var(--gold); color: #fff; }
-  .btn.gold:hover { filter: brightness(1.1); }
-
-  /* Config */
-  .cfg-grid { margin-left: 42px; display: grid; grid-template-columns: minmax(300px, .9fr) minmax(340px, 1.1fr); gap: 18px 24px; align-items: start; }
-  .cfg-grid > .field { background: var(--paper); border: 1px solid var(--line); border-radius: 8px; padding: 14px; }
-  .cfg-grid > .field[style*="grid-column"] { background: transparent; border: 0; padding: 0; }
-  .field label { display: block; font-weight: 600; font-size: 12.5px; letter-spacing: .04em; text-transform: uppercase; color: var(--ink-soft); margin-bottom: 7px; }
-  select, input[type=text], input[type=number], input[type=password], input[type=search] { font-family: inherit; font-size: 14px; padding: 9px 12px; border: 1px solid var(--line-strong); border-radius: 8px; background: var(--card); color: var(--ink); width: 100%; transition: var(--transition); }
-  select:focus, input:focus, textarea:focus { border-color: var(--accent); outline: none; box-shadow: 0 0 0 3px var(--accent-light); }
-  
-  .toggles { display: flex; flex-wrap: wrap; gap: 8px; }
-  .tog { display: inline-flex; align-items: center; gap: 7px; border: 1px solid var(--line-strong); border-radius: 8px; padding: 7px 11px; font-size: 13px; background: var(--card); cursor: pointer; user-select: none; transition: var(--transition); font-weight: 700; }
-  .tog input { accent-color: var(--accent); width: 15px; height: 15px; }
-  .tog.on { border-color: var(--accent); background: var(--accent-light); color: var(--accent); font-weight: 600; }
-  
-  .sliders { display: flex; flex-direction: column; gap: 13px; }
-  .slider-row { display: grid; grid-template-columns: 135px 1fr 30px; align-items: center; gap: 12px; }
-  .slider-row span:first-child { font-size: 13px; font-weight: 500; }
-  input[type=range] { accent-color: var(--accent); width: 100%; height: 6px; border-radius: 3px; background: var(--line); outline: none; }
-  .slider-row .val { font-size: 12px; color: var(--ink-soft); text-align: right; font-weight: 700; font-variant-numeric: tabular-nums; }
-  
-  .gen-bar { margin: 20px 0 0 42px; display: flex; gap: 12px; align-items: center; flex-wrap: wrap; padding-top: 16px; border-top: 1px solid var(--line); }
-  
-  /* manual structure grid */
-  #manualBox { margin-top: 10px; }
-  table.mgrid { border-collapse: collapse; font-size: 13px; background: var(--card); border: 1px solid var(--line); width: 100%; border-radius: 10px; overflow: hidden; }
-  table.mgrid th, table.mgrid td { border: 1px solid var(--line); padding: 6px 10px; text-align: center; }
-  table.mgrid th { background: var(--paper-2); font-weight: 600; font-size: 11.5px; text-transform: uppercase; color: var(--ink-soft); }
-  table.mgrid td:first-child, table.mgrid th:first-child { text-align: left; font-weight: 600; }
-  table.mgrid input { accent-color: var(--accent); width: 16px; height: 16px; }
-
-  /* Results */
-  #results { margin-top: 26px; }
-  .res-head { position: sticky; top: 0; z-index: 40; display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap; margin-bottom: 6px; padding: 10px 0; background: color-mix(in srgb, var(--paper) 94%, transparent); backdrop-filter: blur(8px); border-bottom: 1px solid var(--line); }
-  .res-head h2 { font-size: 24px; font-weight: 600; }
-  .res-actions { display: flex; gap: 9px; flex-wrap: wrap; align-items: center; }
-  .density-toggle { display: inline-flex; border: 1px solid var(--line-strong); border-radius: 8px; overflow: hidden; background: var(--card); }
-  .density-toggle button { padding: 7px 10px; font-size: 12px; font-weight: 700; color: var(--ink-soft); background: transparent; border-right: 1px solid var(--line); }
-  .density-toggle button:last-child { border-right: 0; }
-  .density-toggle button.active { background: var(--ink); color: var(--paper); }
-  
-  .global-stats { display: flex; gap: 10px; flex-wrap: wrap; margin: 14px 0 20px; }
-  .gstat { background: var(--card); border: 1px solid var(--line); border-radius: 8px; padding: 10px 16px; min-width: 140px; flex: 1; box-shadow: var(--shadow); }
-  .gstat .k { font-size: 11px; letter-spacing: .1em; text-transform: uppercase; color: var(--ink-soft); font-weight: 700; }
-  .gstat .v { font-family: Georgia, serif; font-size: 20px; font-weight: 600; margin-top: 2px; }
-  .gstat .v small { font-size: 12px; font-weight: 400; color: var(--ink-soft); font-family: system-ui; }
-  
-  .warnbox { background: var(--bad-light); border: 1.5px solid var(--bad); color: var(--bad); border-radius: 10px; padding: 11px 15px; font-size: 13px; margin-bottom: 16px; display: none; font-weight: 500; }
-  .warnbox.show { display: block; }
-  .quality-panel { display: grid; grid-template-columns: minmax(220px, .8fr) minmax(280px, 1.2fr); gap: 12px; margin: 12px 0 16px; }
-  .quality-card { background: var(--card); border: 1px solid var(--line); border-radius: 8px; padding: 12px; box-shadow: var(--shadow); }
-  .quality-card h3 { font-family: system-ui; font-size: 13px; text-transform: uppercase; color: var(--ink-soft); margin-bottom: 8px; }
-  .quality-score { font-family: Georgia; font-size: 34px; font-weight: 700; line-height: 1; }
-  .quality-list { display: grid; gap: 7px; font-size: 12.5px; }
-  .quality-row { display: grid; grid-template-columns: 90px 1fr auto; gap: 8px; align-items: center; }
-  
-  /* Tooltips */
-  .has-tooltip { position: relative; cursor: pointer; }
-  .has-tooltip .tooltip-text {
-    visibility: hidden;
-    background: #1e293b;
-    color: #fff;
-    border-radius: 6px;
-    padding: 8px 12px;
-    position: absolute;
-    z-index: 100;
-    bottom: 115%;
-    left: 50%;
-    transform: translateX(-50%);
-    opacity: 0;
-    transition: opacity 0.15s ease;
-    font-size: 11.5px;
-    line-height: 1.4;
-    white-space: pre-line;
-    box-shadow: 0 4px 12px rgba(0,0,0,0.15);
-    pointer-events: none;
-    width: 240px;
-    font-weight: normal;
-  }
-  .has-tooltip:hover .tooltip-text { visibility: visible; opacity: 1; }
-  .has-tooltip .tooltip-text::after {
-    content: "";
-    position: absolute;
-    top: 100%;
-    left: 50%;
-    margin-left: -5px;
-    border-width: 5px;
-    border-style: solid;
-    border-color: #1e293b transparent transparent transparent;
-  }
-  .suggestion-list { display: grid; gap: 8px; margin: 12px 0 16px; }
-  .suggestion-row { border: 1px solid var(--line); border-radius: 8px; background: var(--card); padding: 10px 12px; display: flex; justify-content: space-between; gap: 12px; align-items: center; font-size: 13px; }
-  .simulation-strip { display: none; align-items: center; justify-content: space-between; gap: 12px; margin: 12px 0; padding: 10px 12px; background: var(--gold-light); border: 1px solid var(--gold); color: var(--gold); border-radius: 8px; font-weight: 800; font-size: 13px; }
-  .simulation-strip.active { display: flex; }
-  
-  .columns { display: grid; gap: 14px; }
-  .col { background: var(--card); border: 1px solid var(--line); border-radius: 8px; overflow: hidden; display: flex; flex-direction: column; min-height: 120px; box-shadow: var(--shadow); transition: var(--transition); }
-  .col:hover { box-shadow: var(--shadow-hover); }
-  .col-head { padding: 12px 14px; border-bottom: 1px solid var(--line); border-top: 5px solid var(--ch); background: linear-gradient(180deg, var(--paper), var(--card)); }
-  .col-head .cn { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
-  .col-head .cn b { font-family: Georgia, serif; font-size: 19px; font-weight: 600; }
-  .col-head .cn .eff { font-size: 13px; color: var(--ink-soft); font-weight: 700; font-variant-numeric: tabular-nums; }
-  .col-head .offers { display: flex; gap: 5px; flex-wrap: wrap; margin-top: 7px; }
-  .ob { font-size: 10.5px; letter-spacing: .03em; padding: 2px 7px; border-radius: 5px; background: var(--paper-2); border: 1px solid var(--line-strong); color: var(--ink-soft); text-transform: uppercase; font-weight: 600; }
-  
-  .minibars { padding: 9px 14px; border-bottom: 1px solid var(--line); display: flex; flex-direction: column; gap: 6px; font-size: 11.5px; background: var(--paper); }
-  .mbar { display: grid; grid-template-columns: 46px 1fr auto; align-items: center; gap: 8px; }
-  .mbar .lbl { color: var(--ink-soft); font-weight: 600; }
-  .track { height: 7px; border-radius: 4px; background: var(--line); overflow: hidden; display: flex; }
-  .track i { display: block; height: 100%; transition: width 0.3s ease; }
-  .mbar .num { color: var(--ink-soft); font-weight: 700; font-variant-numeric: tabular-nums; background: none; border-radius: 0; width: auto; height: auto; display: inline; }
-  
-  .drop-area { padding: 9px; display: flex; flex-direction: column; gap: 7px; flex: 1; min-height: 60px; transition: var(--transition); background: var(--card); }
-  .col.over .drop-area { background: var(--accent-light); }
-  
-  .scard { background: var(--card); border: 1px solid var(--line); border-left: 5px solid var(--sx); border-radius: 7px; padding: 8px 10px; cursor: grab; transition: var(--transition); position: relative; box-shadow: 0 1px 2px rgba(0,0,0,.03); }
-  .scard:hover { border-color: var(--line-strong); box-shadow: 0 2px 8px rgba(29,39,51,.08); transform: translateY(-1px); }
-  .scard.dragging { opacity: .3; }
-  .scard.flag { border-left-color: var(--bad); background: var(--bad-light); }
-  .scard .nm { font-weight: 600; font-size: 13px; line-height: 1.25; padding-right: 20px; }
-  .scard .nm .pr { font-weight: 400; color: var(--ink-soft); }
-  .scard .tags { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 5px; }
-  .scard .detail-line { display: none; color: var(--ink-soft); font-size: 11.5px; margin-top: 5px; }
-  .columns.compact .drop-area { gap: 4px; padding: 6px; }
-  .columns.compact .scard { padding: 5px 8px; border-radius: 6px; }
-  .columns.compact .scard .nm { font-size: 12px; padding-right: 18px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .columns.compact .scard .tags { display: none; }
-  .columns.detailed .scard .detail-line { display: block; }
-  .tg { font-size: 9.5px; font-weight: 800; letter-spacing: .03em; padding: 2px 6px; border-radius: 4px; text-transform: uppercase; }
-  .tg.org { background: var(--f-light); color: var(--f); border: 1px solid rgba(123, 94, 167, 0.2); }
-  .tg.opt { background: var(--gold-light); color: var(--gold); border: 1px solid rgba(156, 122, 46, 0.2); }
-  .tg.acc { background: var(--accent-light); color: var(--accent); border: 1px solid rgba(176, 74, 47, 0.2); }
-  .tg.flag { background: var(--bad); color: #fff; }
-  
-  .empty-hint { color: var(--line-strong); font-size: 12px; text-align: center; padding: 14px; font-style: italic; font-family: Georgia, serif; }
-  
-  .lockbtn { position: absolute; top: 5px; right: 5px; background: none; border: none; font-size: 13px; line-height: 1; padding: 2px; cursor: pointer; opacity: .32; transition: var(--transition); border-radius: 4px; filter: grayscale(1); }
-  .lockbtn:hover { opacity: .85; background: var(--paper-2); }
-  .lockbtn.on { opacity: 1; color: var(--gold); filter: none; }
-  
-  .scard.locked { border-color: var(--gold); box-shadow: inset 3px 0 0 var(--gold); }
-  .scard.locked .nm { padding-right: 22px; }
-
-  /* Couleurs de niveau scolaire sur les cartes de répartition */
-  .scard.academic-bon::before,
-  .scard.academic-moyen::before,
-  .scard.academic-faible::before { content: ""; position: absolute; left: 0; right: 0; top: 0; height: 5px; border-radius: 7px 7px 0 0; }
-  .scard.academic-bon::before { background: var(--ok); }
-  .scard.academic-moyen::before { background: #facc15; }
-  .scard.academic-faible::before { background: #f97316; }
-  .scard.academic-bon,
-  .scard.academic-moyen,
-  .scard.academic-faible { padding-top: 11px; }
-  .tg.academic-bon { background: var(--ok-light); color: var(--ok); border: 1px solid rgba(37,118,75,.25); }
-  .tg.academic-moyen { background: #fff7cc; color: #8a5a00; border: 1px solid rgba(250,204,21,.45); }
-  .tg.academic-faible { background: #fff1e8; color: #b45309; border: 1px solid rgba(249,115,22,.4); }
-
-  /* Couleurs de comportement */
-  .scard.bhav-warn { background-color: var(--gold-light) !important; }
-  .scard.bhav-danger { background-color: var(--bad-light) !important; }
-  .bhav-row-warn td { background-color: var(--gold-light) !important; }
-  .bhav-row-danger td { background-color: var(--bad-light) !important; }
-  
-  .classlock { background: none; border: 1px solid var(--line-strong); border-radius: 7px; padding: 3px 9px; font-size: 11px; font-weight: 600; cursor: pointer; color: var(--ink-soft); transition: var(--transition); text-transform: uppercase; letter-spacing: 0.02em; white-space: nowrap; }
-  .classlock:hover { border-color: var(--gold); color: var(--ink); }
-  .classlock.on { background: var(--gold); border-color: var(--gold); color: #fff; }
-  
-  .col.classlocked { box-shadow: 0 0 0 2px var(--gold), var(--shadow); }
-  .col.classlocked .col-head { background: var(--gold-light); }
-
-  /* Option charts visual */
-  .options-analysis { margin-top: 24px; background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); padding: 20px 24px; box-shadow: var(--shadow); }
-  .options-analysis h3 { font-size: 18px; margin-bottom: 12px; font-weight: 600; }
-  .chart-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 20px; }
-  .chart-card { background: var(--paper); border: 1px solid var(--line); border-radius: 10px; padding: 14px; }
-  .chart-card h4 { font-size: 13.5px; text-transform: uppercase; color: var(--ink-soft); margin-bottom: 10px; display: flex; justify-content: space-between; font-weight: 700; }
-  .chart-card h4 span.total { font-family: Georgia; font-size: 16px; color: var(--ink); }
-  
-  .bar-row { display: flex; flex-direction: column; gap: 4px; margin-bottom: 8px; font-size: 12px; }
-  .bar-row .info { display: flex; justify-content: space-between; font-weight: 600; }
-  .bar-row .bar-track { height: 8px; border-radius: 4px; background: var(--line-strong); overflow: hidden; position: relative; }
-  .bar-row .bar-fill { height: 100%; background: var(--accent); transition: width 0.3s ease; }
-
-  /* Behavior Tab & lists */
-  .bhav-head { display: flex; align-items: center; gap: 16px; flex-wrap: wrap; margin: 18px 0 14px; }
-  .bhav-head h2 { font-size: 22px; font-weight: 600; }
-  .legend { display: flex; gap: 14px; flex-wrap: wrap; font-size: 12.5px; color: var(--ink-soft); align-items: center; }
-  .ldot { display: inline-flex; align-items: center; gap: 6px; font-weight: 600; }
-  .ldot i { width: 12px; height: 12px; border-radius: 50%; display: inline-block; }
-  .b0 { background: var(--line-strong); }
-  .b1 { background: var(--warn); }
-  .b2 { background: var(--bad); }
-  
-  .bhav-search { margin-left: auto; display: flex; gap: 8px; align-items: center; }
-  .bhav-search input, .bhav-search select { padding: 8px 11px; font-size: 13px; width: auto; }
-  
-  .bhav-table { width: 100%; border-collapse: collapse; font-size: 13.5px; background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); overflow: hidden; box-shadow: var(--shadow); }
-  .bhav-table th { background: var(--paper-2); text-align: left; padding: 9px 14px; font-size: 11.5px; letter-spacing: .06em; text-transform: uppercase; color: var(--ink-soft); font-weight: 700; border-bottom: 1px solid var(--line); }
-  .bhav-table td { padding: 7px 14px; border-top: 1px solid var(--line); transition: var(--transition); }
-  .bhav-table tr:hover td { background: var(--accent-light); }
-  .bhav-table .nm { font-weight: 600; }
-  .bhav-table .nm small { font-weight: 400; color: var(--ink-soft); margin-left: 4px; }
-  .academic-cell { position: relative; overflow: hidden; }
-  .academic-cell::before { content: ""; position: absolute; inset: 0 auto 0 0; width: 25%; opacity: .42; pointer-events: none; }
-  .academic-cell > * { position: relative; z-index: 1; }
-  .academic-cell.academic-bon::before { background: var(--ok); }
-  .academic-cell.academic-moyen::before { background: #facc15; }
-  .academic-cell.academic-faible::before { background: #f97316; }
-  .scolaire-academic-select.academic-bon { background: linear-gradient(90deg, rgba(37,118,75,.28) 0 25%, var(--paper) 25% 100%) !important; }
-  .scolaire-academic-select.academic-moyen { background: linear-gradient(90deg, rgba(250,204,21,.36) 0 25%, var(--paper) 25% 100%) !important; }
-  .scolaire-academic-select.academic-faible { background: linear-gradient(90deg, rgba(249,115,22,.34) 0 25%, var(--paper) 25% 100%) !important; }
-  
-  .seg { display: inline-flex; border: 1px solid var(--line-strong); border-radius: 8px; overflow: hidden; }
-  .seg button { background: var(--card); border: none; padding: 5px 11px; font-size: 12.5px; cursor: pointer; border-right: 1px solid var(--line); color: var(--ink-soft); transition: var(--transition); font-weight: 500; }
-  .seg button:last-child { border-right: none; }
-  .seg button.on0 { background: var(--paper-2); color: var(--ink); font-weight: 700; }
-  .seg button.on1 { background: var(--gold-light); color: var(--gold); font-weight: 700; }
-  .seg button.on2 { background: var(--bad-light); color: var(--bad); font-weight: 700; }
-
-  /* Modals */
-  .modal-overlay { position: fixed; top: 0; left: 0; right: 0; bottom: 0; background: rgba(23, 32, 42, 0.48); backdrop-filter: blur(4px); z-index: 100; display: flex; align-items: center; justify-content: center; opacity: 0; pointer-events: none; transition: opacity 0.2s ease; }
-  .modal-overlay.active { opacity: 1; pointer-events: auto; }
-  .modal { background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); width: 90%; max-width: 750px; max-height: 85vh; display: flex; flex-direction: column; box-shadow: 0 20px 50px rgba(0,0,0,0.15); transform: translateY(20px); transition: transform 0.2s ease; overflow: hidden; }
-  .modal-overlay.active .modal { transform: translateY(0); }
-  .modal-header { padding: 18px 24px; border-bottom: 1px solid var(--line); display: flex; justify-content: space-between; align-items: center; }
-  .modal-header h3 { font-size: 20px; font-weight: 700; }
-  .close-modal { background: none; border: none; font-size: 22px; cursor: pointer; color: var(--ink-soft); transition: var(--transition); }
-  .close-modal:hover { color: var(--ink); }
-  .modal-body { padding: 24px; overflow-y: auto; flex: 1; }
-  .modal-footer { padding: 16px 24px; border-top: 1px solid var(--line); display: flex; justify-content: flex-end; gap: 10px; background: var(--paper); }
-  
-  /* Tables éditeur en ligne */
-  .editor-table { width: 100%; border-collapse: collapse; font-size: 13.5px; border-radius: 8px; overflow: hidden; margin-top: 12px; }
-  .editor-table th, .editor-table td { border: 1px solid var(--line); padding: 8px 12px; text-align: left; }
-  .editor-table th { background: var(--paper-2); font-weight: 700; color: var(--ink-soft); font-size: 11.5px; text-transform: uppercase; }
-  .editor-table tr:hover td { background: var(--accent-light); }
-  .editor-table td[contenteditable="true"] { outline: none; cursor: cell; transition: background 0.1s; }
-  .editor-table td[contenteditable="true"]:focus { background: var(--accent-light); box-shadow: inset 0 0 0 2px var(--accent); }
-  .editor-table select { padding: 4px; font-size: 13px; }
-  
-  /* Student manager CSS */
-  .student-form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-bottom: 20px; border-bottom: 2px dashed var(--line); padding-bottom: 20px; }
-  .student-form-grid .full { grid-column: 1 / -1; }
-  
-  .student-list-scroller { max-height: 350px; overflow-y: auto; border: 1px solid var(--line); border-radius: 8px; margin-top: 10px; }
-  .student-item-row { display: flex; align-items: center; justify-content: space-between; padding: 10px 14px; border-bottom: 1px solid var(--line); gap: 10px; }
-  .student-item-row:last-child { border-bottom: none; }
-  .student-item-row:hover { background: var(--paper); }
-  .student-item-row .info { flex: 1; min-width: 0; }
-  .student-item-row .name { font-weight: 700; font-size: 14px; }
-  .student-item-row .meta { font-size: 12px; color: var(--ink-soft); margin-top: 2px; }
-  .student-meta-grid { margin-top: 8px; display: grid; grid-template-columns: 130px 130px 1fr; gap: 8px; align-items: center; }
-  .student-meta-grid select, .student-meta-grid input { padding: 6px 8px; font-size: 12.5px; }
-  .relations-panel { border: 1px solid var(--line); border-radius: 8px; padding: 12px; background: var(--paper); margin: 12px 0; }
-	  .relation-row { display: grid; grid-template-columns: 1fr 1fr 140px auto; gap: 8px; align-items: end; margin-top: 8px; }
-	  .relation-list { display: grid; gap: 6px; margin-top: 10px; font-size: 12.5px; }
-	  .relation-chip { display: flex; justify-content: space-between; gap: 8px; border: 1px solid var(--line); background: var(--card); border-radius: 7px; padding: 7px 9px; }
-	  .bhav-relations-summary { border: 1px solid var(--line); border-radius: 8px; background: var(--paper); padding: 12px 14px; margin: 10px 0 14px; }
-	  .bhav-relations-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 8px; }
-	  .bhav-relations-title { font-weight: 800; font-size: 13.5px; color: var(--ink); }
-	  .bhav-relations-counts { display: flex; gap: 6px; flex-wrap: wrap; font-size: 11.5px; color: var(--ink-soft); }
-	  .relation-count-pill { border: 1px solid var(--line-strong); background: var(--card); border-radius: 999px; padding: 3px 8px; font-weight: 700; }
-	  .bhav-relations-list { display: grid; gap: 6px; }
-	  .bhav-relations-empty { color: var(--ink-soft); font-size: 12.5px; }
-  
-  /* Versions styling */
-  .vbar { display: flex; gap: 10px; flex-wrap: wrap; align-items: flex-end; margin: 18px 0 8px; }
-  .vbar .field { flex: 1; min-width: 220px; }
-  .notice { background: var(--accent-light); border: 1px solid var(--line-strong); border-radius: 8px; padding: 12px 15px; font-size: 13px; color: var(--ink-soft); margin: 12px 0; }
-  .vlist { display: flex; flex-direction: column; gap: 9px; margin-top: 14px; }
-  .vrow { display: flex; align-items: center; gap: 12px; background: var(--card); border: 1px solid var(--line); border-radius: 8px; padding: 11px 15px; box-shadow: var(--shadow); transition: var(--transition); }
-  .vrow:hover { box-shadow: var(--shadow-hover); }
-  .vrow .vinfo { flex: 1; min-width: 0; }
-  .vrow .vname { font-family: Georgia, serif; font-weight: 600; font-size: 15.5px; }
-  .vrow .vmeta { font-size: 12px; color: var(--ink-soft); margin-top: 2px; }
-  .vrow .vacts { display: flex; gap: 7px; flex-wrap: wrap; }
-
-  /* Toast & Footer */
-  .toast { position: fixed; bottom: 24px; left: 50%; transform: translateX(-50%) translateY(20px); background: var(--ink); color: var(--paper); padding: 11px 20px; border-radius: 10px; font-size: 14px; box-shadow: var(--shadow); opacity: 0; pointer-events: none; transition: var(--transition); z-index: 200; }
-  .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
-  
-  footer { margin-top: 50px; text-align: center; color: var(--ink-soft); font-size: 12px; border-top: 1px solid var(--line); padding-top: 18px; }
-  footer .serif { font-style: italic; }
-
-  @keyframes fadeIn {
-    from { opacity: 0; transform: translateY(-5px); }
-    to { opacity: 1; transform: translateY(0); }
-  }
-
-  @media(max-width: 820px) {
-    .wrap { padding: 18px 14px 70px; }
-    .drops, .cfg-grid, .home-grid, .guru-note-grid { grid-template-columns: 1fr; margin-left: 0; }
-    .step > p.lead, .or, .demo-btn-wrap, .gen-bar, .import-report { margin-left: 0; }
-    .slider-row { grid-template-columns: 115px 1fr 28px; }
-    header.top { flex-direction: column; align-items: flex-start; }
-    .brand-lockup { align-items: flex-start; }
-    .school-logo-main { width: 145px; max-width: 38vw; max-height: 62px; padding: 6px; }
-    .top-controls, .sync-widget { width: 100%; justify-content: space-between; flex-wrap: wrap; }
-    .res-head { position: static; }
-    .res-actions { width: 100%; }
-    .res-actions .btn, .density-toggle { flex: 1; }
-    .columns { grid-template-columns: 1fr !important; }
-    .compare-controls { grid-template-columns: 1fr; }
-    .home-level-row { grid-template-columns: 1fr; }
-    .vrow { align-items: stretch; flex-direction: column; }
-    .vrow .vacts { width: 100%; }
-    .quality-panel, .relation-row, .student-meta-grid { grid-template-columns: 1fr; }
-  }
-
-  @media(max-width: 820px) {
-    nav.tabs { position: static; width: auto !important; flex-direction: row; gap: 6px; padding: 8px !important; border-right: none; border-bottom: 1px solid var(--line); overflow-x: auto; }
-    nav.tabs .nav-brand { display: none; }
-    nav.tabs button .ti { display: none; }
-    .wrap { padding-left: 14px !important; }
-    .portal-card { flex-direction: column; max-width: 460px; }
-    .brand-header { width: auto; padding: 30px 28px; }
-    .portal-form { padding: 30px 28px; }
-  }
-  .hidden { display: none !important; }
-
-  /* Startup Portal Styles */
-  .portal-overlay {
-    position: fixed;
-    top: 0; left: 0; right: 0; bottom: 0;
-    background: var(--paper);
-    background-image: none;
-    z-index: 9999;
-    display: none;
-    align-items: center;
-    justify-content: center;
-    padding: 20px;
-    opacity: 0;
-    pointer-events: none;
-    transition: opacity 0.3s ease;
-  }
-  .portal-overlay.active {
-    display: flex;
-    opacity: 1;
-    pointer-events: auto;
-  }
-  .portal-card {
-    background: var(--card);
-    border: 1px solid var(--line);
-    border-radius: 18px;
-    width: 100%;
-    max-width: 860px;
-    padding: 0;
-    box-shadow: 0 30px 70px rgba(15,27,41,0.22);
-    position: relative;
-    display: flex;
-    overflow: hidden;
-  }
-  .portal-card::before { display: none; }
-  .brand-header {
-    text-align: left;
-    margin-bottom: 0;
-    width: 44%;
-    flex: none;
-    background: linear-gradient(155deg, #246b63, #163f3a);
-    color: #fff;
-    padding: 44px 40px;
-    display: flex;
-    flex-direction: column;
-    justify-content: center;
-    gap: 14px;
-  }
-  .portal-logo {
-    width: 220px;
-    height: auto;
-    display: block;
-    margin: 0 0 8px;
-    background: #fff;
-    border-radius: 9px;
-    padding: 9px 11px;
-  }
-  .brand-header .kicker {
-    font-size: 11px;
-    text-transform: uppercase;
-    letter-spacing: 0.16em;
-    color: #9fd8d0;
-    font-weight: 700;
-    display: block;
-    margin-bottom: 0;
-  }
-  .brand-header h2 {
-    font-family: inherit;
-    font-size: 32px;
-    font-weight: 800;
-    letter-spacing: -0.02em;
-    line-height: 1.12;
-    color: #fff;
-    margin: 0;
-  }
-  .portal-sub {
-    font-size: 14px;
-    color: #cfeae6;
-    font-style: normal;
-    line-height: 1.55;
-    margin: 0;
-    max-width: 320px;
-  }
-  .portal-create { background: var(--gold-light, #fff6dc); border: 1px solid var(--gold, #b8860b); border-radius: var(--radius-sm); padding: 12px 14px; margin-bottom: 14px; font-size: 13px; }
-  .portal-create p { margin: 0 0 10px; }
-  .portal-create.hidden { display: none; }
-  .access-codes { width: 100%; border-collapse: collapse; }
-  .access-codes th, .access-codes td { padding: 7px 8px; border-bottom: 1px solid var(--line); text-align: left; vertical-align: middle; }
-  .access-codes th { font-size: 13px; font-weight: 600; width: 42%; }
-  .access-codes code, .access-codes input[type="text"] { font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 15px; letter-spacing: .04em; }
-  .access-codes input[type="text"] { width: 100%; height: auto; padding: 7px 9px; border: 1.5px solid var(--line); border-radius: 6px; background: #fff; box-sizing: border-box; appearance: auto; }
-  .relation-since { color: var(--ink-soft); font-weight: 600; margin-left: 4px; }
-  .portal-error {
-    background: var(--bad-light);
-    border: 1px solid var(--bad);
-    color: var(--bad);
-    padding: 10px 14px;
-    border-radius: var(--radius-sm);
-    font-size: 13px;
-    margin-bottom: 18px;
-    text-align: center;
-    font-weight: 500;
-  }
-  .portal-form { padding: 44px 42px; flex: 1; min-width: 0; }
-  .portal-loading { flex: 1; }
-  .portal-actions {
-    display: flex;
-    flex-direction: column;
-    gap: 10px;
-    margin-top: 24px;
-  }
-  .portal-actions button {
-    width: 100%;
-    padding: 12px;
-    font-size: 14px;
-    font-weight: 600;
-  }
-  .portal-loading {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
-    padding: 30px 0;
-    gap: 16px;
-  }
-  .portal-loading p {
-    font-size: 14px;
-    color: var(--ink-soft);
-    margin: 0;
-    font-style: italic;
-  }
-  .spinner {
-    width: 36px;
-    height: 36px;
-    border: 3px solid var(--line);
-    border-top-color: var(--accent);
-    border-radius: 50%;
-    animation: spin 1s linear infinite;
-  }
-  @keyframes spin {
-    to { transform: rotate(360deg); }
-  }
-
-  
-  @media print {
-    body { background: #fff; }
-    body:has(.idle-lock.active) .wrap, body:has(.portal-overlay.active) .wrap, .idle-lock, .portal-overlay { display: none !important; }
-    .step, .res-actions, .gen-bar, footer, .warnbox, .stamp, nav.tabs, .toast, .top-controls, .sync-widget, .options-analysis { display: none !important; }
-    .wrap { max-width: none; padding: 0; }
-    .columns { display: block; }
-    .col { break-inside: avoid; page-break-inside: avoid; margin-bottom: 14px; box-shadow: none; border-color: #000; }
-    .scard { cursor: default; border-color: #555; }
-  }
-
-  /* =====================================================================
-     THÈME « LA FABRIQUE »
-     Repris du Répertoire des projets : fond lavande, encre #161541,
-     bordures 2 px, rayons généreux, ombre dure sur les cartes.
-     Couleurs des classes et des sexes conservées. Exports et impressions inchangés.
-     ===================================================================== */
-  :root {
-    --ink: #161541;
-    --ink-soft: #4f4f6e;
-    --paper: #e5e9ff;
-    --paper-2: #f1f3ff;
-    --line: #d5d9f3;
-    --line-strong: #161541;
-    --accent: #5b3df5;
-    --accent-soft: #7a63f7;
-    --accent-light: #ece8ff;
-    --radius: 22px;
-    --radius-sm: 14px;
-    --shadow: none;
-    --shadow-hard: 4px 5px 0 #161541;
-  }
-  [data-theme="dark"] {
-    --ink: #e5e9ff;
-    --ink-soft: #b9bce3;
-    --paper: #12112b;
-    --paper-2: #1d1c3d;
-    --card: #1b1a38;
-    --line: #34336a;
-    --line-strong: #e5e9ff;
-    --accent: #8f7bff;
-    --accent-soft: #a99bff;
-    --accent-light: #262252;
-    --shadow-hard: 4px 5px 0 #000;
-  }
-  html, body { font-family: "Geist", "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, system-ui, sans-serif; -webkit-font-smoothing: antialiased; }
-  h1, h2, h3 { font-family: inherit; letter-spacing: -0.02em; font-weight: 800; }
-  .serif { font-family: inherit; }
-  :focus-visible { outline: 3px solid #ee713a; outline-offset: 2px; }
-
-  nav.tabs { border-right: 2px solid var(--line-strong); }
-  .nav-brand { border-bottom: 2px solid var(--line-strong); }
-  .nav-brand .jj { background: var(--accent); border: 2px solid var(--line-strong); border-radius: 14px; box-shadow: 2px 3px 0 var(--line-strong); }
-  nav.tabs button { border-radius: 999px; border: 2px solid transparent; color: var(--ink); }
-  nav.tabs button:hover { background: var(--paper-2); }
-  nav.tabs button.active { background: var(--accent); color: #fff; border-color: var(--line-strong); box-shadow: 2px 3px 0 var(--line-strong); }
-  nav.tabs button.active .ti { background: #fff; color: var(--accent); }
-  nav.tabs button .ti { border-radius: 999px; background: var(--paper-2); color: var(--ink); }
-  nav.tabs .retour-repertoire { display: block; margin: 0 4px 10px; padding: 6px 10px; text-align: center; font-size: 12px; font-weight: 700; color: var(--ink); border: 2px solid var(--line-strong); border-radius: 999px; background: var(--paper-2); text-decoration: none; }
-  nav.tabs .retour-repertoire:hover { background: var(--paper); text-decoration: none; }
-  body.nav-collapsed nav.tabs .retour-repertoire { font-size: 0; padding: 6px 0; }
-  body.nav-collapsed nav.tabs .retour-repertoire::before { content: "←"; font-size: 14px; }
-
-  .step { border: 2px solid var(--line-strong); border-radius: 22px; box-shadow: var(--shadow-hard); }
-  .col, .quality-card, .chart-card, .insight-panel, .guru-card, .review-panel, .relations-panel, .bhav-relations-summary { border: 2px solid var(--line-strong); border-radius: 18px; }
-  .scard { border-radius: 10px; }
-  .btn { border: 2px solid var(--line-strong); border-radius: 999px; }
-  .btn.sm { border-radius: 999px; }
-  .btn.ghost { border-color: var(--line-strong); color: var(--ink); }
-  .btn.accent, .btn:not(.ghost):not(.danger):not(.gold):not(.bad) { background: var(--accent); color: #fff; border-color: var(--line-strong); }
-  .btn.danger, .btn.bad { background: #b3261e; color: #fff; border-color: var(--line-strong); }
-  .btn.gold { background: #8a5c0f; border-color: var(--line-strong); }
-  .btn:hover { filter: none; }
-  .btn.accent:hover, .btn:not(.ghost):not(.danger):not(.gold):not(.bad):hover { background: #4528d6; }
-  input[type="text"], input[type="password"], input[type="number"], input[type="search"], select, textarea { border: 2px solid #c3c8ec; border-radius: 12px; }
-  [data-theme="dark"] input[type="text"], [data-theme="dark"] input[type="password"], [data-theme="dark"] input[type="number"], [data-theme="dark"] input[type="search"], [data-theme="dark"] select, [data-theme="dark"] textarea { border-color: #4a4985; }
-  input:focus, select:focus, textarea:focus { border-color: var(--accent); box-shadow: 0 0 0 4px rgba(91, 61, 245, .18); outline: none; }
-  table.mgrid th { background: var(--paper-2); color: var(--ink); }
-  .modal { border: 2px solid var(--line-strong); border-radius: 22px; box-shadow: var(--shadow-hard); }
-  .portal-overlay { background: var(--paper); }
-  .portal-card { border: 2px solid #161541; border-radius: 26px; box-shadow: 6px 7px 0 #161541; overflow: hidden; }
-  .brand-header { background: #161541 !important; }
-  .toast { border: 2px solid var(--line-strong); border-radius: 18px; }
-  @media (max-width: 900px) { nav.tabs .retour-repertoire { white-space: nowrap; flex: none; margin: 0 4px 0 0; align-self: center; } }
-  .seg button.on, .tog.on { background: var(--accent); color: #fff; border-color: var(--line-strong); }
-</style>
-</head>
-<body>
-  <div class="idle-lock" id="idleLock">
-    <div class="idle-box">
-      <h2>Session verrouillée</h2>
-      <p>L'écran a été masqué après une période d'inactivité afin de protéger les données élèves.</p>
-      <button class="btn accent" id="idleReconnectBtn">Se reconnecter</button>
-    </div>
-  </div>
-
-  <!-- PORTAL DE CONNEXION INITIAL (STARTUP PORTAL) -->
-  <div class="portal-overlay active" id="startupPortal">
-    <div class="portal-card">
-      <div class="brand-header">
-        <img class="portal-logo establishment-logo" src="logo-etablissement.png" alt="Académie de Poitiers - Collège Jean Jaurès Gençay">
-        <span class="kicker" id="portalBrand">Collège Jean Jaurès — Gençay</span>
-        <h2>Confection des classes</h2>
-      </div>
-      
-      <div class="portal-form" id="portalForm">
-        <div id="portalError" class="portal-error hidden"></div>
-        
-        <div class="field" style="margin-bottom:14px">
-          <label for="portalUsername">Votre nom (M. / Mme.)</label>
-          <input type="text" id="portalUsername" placeholder="ex. Mme Martin, M. Dupont">
-        </div>
-        <div class="field" style="margin-bottom:14px">
-          <label for="portalSessionCode">Code de session</label>
-          <input type="text" id="portalSessionCode" placeholder="ex. jaures-2026">
-        </div>
-        <div class="field" style="margin-bottom:14px">
-          <label for="portalPassword">Code d'accès (Mot de passe)</label>
-          <div style="position:relative; display:flex; align-items:center;">
-            <input type="password" id="portalPassword" placeholder="Saisissez le code d'accès" style="padding-right: 36px; width: 100%;">
-            <button type="button" class="btn-toggle-pw" onclick="togglePasswordVisibility('portalPassword', this)" style="position:absolute; right:8px; background:none; border:none; cursor:pointer; font-size:16px; padding:4px; color:var(--ink-soft); display:flex; align-items:center; justify-content:center;">👁️</button>
-          </div>
-        </div>
-        
-        <div class="field hidden" id="portal2FAField" style="margin-bottom:14px">
-          <label for="portalOTP">Code de double authentification (2FA)</label>
-          <input type="text" id="portalOTP" placeholder="Code à 6 chiffres" maxlength="6" pattern="[0-9]*" inputmode="numeric" style="width: 100%;">
-        </div>
-        
-        <div class="portal-create hidden" id="portalCreateBox">
-          <p id="portalCreateText"></p>
-          <div class="field hidden" id="portalCreationCodeField" style="margin-bottom:10px">
-            <label for="portalCreationCode">Code de création (fourni par l'administrateur du serveur)</label>
-            <input type="password" id="portalCreationCode" autocomplete="off">
-          </div>
-          <button class="btn gold" id="portalCreateBtn" type="button">Créer cette session</button>
-        </div>
-
-        <div class="portal-actions">
-          <button class="btn accent" id="portalConnectBtn">Accéder à l'outil</button>
-          <button class="btn ghost hidden" id="portalBypassBtn">Continuer hors-ligne (mode local)</button>
-        </div>
-      </div>
-      
-      <div class="portal-loading hidden" id="portalLoading">
-        <div class="spinner"></div>
-        <p>Connexion à la session en cours...</p>
-      </div>
-    </div>
-  </div>
-
-<div class="wrap">
-  <header class="top">
-    <div class="brand-lockup">
-      <img class="school-logo-main establishment-logo" src="logo-etablissement.png" alt="Académie de Poitiers - Collège Jean Jaurès Gençay">
-      <div class="brand">
-        <span class="kicker" id="brandKicker">Collège Jean Jaurès — Gençay · Académie de Poitiers</span>
-        <h1>Confection des classes</h1>
-        <div class="sub">Affectation des élèves dans la structure de l'établissement, dans le respect des options et avec équilibrage paritaire, brassage et répartition des accompagnements.</div>
-      </div>
-    </div>
-    
-    <div class="top-controls">
-      <!-- Widget de synchronisation serveur -->
-      <div class="sync-widget" id="syncWidget">
-        <span class="sync-status">
-          <i class="status-dot local" id="statusDot"></i>
-          <span id="statusText">Mode Local</span>
-          <span class="save-indicator" id="saveIndicator">Non connecté</span>
-          <span class="active-users-badge hidden" id="activeUsersBadge" style="margin-left:8px; font-size:11.5px; background:var(--gold-light); border:1px solid var(--gold); color:var(--gold); padding:2px 6px; border-radius:10px; font-weight:600; cursor:help;" title="">👥 0</span>
-        </span>
-        <button class="btn sm ghost" id="pushLocalDataBtn" style="padding:4px 8px; font-size:11.5px; display:none; color:var(--gold); margin-right:5px;" title="Envoyer toutes les données locales de ce navigateur vers le serveur en ligne">Pousser local -> serveur</button>
-        <button class="btn sm ghost" id="openSyncBtn" style="padding:4px 8px; font-size:11.5px">Collaborer...</button>
-        <button class="btn sm ghost" id="leaveSyncBtn" style="padding:4px 8px; font-size:11.5px; display:none; color:var(--bad)">Quitter</button>
-      </div>
-      
-      <button class="theme-toggle" id="themeTog" title="Changer de thème">🌓</button>
-    </div>
-  </header>
-
-  <!-- Bannière de lecture seule en cas de verrou acquis par un autre utilisateur -->
-  <div class="read-only-banner" id="readOnlyBanner" style="display:none">
-    <span>🔒 <b>Mode Lecture Seule</b> : Ce niveau (<span id="lockedLevelName"></span>) est actuellement verrouillé pour modification par <b id="lockOwnerName"></b>. Les changements sont récupérés automatiquement.</span>
-    <button class="btn sm ghost" id="forceUnlockBtn" style="display:none">Forcer</button>
-  </div>
-
-  <nav class="tabs">
-    <div class="nav-brand">
-      <div class="jj">JJ</div>
-      <div class="nb-txt"><b>Confection</b><span>Jean Jaurès</span></div>
-      <div class="nav-toggle" onclick="document.body.classList.toggle('nav-collapsed')" title="Réduire / déployer le menu"></div>
-    </div>
-    <a class="retour-repertoire" href="https://julientexier86.github.io/repertoire-projets/" title="Retour au répertoire des projets">← Répertoire</a>
-    <button data-tab="accueil" id="homeTabBtn" class="active"><span class="ti">A</span><span class="tl">Accueil</span></button>
-    <button data-tab="supervision" id="supervisionTabBtn" style="display:none"><span class="ti">S</span><span class="tl">Supervision</span></button>
-    <button data-tab="repartition"><span class="ti">R</span><span class="tl">Répartition</span></button>
-    <button data-tab="comportement"><span class="ti">C</span><span class="tl">Comportement</span></button>
-    <button data-tab="scolaire" id="scolaireTabBtn"><span class="ti">N</span><span class="tl">Niveau Scolaire</span></button>
-    <button data-tab="versions"><span class="ti">V</span><span class="tl">Versions</span></button>
-  </nav>
-
-  <div class="tabpane active" id="tab-accueil">
-    <section class="step">
-      <div class="step-head"><span class="num">A</span><h2>Accueil de session</h2></div>
-      <p class="lead">Retrouvez votre rôle, l'état de votre niveau et les actions utiles avant d'entrer dans le détail.</p>
-      <div class="home-grid">
-        <div class="home-panel">
-          <h3 id="homeTitle">Session locale</h3>
-          <div class="home-main" id="homeSummary"></div>
-          <div class="home-actions" id="homeActions">
-            <a class="btn ghost" href="docs/modes_emploi_enseignants/mode_emploi_complet.html" target="_blank" rel="noopener">Mode d'emploi général</a>
-          </div>
-        </div>
-        <div class="home-panel">
-          <h3>Avancement</h3>
-          <div class="home-levels" id="homeLevels"></div>
-        </div>
-      </div>
-    </section>
-  </div>
-
-  <div class="tabpane" id="tab-supervision">
-    <section class="step">
-      <div class="step-head"><span class="num">G</span><h2>Tableau de bord Guru</h2></div>
-      <p class="lead">Suivez l'avancement par niveau, validez les travaux terminés ou rouvrez un niveau si une correction est nécessaire.</p>
-      <div class="meeting-mode-banner">
-        <b>Mode réunion plénière</b>
-        <button class="btn sm ghost" id="exitMeetingModeBtn">Quitter le mode réunion</button>
-      </div>
-      <div class="security-alert" id="securityAlert"></div>
-      <div class="supervision-actions">
-        <button class="btn ghost meeting-hide" id="exportServerBtn">⬇ Export serveur</button>
-        <button class="btn accent" id="exportFinalBtn">⬇ Export final direction</button>
-        <button class="btn ghost" id="exportClassSheetsBtn">⬇ Fiches par classe</button>
-        <button class="btn gold meeting-hide" id="finalArchiveBtn">Point de non-retour</button>
-        <button class="btn ghost" id="meetingModeBtn">Mode réunion</button>
-        <button class="btn danger meeting-hide" id="disconnectOthersBtn">Déconnecter les autres</button>
-        <button class="btn danger meeting-hide" id="purgeSessionBtn" title="Supprime la session, ses sauvegardes et ses traces sur le serveur">Tout effacer</button>
-      </div>
-      <div class="guru-board" id="guruDashboard"></div>
-      <div class="insight-grid" id="supervisionInsights" style="display:none">
-        <div class="insight-panel">
-          <h3>Assistant avant validation</h3>
-          <div class="insight-list" id="validationAssistantList"></div>
-        </div>
-        <div class="insight-panel">
-          <h3>Élèves à surveiller</h3>
-          <div id="watchStudentsPanel"></div>
-        </div>
-        <div class="insight-panel">
-          <h3>Historique des déplacements</h3>
-          <div class="insight-list" id="moveHistoryPanel"></div>
-        </div>
-        <div class="insight-panel">
-          <h3>Contrôle RGPD pédagogique</h3>
-          <div class="insight-list" id="rgpdPanel"></div>
-        </div>
-      </div>
-      <div class="review-panel" id="reviewPanel" style="display:none">
-        <div class="review-head">
-          <h3 style="font-size:18px;">Revue avant validation</h3>
-          <button class="btn ghost sm" id="refreshReviewBtn">Recalculer</button>
-        </div>
-        <div class="review-summary" id="reviewSummary"></div>
-        <div class="review-list" id="reviewList"></div>
-      </div>
-      <div class="guru-note-panel" id="guruNotePanel">
-        <h3 style="font-size:18px;">Notes privées Guru</h3>
-        <div class="guru-note-grid">
-          <select id="guruNoteLevel"></select>
-          <textarea id="guruNoteText" maxlength="5000" placeholder="Note visible uniquement par le Guru..."></textarea>
-          <button class="btn accent sm" id="saveGuruNoteBtn">Enregistrer</button>
-        </div>
-      </div>
-      <div class="audit-panel" id="auditPanel" style="display:none">
-        <div class="audit-head">
-          <h3 style="font-size:18px;">Journal d'activité</h3>
-          <div class="audit-actions">
-            <button class="btn ghost sm" id="exportAuditBtn">⬇ Exporter</button>
-            <button class="btn ghost sm" id="refreshAuditBtn">Actualiser</button>
-          </div>
-        </div>
-        <div class="audit-list" id="auditList">Aucun journal chargé.</div>
-      </div>
-    </section>
-  </div>
-
-  <div class="tabpane" id="tab-repartition">
-  <!-- ÉTAPE 1 : IMPORT -->
-  <section class="step" id="step1">
-    <div class="step-head"><span class="num">1</span><h2>Importer les fichiers</h2><span class="hint">format Excel (.xlsx)</span></div>
-    <p class="lead">Déposez votre liste d'élèves et, si vous l'avez, la structure de l'établissement. <b>Une fois chargés, cliquez sur les cadres pour modifier les données en ligne.</b></p>
-    <div class="drops">
-      <div class="drop" id="dropStudents">
-        <div class="ico">👥</div><b>Liste des élèves</b>
-        <small>une feuille par niveau (Futurs 6e / 5e / 4e / 3e)</small>
-        <div class="ok">✓ Chargé (Cliquer pour éditer) : <span class="fn"></span></div>
-        <button class="btn sm ghost replace-btn" id="replaceStudentsBtn">Importer / fusionner</button>
-        <input type="file" accept=".xlsx,.xls" hidden>
-      </div>
-      <div class="drop" id="dropStructure">
-        <div class="ico">🏫</div><b>Structure établissement</b>
-        <small>une feuille par division (5A, 5B…) — facultatif</small>
-        <div class="ok">✓ Chargé (Cliquer pour éditer) : <span class="fn"></span></div>
-        <button class="btn sm ghost replace-btn" id="replaceStructureBtn">Remplacer</button>
-        <input type="file" accept=".xlsx,.xls" hidden>
-      </div>
-    </div>
-    <div class="or">ou</div>
-    <div class="demo-btn-wrap">
-      <button class="btn ghost" id="demoBtn">Charger le jeu de démonstration</button>
-      <button class="btn ghost" id="templateStudentsBtn">⬇ Modèle élèves vierge</button>
-      <button class="btn ghost" id="templateStructureBtn">⬇ Modèle structure vierge</button>
-    </div>
-    <div class="import-report" id="importReport"></div>
-  </section>
-
-  <!-- ÉTAPE 2 : CONFIG -->
-  <section class="step hidden" id="step2">
-    <div class="step-head"><span class="num">2</span><h2>Paramétrer l'affectation</h2></div>
-    <div class="cfg-grid">
-      <div class="field">
-        <label>Niveau à répartir</label>
-        <div style="display:flex; gap:10px">
-          <select id="levelSel" style="flex:1"></select>
-          <button class="btn ghost" id="manageStudentsBtn" title="Gérer manuellement les élèves du niveau">👤 Éditer élèves</button>
-        </div>
-        <div id="srcInfo" style="font-size:12.5px;color:var(--ink-soft);margin-top:8px"></div>
-        <div id="lockControlArea" style="margin-top:10px; display:none;">
-          <div class="workflow-strip" id="workflowStrip"></div>
-          <div id="editHint" style="font-size:12px;color:var(--ink-soft);margin:6px 0 8px;display:none">Prenez le contrôle du niveau pour modifier la définition des classes.</div>
-          <button class="btn sm gold" id="lockLevelBtn">🔒 Prendre le contrôle du niveau</button>
-          <button class="btn sm ghost" id="unlockLevelBtn" style="display:none">🔓 Libérer le contrôle</button>
-          <button class="btn sm accent" id="submitLevelBtn" style="display:none">✓ Niveau terminé</button>
-          <button class="btn sm accent" id="validateLevelBtn" style="display:none">✓ Valider</button>
-          <button class="btn sm ghost" id="reopenLevelBtn" style="display:none">Rouvrir</button>
-        </div>
-        <div class="level-comments" id="levelComments">
-          <div class="comments-head">
-            <h3>Commentaires du niveau</h3>
-            <button class="btn ghost sm" id="refreshCommentsBtn">Actualiser</button>
-          </div>
-          <div class="comments-list" id="commentsList"></div>
-          <div class="comment-form">
-            <textarea id="commentText" maxlength="1200" placeholder="Ajouter une remarque pour ce niveau..."></textarea>
-            <button class="btn accent sm" id="sendCommentBtn">Envoyer</button>
-          </div>
-        </div>
-      </div>
-      <div class="field">
-        <label>Définition des classes</label>
-        <select id="structMode">
-          <option value="auto">D'après la structure importée</option>
-          <option value="manual">Saisie manuelle (nombre de classes)</option>
-        </select>
-        <div id="manualBox" style="display:none"></div>
-      </div>
-      <div class="field" style="grid-column:1/-1">
-        <label>Contraintes fortes — options qui imposent la classe</label>
-        <div class="toggles" id="bindToggles"></div>
-        <div style="display:flex; gap:8px; align-items:center; margin-top:10px; max-width:560px;">
-          <input type="text" id="customOptionInput" placeholder="Ajouter une option personnalisée : Section sportive, Théâtre, Euro anglais...">
-          <button class="btn ghost sm" id="addCustomOptionBtn">Ajouter</button>
-        </div>
-        <div style="font-size:12px;color:var(--ink-soft);margin-top:8px;font-style:italic;font-family:Georgia,serif">Un élève portant une option cochée ne sera placé que dans une classe qui propose cette option.</div>
-      </div>
-      <div class="field" style="grid-column:1/-1">
-        <label>Critères d'équilibrage — importance relative</label>
-        <div class="sliders">
-          <div class="slider-row"><span>Effectifs équilibrés</span><input type="range" min="0" max="10" value="8" id="wEff"><span class="val"></span></div>
-          <div class="slider-row"><span>Parité filles / garçons</span><input type="range" min="0" max="10" value="7" id="wSex"><span class="val"></span></div>
-          <div class="slider-row"><span>Répartition accompagnements</span><input type="range" min="0" max="10" value="6" id="wAcc"><span class="val"></span></div>
-          <div class="slider-row"><span>Brassage classes d'origine</span><input type="range" min="0" max="10" value="5" id="wBrass"><span class="val"></span></div>
-          <div class="slider-row"><span>Équilibrage comportement</span><input type="range" min="0" max="10" value="6" id="wBehav"><span class="val"></span></div>
-          <div class="slider-row"><span>Contraintes relationnelles</span><input type="range" min="0" max="10" value="8" id="wRelation"><span class="val"></span></div>
-          <div class="slider-row"><span>Équilibre niveau scolaire</span><input type="range" min="0" max="10" value="5" id="wAcademic"><span class="val"></span></div>
-        </div>
-      </div>
-    </div>
-    <div class="gen-bar">
-      <button class="btn accent" id="genBtn">Générer la répartition</button>
-      <span style="font-size:12.5px;color:var(--ink-soft)" id="genInfo"></span>
-    </div>
-  </section>
-
-  <!-- RÉSULTATS -->
-  <section id="results" class="hidden">
-    <div class="res-head">
-      <h2 id="resTitle">Répartition proposée</h2>
-      <div class="res-actions">
-        <!-- Undo / Redo -->
-        <button class="btn ghost sm" id="undoBtn" title="Annuler (Ctrl+Z)" disabled>↩</button>
-        <button class="btn ghost sm" id="redoBtn" title="Rétablir (Ctrl+Y)" disabled>↪</button>
-        <span style="width: 1px; height: 20px; background: var(--line); margin: 0 4px;"></span>
-        <button class="btn ghost sm" id="rerunBtn">↻ Nouvelle variante</button>
-        <button class="btn ghost sm" id="rebalanceUnlockedBtn">Rééquilibrer non verrouillés</button>
-        <button class="btn ghost sm" id="suggestBtn">Proposer corrections</button>
-        <button class="btn gold sm" id="simulationBtn">Mode simulation</button>
-        <button class="btn ghost sm" id="unlockBtn" style="display:none">🔓 Tout déverrouiller</button>
-        <button class="btn ghost sm" id="resetBtn" style="color:var(--bad)">↺ Remise à zéro</button>
-        <input type="search" id="globalStudentSearch" placeholder="Rechercher un élève..." style="padding: 6px 12px; border-radius: 6px; border: 1px solid var(--line); font-size: 13px; width: 180px; margin-right: 8px;">
-        <span class="density-toggle" id="densityToggle">
-          <button data-density="compact">Compact</button>
-          <button data-density="normal" class="active">Normal</button>
-          <button data-density="detailed">Détail</button>
-        </span>
-        <button class="btn ghost sm" id="printBtn">⎙ Imprimer</button>
-        <button class="btn ghost sm" id="exportCsvBtn">⬇ CSV</button>
-        <button class="btn ghost sm" id="exportXmlBtn">⬇ XML (Pronote)</button>
-        <button class="btn accent sm" id="exportBtn">⬇ Exporter en Excel</button>
-      </div>
-    </div>
-    <div class="simulation-strip" id="simulationStrip">
-      <span>Mode simulation actif : les changements ne sont pas sauvegardés sur le serveur.</span>
-      <span style="display:flex; gap:8px; flex-wrap:wrap">
-        <button class="btn sm accent" id="applySimulationBtn">Appliquer</button>
-        <button class="btn sm ghost" id="cancelSimulationBtn">Annuler</button>
-      </span>
-    </div>
-    <div class="warnbox" id="warnbox"></div>
-    <div id="qualityPanel"></div>
-    <div id="suggestionPanel"></div>
-    <div class="global-stats" id="globalStats"></div>
-    <div class="columns" id="columns"></div>
-    
-    <!-- Analyse des Options Graphique SVG/Progress -->
-    <div class="options-analysis" id="optionsAnalysisPanel">
-      <h3>Visualisation d'équilibre des options</h3>
-      <div class="chart-grid" id="optionsChartGrid"></div>
-    </div>
-    
-    <p style="font-size:12.5px;color:var(--ink-soft);margin-top:16px;font-family:Georgia,serif;font-style:italic">
-      Glissez-déposez un élève d'une colonne à l'autre pour ajuster manuellement. Les déplacements incompatibles avec une option sont signalés mais autorisés.
-    </p>
-  </section>
-  </div><!-- /tab-repartition -->
-
-  <div class="tabpane" id="tab-comportement">
-    <div id="bhavEmpty" class="pane-empty">Importez d'abord une liste d'élèves dans l'onglet <b>Répartition</b>.</div>
-    <div id="bhavMain" style="display:none">
-      <div class="bhav-head">
-        <h2>Comportement</h2>
-        <div class="legend">
-          <span class="ldot"><i class="b0"></i> Neutre</span>
-          <span class="ldot"><i class="b1"></i> À surveiller</span>
-          <span class="ldot"><i class="b2"></i> Perturbateur</span>
-        </div>
-        <div class="bhav-search">
-          <select id="bhavLevel"></select>
-          <input type="search" id="bhavFilter" placeholder="Rechercher un élève…">
-          <button class="btn ghost sm" id="bhavRelationsBtn">Relations élèves</button>
-          <button class="btn ghost sm" id="exportMesententesBtn" title="Liste de toutes les paires d'élèves à séparer, tous niveaux, pour la reprendre l'an prochain">⬇ Registre des mésententes</button>
-          <button class="btn ghost sm" id="importMesententesBtn" title="Reprendre les paires à séparer d'une année précédente">⬆ Reprendre un registre</button>
-          <input type="file" id="importMesententesInput" accept=".xlsx,.xls" hidden>
-        </div>
-      </div>
-	      <p style="color:var(--ink-soft);font-size:13.5px;margin-bottom:12px">
-	        Renseignez le comportement de chaque élève : il sera utilisé comme critère d'équilibrage (les profils « à surveiller » et « perturbateur » seront répartis entre les classes plutôt que concentrés). Le réglage de l'intensité se fait dans l'onglet Répartition.
-	      </p>
-	      <div id="bhavCounts" style="font-size:12.5px;color:var(--ink-soft);margin-bottom:10px"></div>
-	      <div class="bhav-relations-summary" id="bhavRelationsSummary"></div>
-	      <table class="bhav-table"><thead><tr><th>Élève</th><th>Origine</th><th style="width:300px">Comportement</th><th style="width:190px">Profil pédagogique</th><th style="width:120px">Sensible</th></tr></thead><tbody id="bhavBody"></tbody></table>
-	    </div>
-	  </div>
-
-  <div class="tabpane" id="tab-scolaire">
-    <div id="scolaireEmpty" class="pane-empty">Importez d'abord une liste d'élèves dans l'onglet <b>Répartition</b>.</div>
-    <div id="scolaireMain" style="display:none">
-      <div class="bhav-head">
-        <h2>Niveau Scolaire des Élèves</h2>
-        <div class="legend">
-          <span class="ldot"><i style="background:var(--ok)"></i> Bon</span>
-          <span class="ldot"><i style="background:var(--gold)"></i> Moyen</span>
-          <span class="ldot"><i style="background:var(--bad)"></i> Faible</span>
-        </div>
-      </div>
-      
-      <div class="import-section" style="margin-bottom: 20px; display: grid; grid-template-columns: 1fr 1fr; gap: 16px;">
-        <div class="dropzone" id="scolaireDropzone" style="border: 2px dashed var(--line-strong); border-radius: 12px; padding: 24px; text-align: center; cursor: pointer; transition: all 0.2s ease;">
-          <span class="fn" style="font-weight:600; font-size:14px;">Glissez-déposez le fichier d'évaluation (.xlsx)</span>
-          <p style="font-size:12px; color:var(--ink-soft); margin-top:6px;">Moyennes Pronote ou compétences A+ / A / C / E</p>
-          <input type="file" id="scolaireImport" accept=".xlsx" style="display:none">
-        </div>
-        
-        <div class="thresholds-panel" style="border: 1px solid var(--line); border-radius: 12px; padding: 16px; background: var(--card);">
-          <h4 style="margin-bottom: 12px; font-size:13.5px; text-transform:uppercase; color:var(--ink-soft);">Seuils de Moyenne</h4>
-          <div style="display: flex; gap: 16px;">
-            <div style="flex:1;">
-              <label style="font-size:12px; color:var(--ink-soft); display:block; margin-bottom:4px;">Seuil "Bon" (>=)</label>
-              <input type="number" id="thBon" value="14" min="0" max="20" step="0.5" style="width:100%; padding:6px; border:1px solid var(--line); border-radius:6px; font-weight:600; color:var(--ink);">
-            </div>
-            <div style="flex:1;">
-              <label style="font-size:12px; color:var(--ink-soft); display:block; margin-bottom:4px;">Seuil "Moyen" (>=)</label>
-              <input type="number" id="thMoyen" value="10" min="0" max="20" step="0.5" style="width:100%; padding:6px; border:1px solid var(--line); border-radius:6px; font-weight:600; color:var(--ink);">
-            </div>
-          </div>
-          <p style="font-size:11px; color:var(--ink-soft); margin-top:8px;">Les élèves sous le seuil moyen sont classés comme "Faible".</p>
-        </div>
-      </div>
-
-      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px; gap: 16px;">
-        <div style="display:flex; gap:16px; align-items:center;">
-          <select id="scolaireLevel" style="padding:6px 12px; border-radius:6px; border:1px solid var(--line); background:var(--card); font-size:13px; font-weight:600; color:var(--ink);"></select>
-          <input type="search" id="scolaireFilter" placeholder="Rechercher un élève…" style="padding:6px 12px; border-radius:6px; border:1px solid var(--line); font-size:13px; width:220px; color:var(--ink); background:var(--paper);">
-        </div>
-        <div id="scolaireCounts" style="font-size:12.5px; color:var(--ink-soft); font-weight:600;"></div>
-      </div>
-
-      <table class="bhav-table">
-        <thead>
-          <tr>
-            <th>Élève</th>
-            <th>Origine</th>
-            <th>Score / Moyenne</th>
-            <th>Détail</th>
-            <th style="width:250px">Niveau Scolaire</th>
-          </tr>
-        </thead>
-        <tbody id="scolaireBody"></tbody>
-      </table>
-    </div>
-  </div>
-
-  <div class="tabpane" id="tab-versions">
-    <div class="bhav-head"><h2>Versions de travail</h2></div>
-    <p style="color:var(--ink-soft);font-size:13.5px;margin-bottom:6px">
-      Une version enregistre tout : élèves importés, structure, paramètres, comportements et la répartition en cours (y compris vos ajustements manuels). Vous pouvez la rouvrir plus tard sans réimporter Excel.
-    </p>
-    <div class="vbar">
-      <div class="field"><label>Nom de la version</label><input type="text" id="vName" placeholder="ex. 5e — projet brassage v2"></div>
-      <button class="btn accent" id="vSave">Enregistrer la version</button>
-      <button class="btn gold" id="vSaveServer">Sauvegarder sur serveur</button>
-      <button class="btn ghost" id="vExport">⬇ Exporter (.json)</button>
-      <button class="btn ghost" id="vImportBtn">⬆ Importer (.json)</button>
-      <input type="file" id="vImport" accept=".json" hidden>
-    </div>
-    <div id="vNotice"></div>
-    <div id="serverHistorySection" style="display:none; margin-top:24px;">
-      <h3 style="font-size:18px; margin-bottom:10px;">Historique de sauvegarde du serveur (Collaboratif)</h3>
-      <div class="vlist" id="serverHistoryList"></div>
-    </div>
-    <div id="serverVersionsSection" style="display:none; margin-top:24px;">
-      <h3 style="font-size:18px; margin-bottom:10px;">Sauvegardes nommées du serveur</h3>
-      <div class="vlist" id="serverVersionsList"></div>
-    </div>
-    <div id="establishmentSection" style="display:none; margin-top:32px; border-top: 2px dashed var(--line); padding-top: 24px;">
-      <h3 style="font-size:18px; margin-bottom:10px;">Établissement de la session</h3>
-      <p style="color:var(--ink-soft);font-size:13.5px;margin-bottom:14px">Ces informations s'affichent dans l'en-tête, les modèles Excel et les noms des fichiers exportés.</p>
-      <div class="vbar" style="display:grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 14px; align-items: start; margin-bottom: 14px;">
-        <div class="field"><label for="estName">Nom</label><input type="text" id="estName" placeholder="ex. Collège Victor Hugo"></div>
-        <div class="field"><label for="estCity">Ville</label><input type="text" id="estCity" placeholder="ex. Poitiers"></div>
-        <div class="field"><label for="estAcademy">Académie</label><input type="text" id="estAcademy" placeholder="ex. Académie de Poitiers"></div>
-        <div class="field"><label for="estYear">Année scolaire</label><input type="text" id="estYear" placeholder="ex. 2027-2028"></div>
-      </div>
-      <fieldset class="field" style="margin-bottom:14px;border:0;padding:0">
-        <legend style="font-size:12px;font-weight:600;margin-bottom:6px">Niveaux actifs</legend>
-        <div class="toggles" id="estLevels">
-          <label class="tog"><input type="checkbox" value="6e"> 6e</label>
-          <label class="tog"><input type="checkbox" value="5e"> 5e</label>
-          <label class="tog"><input type="checkbox" value="4e"> 4e</label>
-          <label class="tog"><input type="checkbox" value="3e"> 3e</label>
-        </div>
-      </fieldset>
-      <div class="field" style="margin-bottom:14px">
-        <label for="estOptions">Options usuelles de l'établissement (séparées par des virgules)</label>
-        <input type="text" id="estOptions" placeholder="Espagnol, Allemand, Latin, CHAM, Chorale">
-      </div>
-      <button class="btn accent" id="saveEstablishmentBtn" type="button">Enregistrer l'établissement</button>
-    </div>
-    <div id="guruSecuritySection" style="display:none; margin-top:32px; border-top: 2px dashed var(--line); padding-top: 24px;">
-      <h3 style="font-size:18px; margin-bottom:10px;">Configuration des codes d'accès (Collaboratif)</h3>
-      <p style="color:var(--ink-soft);font-size:13.5px;margin-bottom:14px">
-        Saisissez un nouveau code pour les profils à changer (8 caractères minimum, lettres et chiffres), puis « Enregistrer les codes ». Les personnes connectées avec un code modifié devront se reconnecter.
-      </p>
-      <div class="vbar" style="display:grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 14px; align-items: start; margin-bottom: 14px;">
-        <div class="field"><label>Code Guru (Admin)</label><input type="text" id="pwGuru" value="" placeholder="inchangé" autocomplete="off"></div>
-        <div class="field"><label>Code Lecteur</label><input type="text" id="pwReader" value="" placeholder="inchangé" autocomplete="off"></div>
-        <div class="field"><label>Code Vie scolaire</label><input type="text" id="pwVieScolaire" value="" placeholder="inchangé" autocomplete="off"></div>
-        <div class="field"><label>Code 6e</label><input type="text" id="pw6e" value="" placeholder="inchangé" autocomplete="off"></div>
-        <div class="field"><label>Code 5e</label><input type="text" id="pw5e" value="" placeholder="inchangé" autocomplete="off"></div>
-        <div class="field"><label>Code 4e</label><input type="text" id="pw4e" value="" placeholder="inchangé" autocomplete="off"></div>
-        <div class="field"><label>Code 3e</label><input type="text" id="pw3e" value="" placeholder="inchangé" autocomplete="off"></div>
-      </div>
-      <button class="btn accent" id="savePasswordsBtn">🔒 Enregistrer les codes</button>
-      <div id="shareLinksSection" style="margin-top:20px; border-top:1px solid var(--line); padding-top:16px;">
-        <h4 style="font-size:14px; margin-bottom:8px;">🔗 Lien de session à partager</h4>
-        <p style="color:var(--ink-soft);font-size:12.5px;margin-bottom:10px;">Copiez ce lien pour préremplir la session. Les codes d'accès doivent être communiqués séparément.</p>
-        <div id="shareLinksList" style="display:flex; flex-direction:column; gap:8px;"></div>
-        <button class="btn ghost" style="margin-top:10px; font-size:12.5px;" onclick="generateShareLinks()">🔄 Régénérer les liens</button>
-      </div>
-      
-      <div id="guru2faSection" style="margin-top:20px; border-top:1px solid var(--line); padding-top:16px;">
-        <h4 style="font-size:14px; margin-bottom:8px;">🔑 Double Authentification (2FA) Guru</h4>
-        <p style="color:var(--ink-soft);font-size:12.5px;margin-bottom:10px;">Renforcez la sécurité de votre accès administrateur en exigeant un code OTP à usage unique.</p>
-        <div id="guru2faStatus" style="font-weight:600; margin-bottom:10px;">Statut : <span id="guru2faStatusText" style="color:var(--bad)">Désactivé</span></div>
-        
-        <div id="guru2faSetupArea" class="hidden" style="background:var(--card); padding:12px; border-radius:6px; margin-bottom:10px; border:1.5px dashed var(--line); text-align:center;">
-          <p style="font-size:12px; margin-bottom:8px; text-align:left;">1. Scannez ce QR Code avec votre application OTP (Google Authenticator, Authy, etc.) :</p>
-          <div style="margin-bottom:12px; display:flex; justify-content:center;">
-            <img id="guru2faQr" src="" alt="Chargement du QR Code..." style="border: 6px solid white; box-shadow: 0 4px 10px rgba(0,0,0,0.1); width:150px; height:150px; background:#eee;">
-          </div>
-          <p style="font-size:12px; margin-bottom:4px; text-align:left;">Ou saisissez manuellement cette clé secrète :</p>
-          <div style="font-family:monospace; font-weight:bold; background:var(--body); padding:6px; border-radius:4px; margin-bottom:12px; word-break:break-all; text-align:center; font-size:14px;" id="guru2faSecret"></div>
-          <p style="font-size:12px; margin-bottom:8px; text-align:left;">2. Entrez le code à 6 chiffres généré par l'application pour valider :</p>
-          <div style="display:flex; gap:10px; align-items:center;">
-            <input type="text" id="guru2faValidationCode" placeholder="ex. 123456" maxlength="6" style="padding:6px; font-size:13px; width:120px;">
-            <button class="btn sm accent" id="guru2faValidateBtn">Valider et Activer 2FA</button>
-          </div>
-        </div>
-
-        <button class="btn sm accent" id="guru2faToggleBtn">Configurer la 2FA</button>
-        <div id="guru2faDisableArea" class="hidden" style="margin-top:10px;">
-          <input type="text" id="guru2faDisableCode" placeholder="Code OTP actuel" maxlength="6" style="padding:6px; font-size:13px; width:120px; margin-right:10px;">
-          <button class="btn sm danger" id="guru2faDisableBtn">Désactiver la 2FA</button>
-        </div>
-      </div>
-    </div>
-    <div class="compare-panel" id="comparePanel">
-      <h3 style="font-size:18px; margin-bottom:10px;">Comparer deux versions locales</h3>
-      <div class="compare-controls">
-        <div class="field"><label>Version A</label><select id="compareA"></select></div>
-        <div class="field"><label>Version B</label><select id="compareB"></select></div>
-        <button class="btn ghost" id="compareBtn">Comparer</button>
-      </div>
-      <div class="compare-result" id="compareResult"></div>
-    </div>
-    <div class="vlist" id="vList"></div>
-  </div>
-
-  <!-- MODAL FICHE ELEVE -->
-  <div class="modal-overlay" id="studentDetailOverlay">
-    <div class="modal" style="max-width:560px;">
-      <div class="modal-header">
-        <h3 id="studentDetailTitle">Fiche élève</h3>
-        <button class="close-modal" id="closeStudentDetailBtn">&times;</button>
-      </div>
-      <div class="modal-body">
-        <div class="student-detail-grid" id="studentDetailBody"></div>
-      </div>
-      <div class="modal-footer">
-        <button class="btn ghost" id="closeStudentDetailBtn2">Fermer</button>
-      </div>
-    </div>
-  </div>
-
-  <!-- CODES D'ACCES : affichage unique après création, ou changement obligatoire des codes par défaut -->
-  <div class="modal-overlay" id="accessCodesOverlay" style="z-index:10000" role="dialog" aria-modal="true" aria-labelledby="accessCodesTitle">
-    <div class="modal" style="max-width:600px;">
-      <div class="modal-header">
-        <h3 id="accessCodesTitle">Codes d'accès de la session</h3>
-      </div>
-      <div class="modal-body">
-        <p id="accessCodesIntro" style="font-size:13.5px;margin-bottom:12px"></p>
-        <table class="access-codes" id="accessCodesTable"></table>
-        <div id="accessCodesError" class="portal-error hidden" style="margin-top:12px"></div>
-      </div>
-      <div class="modal-footer">
-        <button class="btn ghost" id="accessCodesCopyBtn" type="button">Copier</button>
-        <button class="btn ghost" id="accessCodesDownloadBtn" type="button">Télécharger (.txt)</button>
-        <button class="btn accent" id="accessCodesOkBtn" type="button">J'ai noté les codes</button>
-      </div>
-    </div>
-  </div>
-
-  <!-- MODAL DE CONNEXION COLLABORATIVE -->
-  <div class="modal-overlay" id="syncModalOverlay">
-    <div class="modal">
-      <div class="modal-header">
-        <h3>Collaborer avec sauvegarde serveur</h3>
-        <button class="close-modal" id="closeSyncModalBtn">&times;</button>
-      </div>
-      <div class="modal-body">
-        <p style="font-size:13.5px; color:var(--ink-soft); margin-bottom:18px">
-          Saisissez un code d'accès partagé avec vos collègues pour vous connecter à une session de travail commune. Les sauvegardes serveur et statuts de niveau se mettent à jour automatiquement.
-        </p>
-        <div style="display:flex; flex-direction:column; gap:14px">
-          <div class="field">
-            <label>Votre nom (pour identifier vos verrous)</label>
-            <input type="text" id="syncUsername" placeholder="ex. Mme. Martin, M. Dupont">
-          </div>
-          <div class="field">
-            <label>Code de session (ex. jaures-2026)</label>
-            <input type="text" id="syncSessionCode" placeholder="jaures-2026">
-          </div>
-          <div class="field">
-            <label>Code d'accès (Mot de passe)</label>
-            <div style="position:relative; display:flex; align-items:center;">
-              <input type="password" id="syncPassword" placeholder="ex. cinquieme, super-guru..." style="padding-right: 36px; width: 100%;">
-              <button type="button" class="btn-toggle-pw" onclick="togglePasswordVisibility('syncPassword', this)" style="position:absolute; right:8px; background:none; border:none; cursor:pointer; font-size:16px; padding:4px; color:var(--ink-soft); display:flex; align-items:center; justify-content:center;">👁️</button>
-            </div>
-          </div>
-          <div class="field">
-            <label for="syncServerUrl">Adresse du serveur collaboratif</label>
-            <input type="text" id="syncServerUrl" value="">
-          </div>
-        </div>
-      </div>
-      <div class="modal-footer">
-        <button class="btn ghost" id="cancelSyncBtn">Annuler</button>
-        <button class="btn accent" id="connectSyncBtn">Se connecter</button>
-      </div>
-    </div>
-  </div>
-
-  <!-- MODAL DE GESTION MANUELLE DES ELEVES (Niveau Actuel) -->
-  <div class="modal-overlay" id="studentsModalOverlay">
-    <div class="modal" style="max-width: 800px;">
-      <div class="modal-header">
-        <h3>Gérer la liste des élèves (<span id="studentModalLevelTitle"></span>)</h3>
-        <button class="close-modal" id="closeStudentsModalBtn">&times;</button>
-      </div>
-      <div class="modal-body">
-        <div class="student-form-grid">
-          <div class="field">
-            <label>Nom</label>
-            <input type="text" id="addSName" placeholder="NOM">
-          </div>
-          <div class="field">
-            <label>Prénom</label>
-            <input type="text" id="addSPrenom" placeholder="Prénom">
-          </div>
-          <div class="field">
-            <label for="addSSexe">Sexe</label>
-            <select id="addSSexe">
-              <option value="F">Fille (F)</option>
-              <option value="M">Garçon (M)</option>
-            </select>
-          </div>
-          <div class="field">
-            <label>Classe d'origine</label>
-            <input type="text" id="addSOrigine" placeholder="ex. 6A">
-          </div>
-          <div class="field full">
-            <label>Accompagnement / Dispositifs (séparés par des virgules)</label>
-            <input type="text" id="addSAcc" placeholder="ex. PAP, PPS - Dyslexie, PPRE">
-          </div>
-          <div class="field full">
-            <label>Options / Langues (séparés par des virgules)</label>
-            <input type="text" id="addSOptions" placeholder="ex. ESPAGNOL LV2, LCA LATIN, CHAM">
-          </div>
-          <div class="field full" style="display:flex; justify-content:flex-end; padding-top:10px">
-            <button class="btn accent sm" id="addStudentSubmitBtn">➕ Ajouter l'élève</button>
-          </div>
-        </div>
-        <div class="relations-panel">
-          <h4 style="font-size:14px; margin-bottom:6px;">Contraintes relationnelles</h4>
-          <div class="relation-row">
-            <div class="field"><label for="relA">Élève 1</label><select id="relA"></select></div>
-            <div class="field"><label for="relB">Élève 2</label><select id="relB"></select></div>
-            <div class="field"><label for="relType">Contrainte</label><select id="relType"><option value="separate">À séparer</option><option value="together">À regrouper</option></select></div>
-            <button class="btn accent sm" id="addRelationBtn">Ajouter</button>
-          </div>
-          <div class="relation-list" id="relationList"></div>
-        </div>
-        
-        <h4 style="font-size:14px; text-transform:uppercase; color:var(--ink-soft); margin-bottom:8px">Élèves enregistrés (<span id="studentModalCount">0</span>)</h4>
-        <div class="student-list-scroller">
-          <div id="studentListContainer"></div>
-        </div>
-      </div>
-      <div class="modal-footer">
-        <button class="btn ghost" id="closeStudentsModalBtn2">Fermer</button>
-      </div>
-    </div>
-  </div>
-
-  <!-- MODAL EDITEUR EN LIGNE GLOBAL (TABLEUR) DES ELEVES -->
-  <div class="modal-overlay" id="globalStudentsEditorOverlay">
-    <div class="modal" style="max-width: 95%; width: 1200px;">
-      <div class="modal-header">
-        <h3>Éditeur de Fichier Roster d'Élèves (Tableur En Ligne)</h3>
-        <button class="close-modal" id="closeGlobalStudentsEditorBtn">&times;</button>
-      </div>
-      <div class="modal-body" style="display:flex; flex-direction:column; gap:12px">
-        <div style="display:flex; align-items:center; justify-content:space-between">
-          <div style="display:flex; align-items:center; gap:12px">
-            <label for="editorLevelFilter" style="font-weight:600; font-size:13.5px">Niveau à afficher :</label>
-            <select id="editorLevelFilter" style="width:auto; padding:6px 10px"></select>
-          </div>
-          <div style="display:flex; gap:10px">
-            <button class="btn sm accent" id="editorAddRowBtn">➕ Ajouter une ligne</button>
-            <button class="btn sm danger" id="editorClearBtn">🗑 Vider le niveau</button>
-          </div>
-        </div>
-        <p style="font-size:12px; color:var(--ink-soft); font-style:italic">
-          💡 Double-cliquez sur une cellule pour en modifier la valeur. Appuyez sur Entrée ou cliquez ailleurs pour enregistrer.
-        </p>
-        <div tabindex="0" role="region" aria-label="Tableau des élèves" style="overflow:auto; flex:1; border:1px solid var(--line); border-radius:8px; max-height:55vh">
-          <table class="editor-table">
-            <thead>
-              <tr>
-                <th style="width: 50px">Actions</th>
-                <th>Nom</th>
-                <th>Prénom</th>
-                <th style="width: 80px">Sexe</th>
-                <th>Classe d'origine</th>
-                <th>Accompagnements (Dispositifs)</th>
-                <th>LV2</th>
-                <th>Latin</th>
-                <th>CHAM</th>
-                <th>Chorale</th>
-                <th>Options Brutes</th>
-              </tr>
-            </thead>
-            <tbody id="globalStudentsEditorBody"></tbody>
-          </table>
-        </div>
-      </div>
-      <div class="modal-footer">
-        <button class="btn ghost" id="closeGlobalStudentsEditorBtn2">Fermer & Appliquer</button>
-      </div>
-    </div>
-  </div>
-
-  <!-- MODAL EDITEUR EN LIGNE DE LA STRUCTURE -->
-  <div class="modal-overlay" id="globalStructureEditorOverlay">
-    <div class="modal" style="max-width: 800px;">
-      <div class="modal-header">
-        <h3>Éditeur de Structure Établissement (Divisions & Options)</h3>
-        <button class="close-modal" id="closeGlobalStructureEditorBtn">&times;</button>
-      </div>
-      <div class="modal-body" style="display:flex; flex-direction:column; gap:12px">
-        <div style="display:flex; align-items:center; justify-content:space-between">
-          <div style="display:flex; align-items:center; gap:12px">
-            <label style="font-weight:600; font-size:13.5px">Niveau :</label>
-            <select id="editorStructLevelFilter" aria-label="Niveau à afficher" style="width:auto; padding:6px 10px"></select>
-          </div>
-          <button class="btn sm accent" id="editorStructAddBtn">➕ Ajouter une division</button>
-        </div>
-        
-        <div style="overflow:auto; flex:1; border:1px solid var(--line); border-radius:8px; max-height:50vh">
-          <table class="editor-table">
-            <thead>
-              <tr>
-                <th style="width: 80px">Actions</th>
-                <th>Nom Division</th>
-                <th>Options Proposées</th>
-              </tr>
-            </thead>
-            <tbody id="globalStructureEditorBody"></tbody>
-          </table>
-        </div>
-      </div>
-      <div class="modal-footer">
-        <button class="btn ghost" id="closeGlobalStructureEditorBtn2">Fermer & Appliquer</button>
-      </div>
-    </div>
-  </div>
-
-  <div class="toast" id="toast"></div>
-
-  <footer>
-    <span class="serif">Outil de confection des classes</span> — Données synchronisées ou stockées localement dans votre navigateur.
-  </footer>
-</div>
-
-<script>
 const DEMO = {
   "students": {
     "5e": [
-      {"nom": "MARTIN", "prenom": "Camille", "sexe": "F", "origine": "6A", "acc": "", "lv2": "", "latin": "", "cham": "", "chorale": "", "options": ""},
-      {"nom": "BERNARD", "prenom": "Lucas", "sexe": "M", "origine": "6A", "acc": "", "lv2": "", "latin": "", "cham": "", "chorale": "CHANT CHORAL COLLECT", "options": "CHANT CHORAL COLLECT"},
-      {"nom": "THOMAS", "prenom": "Emma", "sexe": "F", "origine": "6A", "acc": "", "lv2": "", "latin": "", "cham": "", "chorale": "", "options": ""},
-      {"nom": "PETIT", "prenom": "Hugo", "sexe": "M", "origine": "6A", "acc": "", "lv2": "", "latin": "", "cham": "", "chorale": "", "options": ""},
-      {"nom": "ROBERT", "prenom": "Chloé", "sexe": "F", "origine": "6A", "acc": "", "lv2": "", "latin": "", "cham": "", "chorale": "", "options": ""},
-      {"nom": "RICHARD", "prenom": "Nathan", "sexe": "M", "origine": "6A", "acc": "PPS", "lv2": "", "latin": "", "cham": "", "chorale": "", "options": ""},
-      {"nom": "DURAND", "prenom": "Léa", "sexe": "F", "origine": "6A", "acc": "", "lv2": "", "latin": "", "cham": "", "chorale": "CHANT CHORAL COLLECT", "options": "CHANT CHORAL COLLECT"},
-      {"nom": "DUBOIS", "prenom": "Gabriel", "sexe": "M", "origine": "6A", "acc": "", "lv2": "", "latin": "", "cham": "", "chorale": "", "options": ""},
-      {"nom": "MOREAU", "prenom": "Manon", "sexe": "F", "origine": "6A", "acc": "", "lv2": "", "latin": "", "cham": "", "chorale": "", "options": ""},
-      {"nom": "LAURENT", "prenom": "Louis", "sexe": "M", "origine": "6A", "acc": "", "lv2": "", "latin": "", "cham": "", "chorale": "", "options": ""},
-      {"nom": "SIMON", "prenom": "Jade", "sexe": "F", "origine": "6A", "acc": "PAP", "lv2": "", "latin": "", "cham": "", "chorale": "CHANT CHORAL COLLECT", "options": "CHANT CHORAL COLLECT"},
-      {"nom": "MICHEL", "prenom": "Jules", "sexe": "M", "origine": "6A", "acc": "", "lv2": "", "latin": "", "cham": "", "chorale": "CHANT CHORAL COLLECT", "options": "CHANT CHORAL COLLECT"},
-      {"nom": "LEFEBVRE", "prenom": "Louise", "sexe": "F", "origine": "6A", "acc": "PAP", "lv2": "", "latin": "", "cham": "", "chorale": "", "options": ""},
-      {"nom": "LEROY", "prenom": "Arthur", "sexe": "M", "origine": "6A", "acc": "", "lv2": "", "latin": "", "cham": "", "chorale": "", "options": ""},
-      {"nom": "ROUX", "prenom": "Alice", "sexe": "F", "origine": "6A", "acc": "", "lv2": "", "latin": "", "cham": "", "chorale": "CHANT CHORAL COLLECT", "options": "CHANT CHORAL COLLECT"},
-      {"nom": "DAVID", "prenom": "Adam", "sexe": "M", "origine": "6A", "acc": "PPS", "lv2": "", "latin": "", "cham": "", "chorale": "", "options": ""},
-      {"nom": "BERTRAND", "prenom": "Lina", "sexe": "F", "origine": "6B", "acc": "", "lv2": "", "latin": "", "cham": "", "chorale": "", "options": ""},
-      {"nom": "MOREL", "prenom": "Raphaël", "sexe": "M", "origine": "6B", "acc": "", "lv2": "", "latin": "", "cham": "", "chorale": "", "options": ""},
-      {"nom": "FOURNIER", "prenom": "Rose", "sexe": "F", "origine": "6B", "acc": "", "lv2": "", "latin": "", "cham": "", "chorale": "CHANT CHORAL COLLECT", "options": "CHANT CHORAL COLLECT"},
-      {"nom": "GIRARD", "prenom": "Maël", "sexe": "M", "origine": "6B", "acc": "", "lv2": "", "latin": "", "cham": "", "chorale": "", "options": ""},
-      {"nom": "BONNET", "prenom": "Anna", "sexe": "F", "origine": "6B", "acc": "", "lv2": "", "latin": "", "cham": "", "chorale": "CHANT CHORAL COLLECT", "options": "CHANT CHORAL COLLECT"},
-      {"nom": "DUPONT", "prenom": "Noah", "sexe": "M", "origine": "6B", "acc": "", "lv2": "", "latin": "", "cham": "", "chorale": "", "options": ""},
-      {"nom": "LAMBERT", "prenom": "Inès", "sexe": "F", "origine": "6B", "acc": "", "lv2": "", "latin": "", "cham": "", "chorale": "CHANT CHORAL COLLECT", "options": "CHANT CHORAL COLLECT"},
-      {"nom": "FONTAINE", "prenom": "Liam", "sexe": "M", "origine": "6B", "acc": "", "lv2": "", "latin": "", "cham": "", "chorale": "", "options": ""},
-      {"nom": "ROUSSEAU", "prenom": "Mila", "sexe": "F", "origine": "6B", "acc": "", "lv2": "", "latin": "", "cham": "", "chorale": "CHANT CHORAL COLLECT", "options": "CHANT CHORAL COLLECT"},
-      {"nom": "VINCENT", "prenom": "Ethan", "sexe": "M", "origine": "6B", "acc": "", "lv2": "", "latin": "", "cham": "", "chorale": "", "options": ""},
-      {"nom": "MULLER", "prenom": "Ambre", "sexe": "F", "origine": "6B", "acc": "", "lv2": "", "latin": "", "cham": "", "chorale": "", "options": ""},
-      {"nom": "LEFEVRE", "prenom": "Sacha", "sexe": "M", "origine": "6B", "acc": "PAP", "lv2": "", "latin": "", "cham": "", "chorale": "", "options": ""},
-      {"nom": "FAURE", "prenom": "Julia", "sexe": "F", "origine": "6B", "acc": "", "lv2": "", "latin": "", "cham": "", "chorale": "CHANT CHORAL COLLECT", "options": "CHANT CHORAL COLLECT"},
-      {"nom": "ANDRE", "prenom": "Tom", "sexe": "M", "origine": "6B", "acc": "", "lv2": "", "latin": "", "cham": "", "chorale": "", "options": ""},
-      {"nom": "MERCIER", "prenom": "Zoé", "sexe": "F", "origine": "6B", "acc": "", "lv2": "", "latin": "", "cham": "", "chorale": "CHANT CHORAL COLLECT", "options": "CHANT CHORAL COLLECT"},
-      {"nom": "BLANC", "prenom": "Gabin", "sexe": "M", "origine": "6B", "acc": "PPRE", "lv2": "", "latin": "", "cham": "", "chorale": "", "options": ""},
-      {"nom": "GUERIN", "prenom": "Agathe", "sexe": "F", "origine": "6C", "acc": "", "lv2": "", "latin": "", "cham": "CHAM", "chorale": "FORMATION VOCALE", "options": "FORMATION VOCALE CHAM"},
-      {"nom": "BOYER", "prenom": "Paul", "sexe": "M", "origine": "6C", "acc": "", "lv2": "", "latin": "", "cham": "CHAM", "chorale": "FORMATION VOCALE", "options": "FORMATION VOCALE CHAM"},
-      {"nom": "GARNIER", "prenom": "Romy", "sexe": "F", "origine": "6C", "acc": "", "lv2": "", "latin": "", "cham": "", "chorale": "CHANT CHORAL COLLECT", "options": "CHANT CHORAL COLLECT"},
-      {"nom": "CHEVALIER", "prenom": "Théo", "sexe": "M", "origine": "6C", "acc": "", "lv2": "", "latin": "", "cham": "", "chorale": "", "options": ""},
-      {"nom": "FRANCOIS", "prenom": "Léonie", "sexe": "F", "origine": "6C", "acc": "", "lv2": "", "latin": "", "cham": "", "chorale": "", "options": ""},
-      {"nom": "LEGRAND", "prenom": "Victor", "sexe": "M", "origine": "6C", "acc": "", "lv2": "", "latin": "", "cham": "", "chorale": "", "options": ""},
-      {"nom": "GAUTHIER", "prenom": "Iris", "sexe": "F", "origine": "6C", "acc": "PAP", "lv2": "", "latin": "", "cham": "", "chorale": "", "options": ""},
-      {"nom": "GARCIA", "prenom": "Nino", "sexe": "M", "origine": "6C", "acc": "", "lv2": "", "latin": "", "cham": "", "chorale": "", "options": ""},
-      {"nom": "PERRIN", "prenom": "Eva", "sexe": "F", "origine": "6C", "acc": "", "lv2": "", "latin": "", "cham": "", "chorale": "CHANT CHORAL COLLECT", "options": "CHANT CHORAL COLLECT"},
-      {"nom": "ROBIN", "prenom": "Yanis", "sexe": "M", "origine": "6C", "acc": "", "lv2": "", "latin": "", "cham": "", "chorale": "", "options": ""},
-      {"nom": "CLEMENT", "prenom": "Clara", "sexe": "F", "origine": "6C", "acc": "", "lv2": "", "latin": "", "cham": "CHAM", "chorale": "FORMATION VOCALE", "options": "FORMATION VOCALE CHAM"},
-      {"nom": "MORIN", "prenom": "Axel", "sexe": "M", "origine": "6C", "acc": "", "lv2": "", "latin": "", "cham": "", "chorale": "", "options": ""},
-      {"nom": "NICOLAS", "prenom": "Margot", "sexe": "F", "origine": "6C", "acc": "", "lv2": "", "latin": "", "cham": "", "chorale": "", "options": ""},
-      {"nom": "HENRY", "prenom": "Antoine", "sexe": "M", "origine": "6C", "acc": "PPRE", "lv2": "", "latin": "", "cham": "", "chorale": "", "options": ""},
-      {"nom": "ROUSSEL", "prenom": "Lucie", "sexe": "F", "origine": "6C", "acc": "", "lv2": "", "latin": "", "cham": "", "chorale": "CHANT CHORAL COLLECT", "options": "CHANT CHORAL COLLECT"},
-      {"nom": "MATHIEU", "prenom": "Léo", "sexe": "M", "origine": "6C", "acc": "", "lv2": "", "latin": "", "cham": "", "chorale": "", "options": ""}
+      {"nom": "MARTIN", "prenom": "Camille", "dob": "14/03/2015", "ine": "", "sexe": "F", "origine": "6A", "acc": "", "lv2": "", "latin": "", "cham": "", "chorale": "", "options": ""},
+      {"nom": "BERNARD", "prenom": "Lucas", "dob": "22/07/2015", "ine": "", "sexe": "M", "origine": "6A", "acc": "", "lv2": "", "latin": "", "cham": "", "chorale": "CHANT CHORAL COLLECT", "options": "CHANT CHORAL COLLECT"},
+      {"nom": "THOMAS", "prenom": "Emma", "dob": "05/11/2015", "ine": "", "sexe": "F", "origine": "6A", "acc": "", "lv2": "", "latin": "", "cham": "", "chorale": "", "options": ""},
+      {"nom": "PETIT", "prenom": "Hugo", "dob": "19/01/2015", "ine": "", "sexe": "M", "origine": "6A", "acc": "", "lv2": "", "latin": "", "cham": "", "chorale": "", "options": ""},
+      {"nom": "ROBERT", "prenom": "Chloé", "dob": "30/04/2015", "ine": "", "sexe": "F", "origine": "6A", "acc": "", "lv2": "", "latin": "", "cham": "", "chorale": "", "options": ""},
+      {"nom": "RICHARD", "prenom": "Nathan", "dob": "08/09/2015", "ine": "", "sexe": "M", "origine": "6A", "acc": "ULIS, AESH", "lv2": "", "latin": "", "cham": "", "chorale": "", "options": ""},
+      {"nom": "DURAND", "prenom": "Léa", "dob": "12/06/2015", "ine": "", "sexe": "F", "origine": "6A", "acc": "", "lv2": "", "latin": "", "cham": "", "chorale": "CHANT CHORAL COLLECT", "options": "CHANT CHORAL COLLECT"},
+      {"nom": "DUBOIS", "prenom": "Gabriel", "dob": "25/02/2015", "ine": "", "sexe": "M", "origine": "6A", "acc": "", "lv2": "", "latin": "", "cham": "", "chorale": "", "options": ""},
+      {"nom": "MOREAU", "prenom": "Manon", "dob": "03/10/2015", "ine": "", "sexe": "F", "origine": "6A", "acc": "", "lv2": "", "latin": "", "cham": "", "chorale": "", "options": ""},
+      {"nom": "LAURENT", "prenom": "Louis", "dob": "17/08/2015", "ine": "", "sexe": "M", "origine": "6A", "acc": "", "lv2": "", "latin": "", "cham": "", "chorale": "", "options": ""},
+      {"nom": "SIMON", "prenom": "Jade", "dob": "29/05/2015", "ine": "", "sexe": "F", "origine": "6A", "acc": "PAP", "lv2": "", "latin": "", "cham": "", "chorale": "CHANT CHORAL COLLECT", "options": "CHANT CHORAL COLLECT"},
+      {"nom": "MICHEL", "prenom": "Jules", "dob": "11/12/2015", "ine": "", "sexe": "M", "origine": "6A", "acc": "", "lv2": "", "latin": "", "cham": "", "chorale": "CHANT CHORAL COLLECT", "options": "CHANT CHORAL COLLECT"},
+      {"nom": "LEFEBVRE", "prenom": "Louise", "dob": "07/04/2015", "ine": "", "sexe": "F", "origine": "6A", "acc": "PAP", "lv2": "", "latin": "", "cham": "", "chorale": "", "options": ""},
+      {"nom": "LEROY", "prenom": "Arthur", "dob": "21/09/2015", "ine": "", "sexe": "M", "origine": "6A", "acc": "", "lv2": "", "latin": "", "cham": "", "chorale": "", "options": ""},
+      {"nom": "ROUX", "prenom": "Alice", "dob": "16/01/2015", "ine": "", "sexe": "F", "origine": "6A", "acc": "", "lv2": "", "latin": "", "cham": "", "chorale": "CHANT CHORAL COLLECT", "options": "CHANT CHORAL COLLECT"},
+      {"nom": "DAVID", "prenom": "Adam", "dob": "04/06/2015", "ine": "", "sexe": "M", "origine": "6A", "acc": "ULIS", "lv2": "", "latin": "", "cham": "", "chorale": "", "options": ""},
+      {"nom": "BERTRAND", "prenom": "Lina", "dob": "13/02/2015", "ine": "", "sexe": "F", "origine": "6B", "acc": "", "lv2": "", "latin": "", "cham": "", "chorale": "", "options": ""},
+      {"nom": "MOREL", "prenom": "Raphaël", "dob": "27/10/2015", "ine": "", "sexe": "M", "origine": "6B", "acc": "", "lv2": "", "latin": "", "cham": "", "chorale": "", "options": ""},
+      {"nom": "FOURNIER", "prenom": "Rose", "dob": "09/05/2015", "ine": "", "sexe": "F", "origine": "6B", "acc": "", "lv2": "", "latin": "", "cham": "", "chorale": "CHANT CHORAL COLLECT", "options": "CHANT CHORAL COLLECT"},
+      {"nom": "GIRARD", "prenom": "Maël", "dob": "18/11/2015", "ine": "", "sexe": "M", "origine": "6B", "acc": "AESH", "lv2": "", "latin": "", "cham": "", "chorale": "", "options": ""},
+      {"nom": "BONNET", "prenom": "Anna", "dob": "02/03/2015", "ine": "", "sexe": "F", "origine": "6B", "acc": "", "lv2": "", "latin": "", "cham": "", "chorale": "CHANT CHORAL COLLECT", "options": "CHANT CHORAL COLLECT"},
+      {"nom": "DUPONT", "prenom": "Noah", "dob": "24/08/2015", "ine": "", "sexe": "M", "origine": "6B", "acc": "", "lv2": "", "latin": "", "cham": "", "chorale": "", "options": ""},
+      {"nom": "LAMBERT", "prenom": "Inès", "dob": "15/07/2015", "ine": "", "sexe": "F", "origine": "6B", "acc": "", "lv2": "", "latin": "", "cham": "", "chorale": "CHANT CHORAL COLLECT", "options": "CHANT CHORAL COLLECT"},
+      {"nom": "FONTAINE", "prenom": "Liam", "dob": "06/12/2015", "ine": "", "sexe": "M", "origine": "6B", "acc": "", "lv2": "", "latin": "", "cham": "", "chorale": "", "options": ""},
+      {"nom": "ROUSSEAU", "prenom": "Mila", "dob": "20/04/2015", "ine": "", "sexe": "F", "origine": "6B", "acc": "", "lv2": "", "latin": "", "cham": "", "chorale": "CHANT CHORAL COLLECT", "options": "CHANT CHORAL COLLECT"},
+      {"nom": "VINCENT", "prenom": "Ethan", "dob": "10/01/2015", "ine": "", "sexe": "M", "origine": "6B", "acc": "", "lv2": "", "latin": "", "cham": "", "chorale": "", "options": ""},
+      {"nom": "MULLER", "prenom": "Ambre", "dob": "28/09/2015", "ine": "", "sexe": "F", "origine": "6B", "acc": "", "lv2": "", "latin": "", "cham": "", "chorale": "", "options": ""},
+      {"nom": "LEFEVRE", "prenom": "Sacha", "dob": "01/06/2015", "ine": "", "sexe": "M", "origine": "6B", "acc": "PAP", "lv2": "", "latin": "", "cham": "", "chorale": "", "options": ""},
+      {"nom": "FAURE", "prenom": "Julia", "dob": "14/11/2015", "ine": "", "sexe": "F", "origine": "6B", "acc": "", "lv2": "", "latin": "", "cham": "", "chorale": "CHANT CHORAL COLLECT", "options": "CHANT CHORAL COLLECT"},
+      {"nom": "ANDRE", "prenom": "Tom", "dob": "23/03/2015", "ine": "", "sexe": "M", "origine": "6B", "acc": "", "lv2": "", "latin": "", "cham": "", "chorale": "", "options": ""},
+      {"nom": "MERCIER", "prenom": "Zoé", "dob": "07/08/2015", "ine": "", "sexe": "F", "origine": "6B", "acc": "", "lv2": "", "latin": "", "cham": "", "chorale": "CHANT CHORAL COLLECT", "options": "CHANT CHORAL COLLECT"},
+      {"nom": "BLANC", "prenom": "Gabin", "dob": "19/05/2015", "ine": "", "sexe": "M", "origine": "6B", "acc": "PPRE", "lv2": "", "latin": "", "cham": "", "chorale": "", "options": ""},
+      {"nom": "GUERIN", "prenom": "Agathe", "dob": "12/02/2015", "ine": "", "sexe": "F", "origine": "6C", "acc": "", "lv2": "", "latin": "", "cham": "CHAM", "chorale": "FORMATION VOCALE", "options": "FORMATION VOCALE CHAM"},
+      {"nom": "BOYER", "prenom": "Paul", "dob": "26/07/2015", "ine": "", "sexe": "M", "origine": "6C", "acc": "", "lv2": "", "latin": "", "cham": "CHAM", "chorale": "FORMATION VOCALE", "options": "FORMATION VOCALE CHAM"},
+      {"nom": "GARNIER", "prenom": "Romy", "dob": "03/12/2015", "ine": "", "sexe": "F", "origine": "6C", "acc": "", "lv2": "", "latin": "", "cham": "", "chorale": "CHANT CHORAL COLLECT", "options": "CHANT CHORAL COLLECT"},
+      {"nom": "CHEVALIER", "prenom": "Théo", "dob": "15/04/2015", "ine": "", "sexe": "M", "origine": "6C", "acc": "", "lv2": "", "latin": "", "cham": "", "chorale": "", "options": ""},
+      {"nom": "FRANCOIS", "prenom": "Léonie", "dob": "29/09/2015", "ine": "", "sexe": "F", "origine": "6C", "acc": "", "lv2": "", "latin": "", "cham": "", "chorale": "", "options": ""},
+      {"nom": "LEGRAND", "prenom": "Victor", "dob": "08/01/2015", "ine": "", "sexe": "M", "origine": "6C", "acc": "", "lv2": "", "latin": "", "cham": "", "chorale": "", "options": ""},
+      {"nom": "GAUTHIER", "prenom": "Iris", "dob": "21/06/2015", "ine": "", "sexe": "F", "origine": "6C", "acc": "PAP", "lv2": "", "latin": "", "cham": "", "chorale": "", "options": ""},
+      {"nom": "GARCIA", "prenom": "Nino", "dob": "11/10/2015", "ine": "", "sexe": "M", "origine": "6C", "acc": "", "lv2": "", "latin": "", "cham": "", "chorale": "", "options": ""},
+      {"nom": "PERRIN", "prenom": "Eva", "dob": "04/03/2015", "ine": "", "sexe": "F", "origine": "6C", "acc": "", "lv2": "", "latin": "", "cham": "", "chorale": "CHANT CHORAL COLLECT", "options": "CHANT CHORAL COLLECT"},
+      {"nom": "ROBIN", "prenom": "Yanis", "dob": "17/07/2015", "ine": "", "sexe": "M", "origine": "6C", "acc": "", "lv2": "", "latin": "", "cham": "", "chorale": "", "options": ""},
+      {"nom": "CLEMENT", "prenom": "Clara", "dob": "25/11/2015", "ine": "", "sexe": "F", "origine": "6C", "acc": "", "lv2": "", "latin": "", "cham": "CHAM", "chorale": "FORMATION VOCALE", "options": "FORMATION VOCALE CHAM"},
+      {"nom": "MORIN", "prenom": "Axel", "dob": "09/02/2015", "ine": "", "sexe": "M", "origine": "6C", "acc": "", "lv2": "", "latin": "", "cham": "", "chorale": "", "options": ""},
+      {"nom": "NICOLAS", "prenom": "Margot", "dob": "31/05/2015", "ine": "", "sexe": "F", "origine": "6C", "acc": "", "lv2": "", "latin": "", "cham": "", "chorale": "", "options": ""},
+      {"nom": "HENRY", "prenom": "Antoine", "dob": "14/08/2015", "ine": "", "sexe": "M", "origine": "6C", "acc": "ULIS, AESH", "lv2": "", "latin": "", "cham": "", "chorale": "", "options": ""},
+      {"nom": "ROUSSEL", "prenom": "Lucie", "dob": "02/10/2015", "ine": "", "sexe": "F", "origine": "6C", "acc": "", "lv2": "", "latin": "", "cham": "", "chorale": "CHANT CHORAL COLLECT", "options": "CHANT CHORAL COLLECT"},
+      {"nom": "MATHIEU", "prenom": "Léo", "dob": "20/01/2015", "ine": "", "sexe": "M", "origine": "6C", "acc": "PAI", "lv2": "", "latin": "", "cham": "", "chorale": "", "options": ""}
     ]
   },
   "structures": {
@@ -1682,7 +74,9 @@ const DEMO = {
 
 const KW_LABELS = {ALLEMAND:"Allemand LV2", ESPAGNOL:"Espagnol LV2", LATIN:"Latin / LCA", GREC:"Grec", CHAM:"CHAM", "FORMATION VOCALE":"Formation vocale", "CHANT CHORAL COLLECT": "Chorale", "SECTION SPORTIVE":"Section sportive", BILANGUE:"Bilangue", THEATRE:"Théâtre", "EURO ANGLAIS":"Euro anglais", LCE:"LCE", "CLASSE ORCHESTRE":"Classe orchestre"};
 const ALL_KW = ["ALLEMAND","ESPAGNOL","LATIN","GREC","CHAM","FORMATION VOCALE","CHANT CHORAL COLLECT","SECTION SPORTIVE","BILANGUE","THEATRE","EURO ANGLAIS","LCE","CLASSE ORCHESTRE"];
-const ACC_TOKENS = ["PAI","PAP","PPS","PPRE","ULIS","GEVASCO"];
+const ACC_TOKENS = ["PAI","PAP","PPS","PPRE","ULIS","AESH","GEVASCO"];
+const CLUSTER_ACC_TOKENS = ["ULIS","AESH"];
+const EDT_GROUP_MAX = 28;
 const CLASS_HUES = ["--c0","--c1","--c2","--c3","--c4","--c5"];
 
 // État client global
@@ -1791,8 +185,11 @@ const historyStack = {
     syncLevelToServer();
   },
   updateButtons() {
-    document.getElementById("undoBtn").disabled = this.undoQueue.length === 0;
-    document.getElementById("redoBtn").disabled = this.redoQueue.length === 0;
+    if (!HAS_DOM) return;
+    const u = document.getElementById("undoBtn");
+    const r = document.getElementById("redoBtn");
+    if (u) u.disabled = this.undoQueue.length === 0;
+    if (r) r.disabled = this.redoQueue.length === 0;
   },
   clear() {
     this.undoQueue = [];
@@ -1954,10 +351,12 @@ function toggleClassLock(level,nom,memberIds){
   else{arr.splice(i,1);memberIds.forEach(id=>{const s=studentById(id);if(lockOf(level,s)===nom)clearLock(level,s);});}
 }
 
-function toast(msg){const t=document.getElementById("toast");t.textContent=msg;t.classList.add("show");clearTimeout(t._t);t._t=setTimeout(()=>t.classList.remove("show"),2200);}
+function toast(msg){if(!HAS_DOM)return;const t=document.getElementById("toast");if(!t)return;t.textContent=msg;t.classList.add("show");clearTimeout(t._t);t._t=setTimeout(()=>t.classList.remove("show"),2200);}
 
-/* ---------- Client HTTP pour la collaboration (Plan B sans WebSocket) ---------- */
+/* ---------- Client HTTP + SSE temps réel pour la collaboration ---------- */
 let ws = null; // Petit indicateur de compatibilite avec l'ancien code UI.
+let sessionEventSource = null;
+let sseConnected = false;
 let connectionId = null;
 let currentSessionCode = null;
 let currentUsername = 'Enseignant';
@@ -1974,6 +373,7 @@ let csrfToken = null;
 let saveState = { status: 'idle', message: 'Non connecté' };
 let commentsByLevel = {};
 let cardDensity = (LS && LS.getItem("__cc_card_density")) || "normal";
+let resultViewMode = "future";
 const SERVER_SYNC_ENABLED = true;
 const IDLE_LOCK_MS = 30 * 60 * 1000;
 let idleTimer = null;
@@ -2058,7 +458,7 @@ function connectCollaborativeServer(serverUrl, sessionCode, password, username, 
       f.classList.add("hidden");
       document.getElementById("portalOTP").value = "";
     }
-    onSessionOpened(payload, { sessionCode, username, password, url });
+    await onSessionOpened(payload, { sessionCode, username, password, url });
   }).catch(err => {
     if (err.data && err.data.unknownSession) {
       setPortalLoadingState(false);
@@ -2167,10 +567,97 @@ async function purgeCurrentSession() {
   disconnectCollaborativeServer("La session a été entièrement effacée du serveur.");
 }
 
-fetch("/api/config", { credentials: "same-origin" })
-  .then(r => r.ok ? r.json() : null)
-  .then(cfg => { if (cfg) { instanceConfig = cfg; applyEstablishmentBranding(); } })
-  .catch(() => {});
+if (HAS_DOM && typeof fetch === "function" && window.location.protocol !== "file:") {
+  fetch("/api/config", { credentials: "same-origin" })
+    .then(r => r.ok ? r.json() : null)
+    .then(cfg => { if (cfg) { instanceConfig = cfg; applyEstablishmentBranding(); } })
+    .catch(() => {});
+}
+
+function closeSessionEvents() {
+  if (sessionEventSource) {
+    try { sessionEventSource.close(); } catch (_) {}
+    sessionEventSource = null;
+  }
+  sseConnected = false;
+}
+
+function scheduleSessionPolling(intervalMs) {
+  if (pollTimer) clearInterval(pollTimer);
+  pollTimer = setInterval(pollServerSession, intervalMs);
+}
+
+function connectSessionEvents() {
+  closeSessionEvents();
+  if (!HAS_DOM || typeof EventSource === "undefined" || !currentSessionCode || !ws) return;
+  try {
+    const es = new EventSource(apiUrl(`/api/session/${encodeURIComponent(currentSessionCode)}/events`), { withCredentials: true });
+    sessionEventSource = es;
+    es.addEventListener("open", () => {
+      if (sessionEventSource !== es) return;
+      sseConnected = true;
+      const dot = document.getElementById("statusDot");
+      if (dot && ws) dot.className = "status-dot online sse";
+      scheduleSessionPolling(25000);
+    });
+    es.addEventListener("locks", ev => {
+      try {
+        const data = JSON.parse(ev.data || "{}");
+        if (data.locks) {
+          serverLocks = data.locks;
+          updateLockUI();
+          renderGuruDashboard();
+        }
+      } catch (_) {}
+    });
+    es.addEventListener("users_updated", ev => {
+      try {
+        const data = JSON.parse(ev.data || "{}");
+        if (Array.isArray(data.users)) {
+          updateActiveUsers(data.users);
+          renderGuruDashboard();
+        }
+      } catch (_) {}
+    });
+    es.addEventListener("workflow_updated", ev => {
+      try {
+        const data = JSON.parse(ev.data || "{}");
+        if (data.level && data.workflow) {
+          if (!serverLevelMeta[data.level]) serverLevelMeta[data.level] = {};
+          serverLevelMeta[data.level].workflow = data.workflow;
+          updateLockUI();
+          renderHome();
+          renderGuruDashboard();
+          renderReviewPanel();
+        }
+      } catch (_) {}
+    });
+    es.addEventListener("comment_added", ev => {
+      try {
+        const data = JSON.parse(ev.data || "{}");
+        if (data.level) {
+          if (!serverLevelMeta[data.level]) serverLevelMeta[data.level] = {};
+          if (typeof data.commentCount === "number") serverLevelMeta[data.level].commentCount = data.commentCount;
+          if (state.level === data.level && canAccessCurrentLevelComments()) refreshComments(data.level);
+          renderHome();
+          renderGuruDashboard();
+        }
+      } catch (_) {}
+    });
+    es.addEventListener("level_updated", () => {
+      pollServerSession();
+    });
+    es.addEventListener("error", () => {
+      if (sessionEventSource !== es) return;
+      sseConnected = false;
+      const dot = document.getElementById("statusDot");
+      if (dot && ws) dot.className = "status-dot online";
+      scheduleSessionPolling(8000);
+    });
+  } catch (_) {
+    sseConnected = false;
+  }
+}
 
 // Connexion ou création réussie.
 async function onSessionOpened(payload, { sessionCode, username, password = "", url = serverBaseUrl, initialCodes = null } = {}) {
@@ -2189,8 +676,8 @@ async function onSessionOpened(payload, { sessionCode, username, password = "", 
     return;
   }
   await processSessionPayload(payload, { initial: true, password, url });
-  if (pollTimer) clearInterval(pollTimer);
-  pollTimer = setInterval(pollServerSession, 6000);
+  scheduleSessionPolling(8000);
+  connectSessionEvents();
   if (initialCodes) showAccessCodes("show", initialCodes);
 }
 
@@ -2324,10 +811,24 @@ async function createSessionFromPortal() {
 }
 
 async function processSessionPayload(payload, { initial = false, password = "", url = serverBaseUrl } = {}) {
-  serverLocks = payload.locks || {};
+  if (payload.locks) serverLocks = payload.locks;
+  else if (initial) serverLocks = {};
   currentUserRole = payload.role || currentUserRole;
   currentPasswords = payload.passwords || currentPasswords;
-  serverLevelMeta = payload.levels || {};
+  if (payload.levels) {
+    if (initial) {
+      serverLevelMeta = payload.levels;
+    } else {
+      const nextMeta = {};
+      for (const [lvl, incoming] of Object.entries(payload.levels)) {
+        const prev = serverLevelMeta[lvl] || {};
+        nextMeta[lvl] = incoming.stateUnchanged
+          ? Object.assign({}, prev, incoming, { state: prev.state })
+          : incoming;
+      }
+      serverLevelMeta = nextMeta;
+    }
+  }
   securityFlags = payload.security || securityFlags;
   csrfToken = payload.csrfToken || csrfToken;
   if (payload.establishment) {
@@ -2432,7 +933,7 @@ async function processSessionPayload(payload, { initial = false, password = "", 
   renderHome();
   renderGuruDashboard();
   const roleLabel = roleLabelFor(currentUserRole);
-  document.getElementById("statusDot").className = "status-dot online";
+  document.getElementById("statusDot").className = sseConnected ? "status-dot online sse" : "status-dot online";
   document.getElementById("statusText").textContent = `Session: ${currentSessionCode} (${roleLabel})`;
   document.getElementById("openSyncBtn").style.display = "none";
   document.getElementById("leaveSyncBtn").style.display = "inline-block";
@@ -2530,6 +1031,7 @@ function resetClientSessionState() {
   });
   simulationMode = false;
   simulationBackup = null;
+  if (!HAS_DOM) return;
   document.getElementById("results")?.classList.add("hidden");
   document.getElementById("bhavEmpty").style.display = "block";
   document.getElementById("bhavMain").style.display = "none";
@@ -2544,17 +1046,32 @@ function resetClientSessionState() {
   switchTab("accueil");
 }
 
+function buildSinceRevsParam() {
+  const pairs = [];
+  for (const [lvl, rev] of Object.entries(currentRevisionByLevel)) {
+    const n = Number(rev);
+    const hasLocalLevel = Array.isArray(state.studentsByLevel[lvl]) || !!(serverLevelMeta[lvl] && serverLevelMeta[lvl].state);
+    if (Number.isInteger(n) && n > 0 && hasLocalLevel) {
+      pairs.push(`${lvl}:${n}`);
+    }
+  }
+  return pairs.join(",");
+}
+
 async function pollServerSession() {
   if (!currentSessionCode || !ws) return;
   try {
-    const payload = await apiFetch(`/api/session/${encodeURIComponent(currentSessionCode)}`);
-    processSessionPayload(payload, { initial: false });
+    const sinceRevs = buildSinceRevsParam();
+    const qs = sinceRevs ? `?sinceRevs=${encodeURIComponent(sinceRevs)}` : "";
+    const payload = await apiFetch(`/api/session/${encodeURIComponent(currentSessionCode)}${qs}`);
+    await processSessionPayload(payload, { initial: false });
   } catch (err) {
     if (err.status === 401 || err.status === 403) disconnectCollaborativeServer("Session expirée.");
   }
 }
 
 function disconnectCollaborativeServer(message) {
+  closeSessionEvents();
   if (pollTimer) clearInterval(pollTimer);
   clearTimeout(idleTimer);
   pollTimer = null;
@@ -2976,10 +1493,6 @@ function roleLabelFor(role) {
 function escapeHtml(value) {
   return String(value == null ? "" : value).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 }
-// Valeur insérée comme argument texte dans un attribut onclick="f(...)" : chaîne JSON, puis échappée pour l'attribut.
-function jsArg(value) {
-  return escapeHtml(JSON.stringify(String(value == null ? "" : value)));
-}
 
 async function refreshComments(level = state.level) {
   const list = document.getElementById("commentsList");
@@ -3057,6 +1570,7 @@ function resetIdleTimer() {
 function lockForInactivity() {
   if (!currentUserRole || idleLocked) return;
   idleLocked = true;
+  closeSessionEvents();
   document.getElementById("idleLock").classList.add("active");
   if (pollTimer) clearInterval(pollTimer);
   pollTimer = null;
@@ -3079,9 +1593,11 @@ function unlockToPortal() {
   showPortalError("Session verrouillée après inactivité. Reconnectez-vous.");
 }
 
-["mousemove","keydown","click","scroll","touchstart"].forEach(evt => {
-  window.addEventListener(evt, resetIdleTimer, { passive: true });
-});
+if (HAS_DOM) {
+  ["mousemove","keydown","click","scroll","touchstart"].forEach(evt => {
+    window.addEventListener(evt, resetIdleTimer, { passive: true });
+  });
+}
 
 async function updateLevelWorkflow(level, action) {
   if (action === "validate" && !(await confirmGuruValidation(level))) return;
@@ -3151,15 +1667,21 @@ async function showSubmitChecklist(level) {
 }
 
 function setFormReadOnly(isReadOnly) {
+  if (!HAS_DOM) { state.readOnly = isReadOnly; return; }
   const editHint = document.getElementById("editHint");
   if (editHint) editHint.style.display = isReadOnly && ws && ws.readyState === 1 ? "block" : "none";
   document.getElementById("structMode").disabled = isReadOnly;
   const mNb = document.getElementById("mNb"); if (mNb) mNb.disabled = isReadOnly;
   document.querySelectorAll(".mgrid input").forEach(i => i.disabled = isReadOnly);
   document.querySelectorAll("#bindToggles input").forEach(i => i.disabled = isReadOnly);
+  const pialSel = document.getElementById("pialClusterMax"); if (pialSel) pialSel.disabled = isReadOnly;
+  document.querySelectorAll("#pialTargetToggles input").forEach(i => i.disabled = isReadOnly);
+  const customOptInp = document.getElementById("customOptionInput"); if (customOptInp) customOptInp.disabled = isReadOnly;
+  const customOptBtn = document.getElementById("addCustomOptionBtn"); if (customOptBtn) customOptBtn.disabled = isReadOnly;
   document.querySelectorAll(".sliders input").forEach(i => i.disabled = isReadOnly);
   document.getElementById("genBtn").disabled = isReadOnly;
   document.getElementById("rerunBtn").disabled = isReadOnly;
+  const rebalBtn = document.getElementById("rebalanceUnlockedBtn"); if (rebalBtn) rebalBtn.disabled = isReadOnly;
   document.getElementById("resetBtn").disabled = isReadOnly;
   document.getElementById("unlockBtn").disabled = isReadOnly;
   document.getElementById("manageStudentsBtn").style.display = (isReadOnly && !isBehaviourRole(currentUserRole)) ? "none" : "inline-flex";
@@ -3173,45 +1695,90 @@ function setFormReadOnly(isReadOnly) {
   });
 }
 
-document.getElementById("lockLevelBtn").onclick = () => {
-  if (!(ws && ws.readyState === 1 && state.level)) return;
-  apiFetch(`/api/session/${encodeURIComponent(currentSessionCode)}/level/${encodeURIComponent(state.level)}/lock`, {
-    method: "POST",
-    body: { action: "acquire" }
-  }).then(payload => {
-    serverLocks = payload.locks || {};
-    updateLockUI();
-    toast(`Vous avez verrouillé le niveau ${state.level}.`);
-  }).catch(err => uiAlert(err.message || "Impossible d'acquérir le verrou."));
-};
-document.getElementById("unlockLevelBtn").onclick = () => {
-  if (!(ws && ws.readyState === 1 && state.level)) return;
-  apiFetch(`/api/session/${encodeURIComponent(currentSessionCode)}/level/${encodeURIComponent(state.level)}/lock`, {
-    method: "POST",
-    body: { action: "release" }
-  }).then(payload => {
-    serverLocks = payload.locks || {};
-    updateLockUI();
-    toast(`Contrôle du niveau ${state.level} libéré.`);
-  }).catch(err => uiAlert(err.message || "Impossible de libérer le verrou."));
-};
-document.getElementById("submitLevelBtn").onclick = async () => {
-  if (!state.level) return;
-  if (await showSubmitChecklist(state.level)) {
-    updateLevelWorkflow(state.level, "submit");
-  }
-};
-document.getElementById("validateLevelBtn").onclick = () => {
-  if (!state.level) return;
-  updateLevelWorkflow(state.level, "validate");
-};
-document.getElementById("reopenLevelBtn").onclick = () => {
-  if (!state.level) return;
-  updateLevelWorkflow(state.level, "reopen");
-};
+if (HAS_DOM) {
+  document.getElementById("lockLevelBtn").onclick = () => {
+    if (!(ws && ws.readyState === 1 && state.level)) return;
+    apiFetch(`/api/session/${encodeURIComponent(currentSessionCode)}/level/${encodeURIComponent(state.level)}/lock`, {
+      method: "POST",
+      body: { action: "acquire" }
+    }).then(payload => {
+      serverLocks = payload.locks || {};
+      updateLockUI();
+      toast(`Vous avez verrouillé le niveau ${state.level}.`);
+    }).catch(err => uiAlert(err.message || "Impossible d'acquérir le verrou."));
+  };
+  document.getElementById("unlockLevelBtn").onclick = () => {
+    if (!(ws && ws.readyState === 1 && state.level)) return;
+    apiFetch(`/api/session/${encodeURIComponent(currentSessionCode)}/level/${encodeURIComponent(state.level)}/lock`, {
+      method: "POST",
+      body: { action: "release" }
+    }).then(payload => {
+      serverLocks = payload.locks || {};
+      updateLockUI();
+      toast(`Contrôle du niveau ${state.level} libéré.`);
+    }).catch(err => uiAlert(err.message || "Impossible de libérer le verrou."));
+  };
+  document.getElementById("submitLevelBtn").onclick = async () => {
+    if (!state.level) return;
+    if (await showSubmitChecklist(state.level)) {
+      updateLevelWorkflow(state.level, "submit");
+    }
+  };
+  document.getElementById("validateLevelBtn").onclick = () => {
+    if (!state.level) return;
+    updateLevelWorkflow(state.level, "validate");
+  };
+  document.getElementById("reopenLevelBtn").onclick = () => {
+    if (!state.level) return;
+    updateLevelWorkflow(state.level, "reopen");
+  };
+}
 
 /* ---------- utils ---------- */
 const norm = s => (s==null?"":(""+s)).normalize("NFKD").replace(/[\u0300-\u036f]/g,"").toUpperCase().trim();
+
+function formatBirthDate(value) {
+  if (value == null || value === "") return "";
+  if (value instanceof Date && !isNaN(value.getTime())) {
+    // SheetJS cellDates peut décaler de quelques heures selon le fuseau : midi UTC sécurise le jour civil
+    const shifted = new Date(value.getTime() + 12 * 3600 * 1000);
+    const dd = String(shifted.getUTCDate()).padStart(2, "0");
+    const mm = String(shifted.getUTCMonth() + 1).padStart(2, "0");
+    const yyyy = shifted.getUTCFullYear();
+    return `${dd}/${mm}/${yyyy}`;
+  }
+  if (typeof value === "number" && Number.isFinite(value) && value > 15000 && value < 70000) {
+    const utcMs = Math.round((value - 25569) * 86400 * 1000);
+    const d = new Date(utcMs + 12 * 3600 * 1000);
+    if (!isNaN(d.getTime())) {
+      return `${String(d.getUTCDate()).padStart(2, "0")}/${String(d.getUTCMonth() + 1).padStart(2, "0")}/${d.getUTCFullYear()}`;
+    }
+  }
+  const raw = String(value).trim();
+  if (!raw) return "";
+  if (/^\d{5}$/.test(raw)) {
+    const num = Number(raw);
+    if (num > 15000 && num < 70000) return formatBirthDate(num);
+  }
+  const frMatch = raw.match(/^(\d{1,2})[\/.\-](\d{1,2})[\/.\-](\d{2,4})$/);
+  if (frMatch) {
+    const dd = frMatch[1].padStart(2, "0");
+    const mm = frMatch[2].padStart(2, "0");
+    let yyyy = frMatch[3];
+    if (yyyy.length === 2) yyyy = (Number(yyyy) > 50 ? "19" : "20") + yyyy;
+    return `${dd}/${mm}/${yyyy}`;
+  }
+  const isoMatch = raw.match(/^(\d{4})[\/.\-](\d{1,2})[\/.\-](\d{1,2})(?:[T\s].*)?$/);
+  if (isoMatch) {
+    return `${isoMatch[3].padStart(2, "0")}/${isoMatch[2].padStart(2, "0")}/${isoMatch[1]}`;
+  }
+  return raw;
+}
+
+function normalizeIne(value) {
+  if (value == null || value === "") return "";
+  return String(value).trim().toUpperCase().replace(/\s+/g, "").slice(0, 20);
+}
 function normalizeOptionKey(value){return norm(value).replace(/[^A-Z0-9 ]+/g," ").replace(/\s+/g," ").trim();}
 function allOptionKeys(level = state?.level){
   const custom = level && state.customOptions[level] ? state.customOptions[level] : [];
@@ -3254,14 +1821,16 @@ function mulberry32(a){return function(){a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a
 function variance(arr){if(!arr.length)return 0;const m=arr.reduce((a,b)=>a+b,0)/arr.length;return arr.reduce((a,b)=>a+(b-m)*(b-m),0)/arr.length;}
 
 /* ---------- Theme Switcher ---------- */
-document.getElementById("themeTog").onclick = () => {
-  const cur = document.documentElement.getAttribute("data-theme");
-  const next = cur === "dark" ? "light" : "dark";
-  document.documentElement.setAttribute("data-theme", next);
-  if (LS) LS.setItem("__cc_theme", next);
-};
-if (LS && LS.getItem("__cc_theme")) {
-  document.documentElement.setAttribute("data-theme", LS.getItem("__cc_theme"));
+if (HAS_DOM) {
+  document.getElementById("themeTog").onclick = () => {
+    const cur = document.documentElement.getAttribute("data-theme");
+    const next = cur === "dark" ? "light" : "dark";
+    document.documentElement.setAttribute("data-theme", next);
+    if (LS) LS.setItem("__cc_theme", next);
+  };
+  if (LS && LS.getItem("__cc_theme")) {
+    document.documentElement.setAttribute("data-theme", LS.getItem("__cc_theme"));
+  }
 }
 
 /* ---------- import ---------- */
@@ -3326,9 +1895,39 @@ function showImportReport(report){
 function optionCandidatesFromStudent(s){
   return [s.lv2,s.latin,s.cham,s.chorale,s.options].filter(Boolean).join(" | ").split(/[,;\/|]+/).map(normalizeOptionKey).filter(Boolean);
 }
+function findMatchingHeaderKey(keys, names, predicate) {
+  const targets = names.map(nm => norm(nm)).filter(Boolean);
+  for (const t of targets) {
+    const exact = keys.find(k => norm(k) === t && predicate(k));
+    if (exact != null) return exact;
+  }
+  for (const t of targets) {
+    const escaped = t.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+    const wordRe = new RegExp(`(^|[^A-Z0-9])${escaped}([^A-Z0-9]|$)`);
+    const byWord = keys.find(k => wordRe.test(norm(k)) && predicate(k));
+    if (byWord != null) return byWord;
+  }
+  for (const t of targets) {
+    if (t.length < 4) continue;
+    const bySub = keys.find(k => norm(k).includes(t) && predicate(k));
+    if (bySub != null) return bySub;
+  }
+  return null;
+}
 function col(row,...names){
-  const keys=Object.keys(row);
-  for(const nm of names){const k=keys.find(k=>norm(k).includes(norm(nm)));if(k!=null&&row[k]!=null&&(""+row[k]).trim()!=="")return (""+row[k]).trim();}
+  const k = findMatchingHeaderKey(Object.keys(row), names, key => row[key] != null && ("" + row[key]).trim() !== "");
+  return k != null ? ("" + row[k]).trim() : "";
+}
+function rawCol(row,...names){
+  const k = findMatchingHeaderKey(Object.keys(row), names, key => row[key] != null && (row[key] instanceof Date || ("" + row[key]).trim() !== ""));
+  return k != null ? row[k] : "";
+}
+function parseImportedAcademic(value){
+  const v=norm(value);
+  if(!v)return "";
+  if(["BON","TRES BON","EXCELLENT","A+","SOLIDE","MAITRISE"].some(x=>v===x||v.includes(x)))return "bon";
+  if(["FAIBLE","FRAGILE SCOLAIRE","EN DIFFICULTE","DIFFICULTE","INSUFFISANT","E"].some(x=>v===x||v.includes(x)))return "faible";
+  if(["MOYEN","CORRECT","CONVENABLE","SATISFAISANT","C"].some(x=>v===x||v.includes(x)))return "moyen";
   return "";
 }
 function parseImportedBehaviour(value){
@@ -3353,25 +1952,82 @@ function parseImportedBool(value){
 }
 
 function studentMergeKey(s) {
-  return `${norm(s.nom)}|${norm(s.prenom)}|${norm(s.origine)}`;
+  const ine = normalizeIne(s?.ine);
+  if (ine) return `INE:${ine}`;
+  const dob = formatBirthDate(s?.dob);
+  if (dob) return `${norm(s?.nom)}|${norm(s?.prenom)}|DOB:${dob}`;
+  return `${norm(s?.nom)}|${norm(s?.prenom)}|${norm(s?.origine)}`;
 }
 
-function readStudentsWorkbook(wb) {
-  const imported = { studentsByLevel: {}, behaviour: {}, studentMeta: {} };
+function findMatchingStudentIndex(list, incoming) {
+  const incIne = normalizeIne(incoming?.ine);
+  if (incIne) {
+    const byIne = list.findIndex(x => normalizeIne(x?.ine) === incIne);
+    if (byIne >= 0) return byIne;
+  }
+  const incNom = norm(incoming?.nom);
+  const incPrenom = norm(incoming?.prenom);
+  const incDob = formatBirthDate(incoming?.dob);
+  const hasConflictingCivilId = x => {
+    const xIne = normalizeIne(x?.ine);
+    if (incIne && xIne && xIne !== incIne) return true;
+    const xDob = formatBirthDate(x?.dob);
+    if (incDob && xDob && xDob !== incDob) return true;
+    return false;
+  };
+  if (incDob) {
+    const byDob = list.findIndex(x => !hasConflictingCivilId(x) && norm(x?.nom) === incNom && norm(x?.prenom) === incPrenom && formatBirthDate(x?.dob) === incDob);
+    if (byDob >= 0) return byDob;
+  }
+  const incOrig = norm(incoming?.origine);
+  return list.findIndex(x => !hasConflictingCivilId(x) && norm(x?.nom) === incNom && norm(x?.prenom) === incPrenom && norm(x?.origine) === incOrig);
+}
+
+function resolveInlineRelationPairs(list, pendingRelations, existingRelations = []) {
+  const out = [...existingRelations];
+  const unresolved = [];
+  const hasRel = (ka, kb, type) => out.some(r => r.type === type && ((r.a === ka && r.b === kb) || (r.a === kb && r.b === ka)));
+  pendingRelations.forEach(({ student, type, rawTargets }) => {
+    const parts = String(rawTargets || "").split(/[;,/|]+/).map(x => x.trim()).filter(Boolean);
+    parts.forEach(targetName => {
+      const target = matchStudent(targetName, list);
+      if (!target || target === student) {
+        if (!target) unresolved.push(`${student.nom} ${student.prenom || ""} -> ${targetName}`);
+        return;
+      }
+      const ka = skey(student), kb = skey(target);
+      if (!hasRel(ka, kb, type)) {
+        out.push(type === "separate" ? { a: ka, b: kb, type, since: currentSchoolYear() } : { a: ka, b: kb, type });
+      }
+    });
+  });
+  return { relations: out, unresolved };
+}
+
+function readStudentsWorkbook(wb, { forceLevel = null, defaultOriginFromSheet = false } = {}) {
+  const imported = { studentsByLevel: {}, behaviour: {}, studentMeta: {}, relations: {} };
   let enrichedCount=0;
-  const report={type:"students", totalStudents:0, levels:[], ignoredSheets:[], missingSex:0, missingOrigin:0, missingFirstName:0, detectedOptions:[], unknownOptions:[], enrichedCount:0, noStudents:false};
+  const report={type:"students", totalStudents:0, levels:[], ignoredSheets:[], missingSex:0, missingOrigin:0, missingFirstName:0, detectedOptions:[], unknownOptions:[], enrichedCount:0, relationsCount:0, unresolvedRelations:[], noStudents:false};
   const detectedOptions=new Set(), unknownOptions=new Set();
+  const pendingRelationsByLevel = {};
   wb.SheetNames.forEach(sh=>{
-    const lvl=levelFromName(sh); if(!lvl){report.ignoredSheets.push(sh);return;}
+    const shNorm = norm(sh);
+    if (["MODE D'EMPLOI","MODE D EMPLOI","A LIRE","LEGENDE","NOTICE"].some(x => shNorm.includes(x))) return;
+    const lvl=forceLevel || levelFromName(sh); if(!lvl){report.ignoredSheets.push(sh);return;}
     const rows=XLSX.utils.sheet_to_json(wb.Sheets[sh],{defval:""});
-    const list=[];
+    const list=imported.studentsByLevel[lvl] || [];
+    const sheetOriginFallback = defaultOriginFromSheet ? sh.replace(/^(futurs?\s*6e\s*[-–:]?\s*|6e\s*[-–:]?\s*)/i, "").trim() : "";
     rows.forEach(r=>{
-      const nom=col(r,"Nom"); if(!nom||norm(nom)==="NOM")return;
-      const sx=col(r,"Sexe");
-      const lv2=col(r,"LV2"), latin=col(r,"LATIN"), rawCham=col(r,"CHAM"), chorale=col(r,"CHORALE"), options=col(r,"OPTION");
-      const student={nom, prenom:col(r,"Prénom","Prenom"),
-        sexe: norm(sx).startsWith("F")?"F":(norm(sx).startsWith("M")?"M":""),
-        origine:col(r,"Classe"), acc:col(r,"accompagnement","Projet"),
+      const nom=col(r,"Nom"); if(!nom||norm(nom)==="NOM"||norm(nom).startsWith("EXEMPLE"))return;
+      const sx=col(r,"Sexe","Genre");
+      const lv2=col(r,"LV2","Bilangue"), latin=col(r,"LATIN"), rawCham=col(r,"CHAM"), chorale=col(r,"CHORALE"), options=col(r,"OPTION");
+      const dob=formatBirthDate(rawCol(r,"Né(e) le","Ne(e) le","Date de naissance","Naissance","Né le","Ne le"));
+      const ine=normalizeIne(col(r,"INE","Identifiant national","SIECLE"));
+      const origine=col(r,"École d'origine","Ecole d'origine","École","Ecole","Classe","Origine") || sheetOriginFallback;
+      const student={nom: nom.trim().toUpperCase(), prenom:col(r,"Prénom","Prenom"),
+        dob, ine,
+        sexe: norm(sx).startsWith("F")?"F":(norm(sx).startsWith("M")||norm(sx).startsWith("G")?"M":""),
+        origine, acc:col(r,"accompagnement","Projet","Dispositif"),
         lv2, latin, cham:optionCellHas(rawCham,"CHAM")||norm(options).includes("CHAM")||norm(chorale).includes("CHAM")?"CHAM":rawCham,
         chorale, options};
       list.push(student);
@@ -3386,16 +2042,33 @@ function readStudentsWorkbook(wb) {
       });
       const behaviour=parseImportedBehaviour(col(r,"Comportement","Comport","Attitude","Vie scolaire"));
       const profile=parseImportedProfile(col(r,"Profil pédagogique","Profil pedagogique","Profil","Pédagogique","Pedagogique"));
+      const academic=parseImportedAcademic(col(r,"Niveau scolaire","Niveau global","Acquis scolaires","Scolaire"));
       const priority=parseImportedBool(col(r,"Sensible","Prioritaire","Priorité","Priorite","Attention particulière","Attention particuliere"));
-      const note=col(r,"Note interne","Note","Commentaire interne","Commentaire","Remarque");
-      if(behaviour||profile||priority||note){
+      const note=col(r,"Observation liaison","Note interne","Note","Commentaire interne","Commentaire","Remarque");
+      if(behaviour||profile||academic||priority||note){
         enrichedCount++;
         const key=skey(student);
         if(behaviour)(imported.behaviour[lvl]=imported.behaviour[lvl]||{})[key]=behaviour;
-        (imported.studentMeta[lvl]=imported.studentMeta[lvl]||{})[key]={profile,priority,note};
+        (imported.studentMeta[lvl]=imported.studentMeta[lvl]||{})[key]={profile,priority,note,academic};
       }
+      const sepRaw=col(r,"À séparer","A separer","Séparer de","Separer de","Mésentente","Mesentente");
+      const togRaw=col(r,"À regrouper","A regrouper","Regrouper avec","Binôme","Binome");
+      if(sepRaw)(pendingRelationsByLevel[lvl]=pendingRelationsByLevel[lvl]||[]).push({student,type:"separate",rawTargets:sepRaw});
+      if(togRaw)(pendingRelationsByLevel[lvl]=pendingRelationsByLevel[lvl]||[]).push({student,type:"together",rawTargets:togRaw});
     });
-    if(list.length){ imported.studentsByLevel[lvl]=list; report.levels.push(lvl); }
+    if(list.length){
+      imported.studentsByLevel[lvl]=list;
+      if(!report.levels.includes(lvl))report.levels.push(lvl);
+    }
+  });
+  Object.entries(pendingRelationsByLevel).forEach(([lvl, pending]) => {
+    const list = imported.studentsByLevel[lvl] || [];
+    const resolved = resolveInlineRelationPairs(list, pending, []);
+    if (resolved.relations.length) {
+      imported.relations[lvl] = resolved.relations;
+      report.relationsCount += resolved.relations.length;
+    }
+    if (resolved.unresolved.length) report.unresolvedRelations.push(...resolved.unresolved);
   });
   report.enrichedCount=enrichedCount;
   report.detectedOptions=[...detectedOptions].sort();
@@ -3410,7 +2083,7 @@ function replaceStudentsImport(imported) {
   state.resultByLevel={};
   state.behaviour=imported.behaviour || {};
   state.studentMeta=imported.studentMeta || {};
-  state.relations={};
+  state.relations=imported.relations || {};
   state.customOptions={};
   state.locks={};
   state.classLocks={};
@@ -3421,16 +2094,21 @@ function replaceStudentsImport(imported) {
 function mergeLevelStudents(level, incoming) {
   const existing = state.studentsByLevel[level] || [];
   const merged = existing.map(s => ({...s}));
-  const existingIndex = new Map(merged.map((s, i) => [studentMergeKey(s), i]));
   let added = 0, updated = 0;
   incoming.forEach(student => {
-    const key = studentMergeKey(student);
-    if (existingIndex.has(key)) {
-      const idx = existingIndex.get(key);
-      merged[idx] = {...merged[idx], ...student};
+    const idx = findMatchingStudentIndex(merged, student);
+    if (idx >= 0) {
+      const prev = merged[idx];
+      merged[idx] = {
+        ...prev,
+        ...student,
+        dob: student.dob || prev.dob || "",
+        ine: student.ine || prev.ine || "",
+        origine: student.origine || prev.origine || "",
+        acc: student.acc || prev.acc || ""
+      };
       updated++;
     } else {
-      existingIndex.set(key, merged.length);
       merged.push(student);
       added++;
     }
@@ -3449,7 +2127,18 @@ function mergeStudentsImport(imported, report) {
     added += result.added;
     updated += result.updated;
     Object.assign(state.behaviour[level]=state.behaviour[level]||{}, imported.behaviour[level] || {});
-    Object.assign(state.studentMeta[level]=state.studentMeta[level]||{}, imported.studentMeta[level] || {});
+    const metaBucket = state.studentMeta[level]=state.studentMeta[level]||{};
+    Object.entries(imported.studentMeta?.[level] || {}).forEach(([k, v]) => {
+      metaBucket[k] = Object.assign({}, metaBucket[k] || {}, Object.fromEntries(Object.entries(v).filter(([, val]) => val !== "" && val != null)));
+    });
+    if (Array.isArray(imported.relations?.[level])) {
+      const rels = relationsOf(level);
+      imported.relations[level].forEach(r => {
+        if (!rels.some(ex => ex.type === r.type && ((ex.a === r.a && ex.b === r.b) || (ex.a === r.b && ex.b === r.a)))) {
+          rels.push(r);
+        }
+      });
+    }
   });
   state.result = state.level ? state.resultByLevel[state.level] || null : null;
   report.mergedAdded = added;
@@ -3496,15 +2185,16 @@ function loadDemo(){
 function downloadStudentsTemplate(){
   const wb=XLSX.utils.book_new();
   const headers=[
-    "Nom","Prénom","Nom Prénom","Né(e) le","Sexe","Classe",
+    "Nom","Prénom","Nom Prénom","Né(e) le","INE","Sexe","Classe",
     "Projet d'accompagnement","LV2","Options","Chorale","CHAM","Latin",
-    "Comportement","Profil pédagogique","Sensible"
+    "Niveau scolaire","Comportement","Profil pédagogique","Sensible"
   ];
   const example={
     "Nom":"DUPONT",
     "Prénom":"Camille",
     "Nom Prénom":"DUPONT Camille",
     "Né(e) le":"12/05/2014",
+    "INE":"123456789AB",
     "Sexe":"F",
     "Classe":"CM2A",
     "Projet d'accompagnement":"PAP",
@@ -3513,6 +2203,7 @@ function downloadStudentsTemplate(){
     "Chorale":"",
     "CHAM":"",
     "Latin":"",
+    "Niveau scolaire":"Moyen",
     "Comportement":"à surveiller",
     "Profil pédagogique":"fragile",
     "Sensible":"oui"
@@ -3522,11 +2213,13 @@ function downloadStudentsTemplate(){
     rows.push(idx===0 ? headers.map(h=>example[h]||"") : headers.map(()=>""));
     const ws=XLSX.utils.aoa_to_sheet(rows);
     XLSX.utils.sheet_add_aoa(ws, [
-      ["Légende des nouvelles colonnes"],
+      ["Légende des colonnes pédagogiques"],
+      ["Projet d'accompagnement", "PAP | PPRE | PAI | ULIS | AESH (séparés par virgule)"],
+      ["Niveau scolaire", "Bon | Moyen | Faible"],
       ["Comportement", "neutre | à surveiller | perturbateur"],
       ["Profil pédagogique", "autonome | fragile | moteur | besoin de cadre"],
       ["Sensible", "oui ou x si l'élève est à suivre particulièrement"]
-    ], { origin: "Q1" });
+    ], { origin: "S1" });
     ws["!cols"]=[
       ...headers.map(h=>({wch:Math.max(13,h.length+2)})),
       {wch:3},
@@ -3559,12 +2252,12 @@ function downloadStructureTemplate(){
 /* ---------- Editeurs en Ligne Globaux (Spreadsheets) ---------- */
 
 // 1. ÉDITEUR GLOBAL ÉLÈVES
-const globalStudentsEditorOverlay = document.getElementById("globalStudentsEditorOverlay");
-const editorLevelFilter = document.getElementById("editorLevelFilter");
+const globalStudentsEditorOverlay = HAS_DOM ? document.getElementById("globalStudentsEditorOverlay") : null;
+const editorLevelFilter = HAS_DOM ? document.getElementById("editorLevelFilter") : null;
 
 function openGlobalOnlineEditor(kind) {
+  if (!HAS_DOM) return;
   if (kind === "students") {
-    // Remplir le filtre de niveaux
     const levels = Object.keys(state.studentsByLevel);
     if (!levels.length) {
       toast("Aucune donnée d'élèves chargée.");
@@ -3589,52 +2282,53 @@ function openGlobalOnlineEditor(kind) {
   }
 }
 
-editorLevelFilter.onchange = () => {
-  renderGlobalStudentsTable();
-};
-
 function renderGlobalStudentsTable() {
+  if (!HAS_DOM) return;
   const lvl = editorLevelFilter.value;
   const list = state.studentsByLevel[lvl] || [];
   const body = document.getElementById("globalStudentsEditorBody");
   
   if (list.length === 0) {
-    body.innerHTML = `<tr><td colspan="11" style="text-align:center; padding: 20px" class="empty-hint">Niveau vide. Utilisez "Ajouter une ligne" pour commencer.</td></tr>`;
+    body.innerHTML = `<tr><td colspan="13" style="text-align:center; padding: 20px" class="empty-hint">Niveau vide. Utilisez "Ajouter une ligne" pour commencer.</td></tr>`;
     return;
   }
   
   body.innerHTML = list.map((s, idx) => {
-    return `<tr>
-      <td style="text-align:center"><button class="btn sm danger" onclick="editorDeleteStudentRow(${jsArg(lvl)}, ${escapeHtml(idx)})">🗑</button></td>
-      <td contenteditable="${!state.readOnly}" onblur="updateCell(${jsArg(lvl)}, ${escapeHtml(idx)}, 'nom', this.textContent)" style="font-weight:700">${escapeHtml(s.nom)}</td>
-      <td contenteditable="${!state.readOnly}" onblur="updateCell(${jsArg(lvl)}, ${escapeHtml(idx)}, 'prenom', this.textContent)">${escapeHtml(s.prenom)}</td>
+    const ed = !state.readOnly;
+    return `<tr data-row-idx="${escapeHtml(idx)}">
+      <td style="text-align:center"><button type="button" class="btn sm danger" data-del-student-row="${escapeHtml(idx)}" ${state.readOnly?'disabled':''}>🗑</button></td>
+      <td contenteditable="${ed}" data-edit-idx="${escapeHtml(idx)}" data-edit-key="nom" style="font-weight:700">${escapeHtml(s.nom)}</td>
+      <td contenteditable="${ed}" data-edit-idx="${escapeHtml(idx)}" data-edit-key="prenom">${escapeHtml(s.prenom)}</td>
+      <td contenteditable="${ed}" data-edit-idx="${escapeHtml(idx)}" data-edit-key="dob">${escapeHtml(s.dob || '')}</td>
+      <td contenteditable="${ed}" data-edit-idx="${escapeHtml(idx)}" data-edit-key="ine" style="font-family:monospace;font-size:12px">${escapeHtml(s.ine || '')}</td>
       <td>
-        <select onchange="updateCell(${jsArg(lvl)}, ${escapeHtml(idx)}, 'sexe', this.value)" ${state.readOnly?'disabled':''}>
+        <select data-edit-idx="${escapeHtml(idx)}" data-edit-key="sexe" ${state.readOnly?'disabled':''}>
           <option value="F" ${s.sexe==='F'?'selected':''}>F</option>
           <option value="M" ${s.sexe==='M'?'selected':''}>M</option>
         </select>
       </td>
-      <td contenteditable="${!state.readOnly}" onblur="updateCell(${jsArg(lvl)}, ${escapeHtml(idx)}, 'origine', this.textContent)">${escapeHtml(s.origine || '')}</td>
-      <td contenteditable="${!state.readOnly}" onblur="updateCell(${jsArg(lvl)}, ${escapeHtml(idx)}, 'acc', this.textContent)">${escapeHtml(s.acc || '')}</td>
-      <td contenteditable="${!state.readOnly}" onblur="updateCell(${jsArg(lvl)}, ${escapeHtml(idx)}, 'lv2', this.textContent)">${escapeHtml(s.lv2 || '')}</td>
-      <td contenteditable="${!state.readOnly}" onblur="updateCell(${jsArg(lvl)}, ${escapeHtml(idx)}, 'latin', this.textContent)">${escapeHtml(s.latin || '')}</td>
-      <td contenteditable="${!state.readOnly}" onblur="updateCell(${jsArg(lvl)}, ${escapeHtml(idx)}, 'cham', this.textContent)">${escapeHtml(s.cham || '')}</td>
-      <td contenteditable="${!state.readOnly}" onblur="updateCell(${jsArg(lvl)}, ${escapeHtml(idx)}, 'chorale', this.textContent)">${escapeHtml(s.chorale || '')}</td>
-      <td contenteditable="${!state.readOnly}" onblur="updateCell(${jsArg(lvl)}, ${escapeHtml(idx)}, 'options', this.textContent)">${escapeHtml(s.options || '')}</td>
+      <td contenteditable="${ed}" data-edit-idx="${escapeHtml(idx)}" data-edit-key="origine">${escapeHtml(s.origine || '')}</td>
+      <td contenteditable="${ed}" data-edit-idx="${escapeHtml(idx)}" data-edit-key="acc">${escapeHtml(s.acc || '')}</td>
+      <td contenteditable="${ed}" data-edit-idx="${escapeHtml(idx)}" data-edit-key="lv2">${escapeHtml(s.lv2 || '')}</td>
+      <td contenteditable="${ed}" data-edit-idx="${escapeHtml(idx)}" data-edit-key="latin">${escapeHtml(s.latin || '')}</td>
+      <td contenteditable="${ed}" data-edit-idx="${escapeHtml(idx)}" data-edit-key="cham">${escapeHtml(s.cham || '')}</td>
+      <td contenteditable="${ed}" data-edit-idx="${escapeHtml(idx)}" data-edit-key="chorale">${escapeHtml(s.chorale || '')}</td>
+      <td contenteditable="${ed}" data-edit-idx="${escapeHtml(idx)}" data-edit-key="options">${escapeHtml(s.options || '')}</td>
     </tr>`;
   }).join("");
 }
 
-// Fonction pour mettre à jour la valeur d'une cellule modifiée
-window.updateCell = (lvl, idx, key, value) => {
+function updateCell(lvl, idx, key, value) {
   if (state.readOnly) return;
   const list = state.studentsByLevel[lvl];
   if (!list || !list[idx]) return;
   
   const oldKey = skey(list[idx]);
-  let cleanVal = value.trim();
+  let cleanVal = String(value == null ? "" : value).trim();
   
   if (key === 'nom') cleanVal = cleanVal.toUpperCase();
+  if (key === 'dob') cleanVal = formatBirthDate(cleanVal);
+  if (key === 'ine') cleanVal = normalizeIne(cleanVal);
   
   list[idx][key] = cleanVal;
   const newKey = skey(list[idx]);
@@ -3659,7 +2353,6 @@ window.updateCell = (lvl, idx, key, value) => {
     }
   }
   
-  // Si on change les options, réajuster les lv2 / latin / cham d'après le texte brut pour rester robuste
   if (key === 'options') {
     const raw = norm(cleanVal);
     list[idx].lv2 = raw.includes("ESPAGNOL") ? "ESPAGNOL" : (raw.includes("ALLEMAND") ? "ALLEMAND" : "");
@@ -3668,7 +2361,6 @@ window.updateCell = (lvl, idx, key, value) => {
     list[idx].chorale = raw.includes("CHORALE") || raw.includes("CHANT") ? "CHORALE" : "";
   }
 
-  // Si c'est le niveau courant, on recharge
   if (state.level === lvl && state.result) {
     state.classes = classesFromConfig(lvl);
     setEffectiveBinding(lvl, state.classes);
@@ -3676,9 +2368,9 @@ window.updateCell = (lvl, idx, key, value) => {
   }
   
   autosave();
-};
+}
 
-window.editorDeleteStudentRow = (lvl, idx) => {
+function editorDeleteStudentRow(lvl, idx) {
   if (state.readOnly) return;
   state.studentsByLevel[lvl].splice(idx, 1);
   
@@ -3695,59 +2387,22 @@ window.editorDeleteStudentRow = (lvl, idx) => {
   
   renderGlobalStudentsTable();
   autosave();
-};
-
-document.getElementById("editorAddRowBtn").onclick = () => {
-  if (state.readOnly) return;
-  const lvl = editorLevelFilter.value;
-  if (!state.studentsByLevel[lvl]) state.studentsByLevel[lvl] = [];
-  
-  state.studentsByLevel[lvl].push({
-    nom: "NOUVEAU", prenom: "Élève", sexe: "F", origine: "", acc: "", lv2: "", latin: "", cham: "", chorale: "", options: ""
-  });
-  
-  if (state.level === lvl && state.result && state.result.length > 0) {
-    const newIdx = state.studentsByLevel[lvl].length - 1;
-    state.result[0].ids.push(newIdx);
-    state.classes = classesFromConfig(lvl);
-    setEffectiveBinding(lvl, state.classes);
-    state.students = hydrate(lvl, state.binding, state.classes);
-  }
-  
-  renderGlobalStudentsTable();
-  autosave();
-};
-
-document.getElementById("editorClearBtn").onclick = async () => {
-  if (state.readOnly) return;
-  const lvl = editorLevelFilter.value;
-  if ((await uiConfirm(`Vider entièrement la liste des élèves du niveau ${lvl.replace('e', 'ème')} ?`))) {
-    state.studentsByLevel[lvl] = [];
-    if (state.level === lvl) {
-      state.result = null;
-      document.getElementById("results").classList.add("hidden");
-    }
-    renderGlobalStudentsTable();
-    autosave();
-  }
-};
+}
 
 function closeGlobalStudentsEditor() {
+  if (!HAS_DOM) return;
   globalStudentsEditorOverlay.classList.remove("active");
   if (state.level) {
     loadLevel(state.level);
   }
   syncLevelToServer();
 }
-document.getElementById("closeGlobalStudentsEditorBtn").onclick = closeGlobalStudentsEditor;
-document.getElementById("closeGlobalStudentsEditorBtn2").onclick = closeGlobalStudentsEditor;
-
 
 // 2. ÉDITEUR GLOBAL STRUCTURE
-const editorStructLevelFilter = document.getElementById("editorStructLevelFilter");
-editorStructLevelFilter.onchange = () => renderGlobalStructureTable();
+const editorStructLevelFilter = HAS_DOM ? document.getElementById("editorStructLevelFilter") : null;
 
 function renderGlobalStructureTable() {
+  if (!HAS_DOM) return;
   const lvl = editorStructLevelFilter.value;
   const list = state.structByLevel[lvl] || [];
   const body = document.getElementById("globalStructureEditorBody");
@@ -3759,62 +2414,129 @@ function renderGlobalStructureTable() {
   
   body.innerHTML = list.map((c, idx) => {
     const optsStr = c.offers.join(", ");
+    const ed = !state.readOnly;
     return `<tr>
-      <td style="text-align:center"><button class="btn sm danger" onclick="editorDeleteStructRow(${jsArg(lvl)}, ${escapeHtml(idx)})">🗑</button></td>
-      <td contenteditable="${!state.readOnly}" onblur="updateStructCell(${jsArg(lvl)}, ${escapeHtml(idx)}, 'nom', this.textContent)" style="font-weight:700">${escapeHtml(c.nom)}</td>
-      <td contenteditable="${!state.readOnly}" onblur="updateStructCell(${jsArg(lvl)}, ${escapeHtml(idx)}, 'offers', this.textContent)">${escapeHtml(optsStr)}</td>
+      <td style="text-align:center"><button type="button" class="btn sm danger" data-del-struct-row="${escapeHtml(idx)}" ${state.readOnly?'disabled':''}>🗑</button></td>
+      <td contenteditable="${ed}" data-struct-idx="${escapeHtml(idx)}" data-struct-key="nom" style="font-weight:700">${escapeHtml(c.nom)}</td>
+      <td contenteditable="${ed}" data-struct-idx="${escapeHtml(idx)}" data-struct-key="offers">${escapeHtml(optsStr)}</td>
     </tr>`;
   }).join("");
 }
 
-window.updateStructCell = (lvl, idx, key, value) => {
+function updateStructCell(lvl, idx, key, value) {
   if (state.readOnly) return;
   const list = state.structByLevel[lvl];
   if (!list || !list[idx]) return;
   
   if (key === 'nom') {
-    list[idx].nom = value.trim().toUpperCase();
+    list[idx].nom = String(value || "").trim().toUpperCase();
   } else if (key === 'offers') {
-    // Transformer la chaîne en liste d'options reconnues
     list[idx].offers = detectKW(value);
   }
   
   autosave();
-};
+}
 
-window.editorDeleteStructRow = (lvl, idx) => {
+function editorDeleteStructRow(lvl, idx) {
   if (state.readOnly) return;
   state.structByLevel[lvl].splice(idx, 1);
   renderGlobalStructureTable();
   autosave();
-};
-
-document.getElementById("editorStructAddBtn").onclick = () => {
-  if (state.readOnly) return;
-  const lvl = editorStructLevelFilter.value;
-  if (!state.structByLevel[lvl]) state.structByLevel[lvl] = [];
-  
-  const letter = lvl[0];
-  const nextChar = String.fromCharCode(65 + state.structByLevel[lvl].length);
-  
-  state.structByLevel[lvl].push({
-    nom: `${lvl[0]}${nextChar}`,
-    offers: []
-  });
-  
-  renderGlobalStructureTable();
-  autosave();
-};
+}
 
 function closeGlobalStructureEditor() {
+  if (!HAS_DOM) return;
   document.getElementById("globalStructureEditorOverlay").classList.remove("active");
   if (state.level) {
     loadLevel(state.level);
   }
   syncLevelToServer();
 }
-document.getElementById("closeGlobalStructureEditorBtn").onclick = closeGlobalStructureEditor;
-document.getElementById("closeGlobalStructureEditorBtn2").onclick = closeGlobalStructureEditor;
+
+if (HAS_DOM) {
+  editorLevelFilter.onchange = () => renderGlobalStudentsTable();
+  const studentsBody = document.getElementById("globalStudentsEditorBody");
+  studentsBody.addEventListener("click", e => {
+    const delBtn = e.target.closest("[data-del-student-row]");
+    if (delBtn) editorDeleteStudentRow(editorLevelFilter.value, +delBtn.dataset.delStudentRow);
+  });
+  studentsBody.addEventListener("focusout", e => {
+    const cell = e.target.closest("td[data-edit-key]");
+    if (cell) updateCell(editorLevelFilter.value, +cell.dataset.editIdx, cell.dataset.editKey, cell.textContent);
+  });
+  studentsBody.addEventListener("change", e => {
+    const sel = e.target.closest("select[data-edit-key]");
+    if (sel) updateCell(editorLevelFilter.value, +sel.dataset.editIdx, sel.dataset.editKey, sel.value);
+  });
+  studentsBody.addEventListener("keydown", e => {
+    if (e.key === "Enter" && e.target.closest("td[data-edit-key]")) {
+      e.preventDefault();
+      e.target.blur();
+    }
+  });
+
+  document.getElementById("editorAddRowBtn").onclick = () => {
+    if (state.readOnly) return;
+    const lvl = editorLevelFilter.value;
+    if (!state.studentsByLevel[lvl]) state.studentsByLevel[lvl] = [];
+    state.studentsByLevel[lvl].push({
+      nom: "NOUVEAU", prenom: "Élève", dob: "", ine: "", sexe: "F", origine: "", acc: "", lv2: "", latin: "", cham: "", chorale: "", options: ""
+    });
+    if (state.level === lvl && state.result && state.result.length > 0) {
+      const newIdx = state.studentsByLevel[lvl].length - 1;
+      state.result[0].ids.push(newIdx);
+      state.classes = classesFromConfig(lvl);
+      setEffectiveBinding(lvl, state.classes);
+      state.students = hydrate(lvl, state.binding, state.classes);
+    }
+    renderGlobalStudentsTable();
+    autosave();
+  };
+
+  document.getElementById("editorClearBtn").onclick = async () => {
+    if (state.readOnly) return;
+    const lvl = editorLevelFilter.value;
+    if ((await uiConfirm(`Vider entièrement la liste des élèves du niveau ${lvl.replace('e', 'ème')} ?`))) {
+      state.studentsByLevel[lvl] = [];
+      if (state.level === lvl) {
+        state.result = null;
+        document.getElementById("results").classList.add("hidden");
+      }
+      renderGlobalStudentsTable();
+      autosave();
+    }
+  };
+  document.getElementById("closeGlobalStudentsEditorBtn").onclick = closeGlobalStudentsEditor;
+  document.getElementById("closeGlobalStudentsEditorBtn2").onclick = closeGlobalStudentsEditor;
+
+  editorStructLevelFilter.onchange = () => renderGlobalStructureTable();
+  const structBody = document.getElementById("globalStructureEditorBody");
+  structBody.addEventListener("click", e => {
+    const delBtn = e.target.closest("[data-del-struct-row]");
+    if (delBtn) editorDeleteStructRow(editorStructLevelFilter.value, +delBtn.dataset.delStructRow);
+  });
+  structBody.addEventListener("focusout", e => {
+    const cell = e.target.closest("td[data-struct-key]");
+    if (cell) updateStructCell(editorStructLevelFilter.value, +cell.dataset.structIdx, cell.dataset.structKey, cell.textContent);
+  });
+  structBody.addEventListener("keydown", e => {
+    if (e.key === "Enter" && e.target.closest("td[data-struct-key]")) {
+      e.preventDefault();
+      e.target.blur();
+    }
+  });
+  document.getElementById("editorStructAddBtn").onclick = () => {
+    if (state.readOnly) return;
+    const lvl = editorStructLevelFilter.value;
+    if (!state.structByLevel[lvl]) state.structByLevel[lvl] = [];
+    const nextChar = String.fromCharCode(65 + state.structByLevel[lvl].length);
+    state.structByLevel[lvl].push({ nom: `${lvl[0]}${nextChar}`, offers: [] });
+    renderGlobalStructureTable();
+    autosave();
+  };
+  document.getElementById("closeGlobalStructureEditorBtn").onclick = closeGlobalStructureEditor;
+  document.getElementById("closeGlobalStructureEditorBtn2").onclick = closeGlobalStructureEditor;
+}
 
 /* ---------- configuration ---------- */
 function defaultConfig(lvl){
@@ -3829,6 +2551,8 @@ function defaultConfig(lvl){
   const capacities={};
   return {structMode:hasStruct?"auto":"manual", mNb:n, manualOffers,
     capacities,
+    pialClusterMax: 2,
+    pialTargets: [],
     binding:kws.filter(k=>k!=="ESPAGNOL" && k!=="CHANT CHORAL COLLECT" && k!=="FORMATION VOCALE"),
     weights:{eff:8,sex:7,acc:6,brass:5,behav:6,relation:8,academic:5},
     academicThresholds:{bon:14,moyen:10}};
@@ -3873,6 +2597,9 @@ function normalizeConfig(lvl, cfg){
   cfg.binding = [...new Set([...(cfg.binding || []), ...forced])];
   cfg.manualOffers = cfg.manualOffers && typeof cfg.manualOffers === "object" ? cfg.manualOffers : {};
   cfg.capacities = cfg.capacities && typeof cfg.capacities === "object" ? cfg.capacities : {};
+  const parsedPial = parseInt(cfg.pialClusterMax, 10);
+  cfg.pialClusterMax = Number.isInteger(parsedPial) ? Math.max(0, Math.min(3, parsedPial)) : base.pialClusterMax;
+  cfg.pialTargets = Array.isArray(cfg.pialTargets) ? cfg.pialTargets.map(x => String(x || "").trim()).filter(Boolean) : [];
   cfg.mNb = Math.max(1, Math.min(8, parseInt(cfg.mNb || base.mNb || 4)));
   for(let i=0;i<8;i++){
     if(!Array.isArray(cfg.manualOffers[i])) cfg.manualOffers[i] = [...allOptionKeys(lvl)];
@@ -3976,6 +2703,7 @@ function loadLevel(lvl){
   if (canAccessCurrentLevelComments()) refreshComments(lvl);
 }
 function persistFromDOM(){
+  if (!HAS_DOM || !state.level) return;
   const lvl=state.level, cfg=getConfig(lvl);
   cfg.structMode=document.getElementById("structMode").value;
   const mn=document.getElementById("mNb"); if(mn)cfg.mNb=Math.max(1,Math.min(8,parseInt(mn.value||4)));
@@ -3993,6 +2721,12 @@ function persistFromDOM(){
     }
   });
   cfg.binding=[...document.querySelectorAll("#bindToggles input:checked")].map(c=>c.value);
+  const pialSel = document.getElementById("pialClusterMax");
+  if (pialSel) cfg.pialClusterMax = Math.max(0, Math.min(3, parseInt(pialSel.value || "0", 10) || 0));
+  const pialTargetBox = document.getElementById("pialTargetToggles");
+  if (pialTargetBox && pialTargetBox.querySelectorAll("input").length) {
+    cfg.pialTargets = [...pialTargetBox.querySelectorAll("input:checked")].map(c => c.value);
+  }
   cfg.weights={eff:+document.getElementById("wEff").value,sex:+document.getElementById("wSex").value,acc:+document.getElementById("wAcc").value,brass:+document.getElementById("wBrass").value,behav:+document.getElementById("wBehav").value,relation:+document.getElementById("wRelation").value,academic:+document.getElementById("wAcademic").value};
   cfg.academicThresholds={
     bon:+(document.getElementById("thBon")?.value || cfg.academicThresholds?.bon || 14),
@@ -4069,6 +2803,47 @@ function rebuildConfigUI(){
     syncLevelToServer();
   });
   
+  const pialSel = document.getElementById("pialClusterMax");
+  const pialToggles = document.getElementById("pialTargetToggles");
+  if (pialSel && pialToggles) {
+    pialSel.value = String(cfg.pialClusterMax ?? 2);
+    const validClassNames = new Set(classes.map(c => c.nom));
+    cfg.pialTargets = (cfg.pialTargets || []).filter(nm => validClassNames.has(nm));
+    const renderPialToggles = () => {
+      const kMax = parseInt(pialSel.value || "0", 10) || 0;
+      if (kMax <= 0) {
+        pialToggles.style.display = "none";
+        pialToggles.innerHTML = "";
+        return;
+      }
+      pialToggles.style.display = "flex";
+      const clusterCount = students.filter(isClusterAcc).length;
+      pialToggles.innerHTML = `<span style="font-size:12px;color:var(--ink-soft);align-self:center;margin-right:4px">Divisions d'inclusion souhaitées (${clusterCount} élève(s) ULIS/AESH) :</span>` +
+        classes.map(c => {
+          const on = cfg.pialTargets.includes(c.nom);
+          return `<label class="tog ${on ? 'on' : ''}"><input type="checkbox" value="${escapeHtml(c.nom)}" ${on ? 'checked' : ''} ${state.readOnly ? 'disabled' : ''}>${escapeHtml(c.nom)}</label>`;
+        }).join("");
+      pialToggles.querySelectorAll("input").forEach(cb => {
+        cb.onchange = e => {
+          e.target.closest(".tog").classList.toggle("on", e.target.checked);
+          persistFromDOM();
+          if (state.result) render(false);
+          autosave();
+          syncLevelToServer();
+        };
+      });
+    };
+    renderPialToggles();
+    pialSel.onchange = () => {
+      cfg.pialClusterMax = Math.max(0, Math.min(3, parseInt(pialSel.value || "0", 10) || 0));
+      renderPialToggles();
+      persistFromDOM();
+      if (state.result) render(false);
+      autosave();
+      syncLevelToServer();
+    };
+  }
+
   const w=cfg.weights;["eff","sex","acc","brass","behav","relation","academic"].forEach(k=>{document.getElementById("w"+k[0].toUpperCase()+k.slice(1)).value=w[k] !== undefined ? w[k] : (k === "academic" ? 5 : 6);});
   const thBon=document.getElementById("thBon");
   const thMoyen=document.getElementById("thMoyen");
@@ -4099,24 +2874,34 @@ function addCustomOption(){
   toast(`Option ajoutée : ${optionLabel(key)}`);
 }
 function updateSrcInfo(){
+  if (!HAS_DOM) return;
   const lvl=state.level, classes=classesFromConfig(lvl), studs=state.studentsByLevel[lvl]||[];
   document.getElementById("srcInfo").innerHTML=`Classes cibles : <b>${classes.map(c=>c.nom).join(", ")}</b> &nbsp;·&nbsp; cible ≈ <b>${Math.round(studs.length/classes.length)}</b> élèves/classe`;
 }
-function refreshSliderVals(){["wEff","wSex","wAcc","wBrass","wBehav","wRelation","wAcademic"].forEach(id=>{const el=document.getElementById(id);el.parentElement.querySelector(".val").textContent=el.value;});}
-["wEff","wSex","wAcc","wBrass","wBehav","wRelation","wAcademic"].forEach(id=>{const el=document.getElementById(id);el.addEventListener("input",refreshSliderVals);el.addEventListener("change",()=>{if(state.level){persistFromDOM();autosave();syncLevelToServer();}});});
+function refreshSliderVals(){
+  if (!HAS_DOM) return;
+  ["wEff","wSex","wAcc","wBrass","wBehav","wRelation","wAcademic"].forEach(id=>{const el=document.getElementById(id);if(el)el.parentElement.querySelector(".val").textContent=el.value;});
+}
+if (HAS_DOM) {
+  ["wEff","wSex","wAcc","wBrass","wBehav","wRelation","wAcademic"].forEach(id=>{const el=document.getElementById(id);el.addEventListener("input",refreshSliderVals);el.addEventListener("change",()=>{if(state.level){persistFromDOM();autosave();syncLevelToServer();}});});
+}
 
 /* ---------- algorithme ---------- */
 function reqKW(s, binding){
   return [...binding].filter(k=>studentHasOption(s,k));
 }
-function accTokens(s){return ACC_TOKENS.filter(t=>norm(s.acc).includes(t));}
-function hasAcc(s){return s.acc&&s.acc.trim()!=="";}
+function accTokens(s){return ACC_TOKENS.filter(t=>norm(s?.acc).includes(t));}
+function hasAcc(s){return !!(s&&s.acc&&String(s.acc).trim()!=="");}
+function isClusterAcc(s){return CLUSTER_ACC_TOKENS.some(t=>norm(s?.acc).includes(t));}
+function isDispersionAcc(s){return hasAcc(s) && !isClusterAcc(s);}
 
 function hydrate(lvl, binding, classes){
   const list = state.studentsByLevel[lvl] || [];
   const students=list.map((s,i)=>{
     const meta=metaOf(lvl,s);
-    return {...s,idx:i,req:reqKW(s,binding),accF:hasAcc(s),bhav:bhavOf(lvl,s),priority:!!meta.priority,pedProfile:meta.profile||"",sensitiveNote:meta.note||"",academic:meta.academic||""};
+    const clusterAcc=isClusterAcc(s);
+    const dispAcc=isDispersionAcc(s);
+    return {...s,idx:i,req:reqKW(s,binding),accF:hasAcc(s),clusterAcc,dispAcc,bhav:bhavOf(lvl,s),priority:!!meta.priority,pedProfile:meta.profile||"",sensitiveNote:meta.note||"",academic:meta.academic||""};
   });
   students.forEach(s=>{
     s.compat=classes.map((c,ci)=>s.req.every(k=>classOffersOption(c,k))?ci:-1).filter(x=>x>=0);
@@ -4127,9 +2912,10 @@ function hydrate(lvl, binding, classes){
 }
 
 function compute(){
-  const lvl=state.level||document.getElementById("levelSel").value;
+  const lvl=state.level||(HAS_DOM?document.getElementById("levelSel")?.value:null);
+  if(!lvl)return;
   state.level=lvl;
-  persistFromDOM();
+  if(HAS_DOM)persistFromDOM();
   const cfg=getConfig(lvl);
   state.classes=classesFromConfig(lvl);
   state.binding=effectiveBindingForLevel(lvl, cfg, state.classes);
@@ -4147,15 +2933,33 @@ function compute(){
   }
   
   const w=state.weights, rng=mulberry32(state.seed);
-  const cl=classes.map(()=>({ids:[],nF:0,nM:0,nAcc:0,nBhav:0,nPriority:0,profiles:{},orig:{},academic:{bon:0,moyen:0,faible:0}}));
+  const pialMax = Math.max(0, Math.min(3, Number(cfg.pialClusterMax ?? 0)));
+  const pialPreferredIdx = (cfg.pialTargets || []).map(nm => classes.findIndex(c => c.nom === nm)).filter(i => i >= 0);
+  const pialFactor = Math.max(1, (w.acc ?? 6) / 4);
+  const totalClusterStudents = students.filter(s => s.clusterAcc).length;
+
+  const cl=classes.map(()=>({ids:[],nF:0,nM:0,nAcc:0,nDispAcc:0,nClusterAcc:0,nBhav:0,nPriority:0,profiles:{},orig:{},academic:{bon:0,moyen:0,faible:0}}));
   const globalF=students.filter(s=>s.sexe==="F").length, fRatio=N? globalF/N:.5;
   const target=N/C;
 
-  const place=(s,ci)=>{const c=cl[ci];c.ids.push(s.idx);if(s.sexe==="F")c.nF++;else if(s.sexe==="M")c.nM++;if(s.accF)c.nAcc++;c.nBhav+=s.bhav;if(s.priority)c.nPriority++;if(s.pedProfile)c.profiles[s.pedProfile]=(c.profiles[s.pedProfile]||0)+1;if(s.academic)c.academic[s.academic]=(c.academic[s.academic]||0)+1;c.orig[s.origine]=(c.orig[s.origine]||0)+1;s.cls=ci;};
-  const unplace=(s,ci)=>{const c=cl[ci];c.ids.splice(c.ids.indexOf(s.idx),1);if(s.sexe==="F")c.nF--;else if(s.sexe==="M")c.nM--;if(s.accF)c.nAcc--;c.nBhav-=s.bhav;if(s.priority)c.nPriority--;if(s.pedProfile)c.profiles[s.pedProfile]--;if(s.academic)c.academic[s.academic]--;c.orig[s.origine]--;};
+  const place=(s,ci)=>{const c=cl[ci];c.ids.push(s.idx);if(s.sexe==="F")c.nF++;else if(s.sexe==="M")c.nM++;if(s.accF)c.nAcc++;if(s.clusterAcc)c.nClusterAcc++;else if(s.dispAcc)c.nDispAcc++;c.nBhav+=s.bhav;if(s.priority)c.nPriority++;if(s.pedProfile)c.profiles[s.pedProfile]=(c.profiles[s.pedProfile]||0)+1;if(s.academic)c.academic[s.academic]=(c.academic[s.academic]||0)+1;c.orig[s.origine]=(c.orig[s.origine]||0)+1;s.cls=ci;};
+  const unplace=(s,ci)=>{const c=cl[ci];c.ids.splice(c.ids.indexOf(s.idx),1);if(s.sexe==="F")c.nF--;else if(s.sexe==="M")c.nM--;if(s.accF)c.nAcc--;if(s.clusterAcc)c.nClusterAcc--;else if(s.dispAcc)c.nDispAcc--;c.nBhav-=s.bhav;if(s.priority)c.nPriority--;if(s.pedProfile)c.profiles[s.pedProfile]--;if(s.academic)c.academic[s.academic]--;c.orig[s.origine]--;};
   const costAdd=(s,ci)=>{
     const c=cl[ci], cap=classCapacity(lvl, classes[ci].nom, Infinity);
-    let cost=w.eff*c.ids.length + w.sex*(s.sexe==="F"?c.nF:c.nM) + w.acc*(s.accF?c.nAcc:0) + w.brass*(c.orig[s.origine]||0) + w.behav*c.nBhav*s.bhav;
+    let cost=w.eff*c.ids.length + w.sex*(s.sexe==="F"?c.nF:c.nM) + w.brass*(c.orig[s.origine]||0) + w.behav*c.nBhav*s.bhav;
+    if (s.dispAcc) {
+      cost += w.acc * c.nDispAcc * 1.4;
+    } else if (s.clusterAcc) {
+      if (pialMax <= 0) {
+        cost += w.acc * c.nAcc;
+      } else {
+        if (pialPreferredIdx.length > 0 && !pialPreferredIdx.includes(ci)) cost += 2400 * pialFactor;
+        const activeClusterCis = cl.map((x, idx) => x.nClusterAcc > 0 ? idx : -1).filter(idx => idx >= 0);
+        if (c.nClusterAcc === 0 && activeClusterCis.length >= pialMax) cost += 2800 * pialFactor;
+        const idealPerPial = Math.max(1, Math.ceil(totalClusterStudents / Math.max(1, pialPreferredIdx.length ? Math.min(pialMax, pialPreferredIdx.length) : pialMax)));
+        cost += c.nClusterAcc >= idealPerPial ? (c.nClusterAcc - idealPerPial + 1) * 45 * pialFactor : c.nClusterAcc * 6;
+      }
+    }
     if(c.ids.length>=cap)cost+=1000+(c.ids.length-cap+1)*250;
     if(s.priority)cost+=w.acc*c.nPriority*2;
     if(s.pedProfile)cost+=(c.profiles[s.pedProfile]||0)*6;
@@ -4237,6 +3041,10 @@ function compute(){
 	  const pool=students.filter(s=>!s.locked&&s.cls==null).map(s=>s.idx);
   const order=pool.sort((a,b)=>{
     const d=students[a].compat.length-students[b].compat.length; if(d)return d;
+    if (pialMax > 0) {
+      const ca=(students[a].clusterAcc?0:1)-(students[b].clusterAcc?0:1);
+      if(ca)return ca;
+    }
     const bb=students[b].bhav-students[a].bhav; if(bb)return bb;
     const aa=(students[a].accF?0:1)-(students[b].accF?0:1); if(aa)return aa;
     return rng()-.5;
@@ -4247,7 +3055,17 @@ function compute(){
     let sc=0; const counts=cl.map(c=>c.ids.length);
     sc+=w.eff*variance(counts);
     cl.forEach(c=>{const n=c.ids.length||1;sc+=w.sex*Math.pow(c.nF/n-fRatio,2)*n;});
-    sc+=w.acc*variance(cl.map(c=>c.nAcc));
+    sc+=w.acc*variance(cl.map(c=>c.nDispAcc))*1.3;
+    if (pialMax <= 0) {
+      sc += w.acc * variance(cl.map(c => c.nClusterAcc));
+    } else if (totalClusterStudents > 0) {
+      const activeCluster = cl.map((c, ci) => ({ count: c.nClusterAcc, ci })).filter(x => x.count > 0);
+      if (activeCluster.length > pialMax) sc += (activeCluster.length - pialMax) * 3500 * pialFactor;
+      if (pialPreferredIdx.length > 0) {
+        activeCluster.forEach(x => { if (!pialPreferredIdx.includes(x.ci)) sc += x.count * 2200 * pialFactor; });
+      }
+      if (activeCluster.length > 1) sc += w.acc * variance(activeCluster.map(x => x.count)) * 1.4;
+    }
     sc+=w.behav*variance(cl.map(c=>c.nBhav))*1.2;
     sc+=variance(cl.map(c=>c.nPriority))*12;
     const profiles=[...new Set(students.map(s=>s.pedProfile).filter(Boolean))];
@@ -4338,6 +3156,17 @@ function compute(){
     if(s.compat.length<2)continue;
     const from=s.cls, to=s.compat[(rng()*s.compat.length)|0];
     if(to===from)continue;
+    if (rng() < 0.42 && cl[to].ids.length > 0) {
+      const tId = cl[to].ids[(rng()*cl[to].ids.length)|0];
+      const t = students[tId];
+      if (t && !t.locked && t.compat.includes(from)) {
+        unplace(s,from); unplace(t,to); place(s,to); place(t,from);
+        const sc = gscore();
+        if (sc <= cur) cur = sc;
+        else { unplace(t,from); unplace(s,to); place(t,to); place(s,from); }
+        continue;
+      }
+    }
     unplace(s,from);place(s,to);
 	    const sc=gscore();
 	    if(sc<=cur)cur=sc; else {unplace(s,to);place(s,from);}
@@ -4349,19 +3178,24 @@ function compute(){
 	  state.resultByLevel[lvl]={level:lvl, classes:state.result.map(c=>({nom:c.nom,offers:[...c.offers],ids:c.ids.slice()}))};
 	  
 	  historyStack.clear();
-	  render();
-	  const relSummary=relationOutcomeSummary(lvl, students);
-	  const genInfo=document.getElementById("genInfo");
-	  if(genInfo){
-	    const totalRelations=relationsOf(lvl).length;
-	    const chamStudents=students.filter(s=>studentHasOption(s,"CHAM"));
-	    const chamClasses=[...new Set(chamStudents.map(s=>classes[s.cls]?.nom).filter(Boolean))];
-	    const parts=[];
-	    if(chamStudents.length)parts.push(`CHAM : ${chamStudents.length} élève(s) placé(s) en ${chamClasses.join(", ") || "classe inconnue"}.`);
-	    if(totalRelations)parts.push(`Relations : ${relSummary.separateBad.length} séparation(s) non respectée(s), ${relSummary.togetherLonely.length} élève(s) sans partenaire demandé.`);
-	    genInfo.textContent=parts.join(" ");
+	  if (HAS_DOM) {
+	    render();
+	    const relSummary=relationOutcomeSummary(lvl, students);
+	    const genInfo=document.getElementById("genInfo");
+	    if(genInfo){
+	      const totalRelations=relationsOf(lvl).length;
+	      const chamStudents=students.filter(s=>studentHasOption(s,"CHAM"));
+	      const chamClasses=[...new Set(chamStudents.map(s=>classes[s.cls]?.nom).filter(Boolean))];
+	      const clusterStudents=students.filter(s=>s.clusterAcc);
+	      const clusterClasses=[...new Set(clusterStudents.map(s=>classes[s.cls]?.nom).filter(Boolean))];
+	      const parts=[];
+	      if(chamStudents.length)parts.push(`CHAM : ${chamStudents.length} élève(s) placé(s) en ${chamClasses.join(", ") || "classe inconnue"}.`);
+	      if(clusterStudents.length && pialMax > 0)parts.push(`PIAL (ULIS/AESH) : ${clusterStudents.length} élève(s) regroupé(s) sur ${clusterClasses.join(", ") || "—"}.`);
+	      if(totalRelations)parts.push(`Relations : ${relSummary.separateBad.length} séparation(s) non respectée(s), ${relSummary.togetherLonely.length} élève(s) sans partenaire demandé.`);
+	      genInfo.textContent=parts.join(" ");
+	    }
+	    syncLevelToServer();
 	  }
-	  syncLevelToServer();
 	}
 
 /* ---------- rendu ---------- */
@@ -4373,18 +3207,36 @@ function classQuality(level, classObj, ci, result = state.result, students = sta
   const studs = ids.map(id => students[id]).filter(Boolean);
   const total = Math.max(1, studs.length);
   const allN = Math.max(1, students.length);
+  const numClasses = Math.max(1, result?.length || 1);
   const target = result?.length ? allN / result.length : total;
   const f = studs.filter(s=>studentSex(s)==="F").length;
   const m = studs.filter(s=>studentSex(s)==="M").length;
   const acc = studs.filter(s=>s.accF || hasAcc(s)).length;
+  const dispAcc = studs.filter(s=>isDispersionAcc(s)).length;
+  const clusterAcc = studs.filter(s=>isClusterAcc(s)).length;
   const b1 = studs.filter(s=>(bhavOf(level,s)||s.bhav||0)===1).length;
   const b2 = studs.filter(s=>(bhavOf(level,s)||s.bhav||0)===2).length;
   const priority = studs.filter(s=>metaOf(level,s).priority).length;
   const cap = classCapacity(level, classObj.nom, Infinity);
+  const cfg = getConfig(level);
+  const pialMax = Math.max(0, Math.min(3, Number(cfg.pialClusterMax ?? 0)));
+  const pialTargets = Array.isArray(cfg.pialTargets) ? cfg.pialTargets : [];
   let penalty = 0;
   penalty += Math.abs(total - target) * 6;
   penalty += Math.abs(f - m) * 2;
-  penalty += Math.max(0, acc - Math.ceil(students.filter(s=>s.accF||hasAcc(s)).length / Math.max(1,result.length)) - 1) * 6;
+  if (pialMax > 0) {
+    const allDisp = students.filter(s => isDispersionAcc(s)).length;
+    penalty += Math.max(0, dispAcc - Math.ceil(allDisp / numClasses) - 1) * 6;
+    if (clusterAcc > 0 && pialTargets.length > 0 && !pialTargets.includes(classObj.nom)) {
+      penalty += clusterAcc * 8;
+    }
+    const classesWithCluster = (result || []).filter(c => (c.ids || []).some(id => students[id] && isClusterAcc(students[id]))).length;
+    if (clusterAcc > 0 && classesWithCluster > pialMax) {
+      penalty += (classesWithCluster - pialMax) * 6;
+    }
+  } else {
+    penalty += Math.max(0, acc - Math.ceil(students.filter(s=>s.accF||hasAcc(s)).length / numClasses) - 1) * 6;
+  }
   penalty += b1 * 3 + b2 * 9;
   penalty += priority * 5;
   if (total > cap) penalty += (total - cap) * 18;
@@ -4392,8 +3244,6 @@ function classQuality(level, classObj, ci, result = state.result, students = sta
   studs.forEach(s=>{const p=metaOf(level,s).profile;if(p)profileCounts[p]=(profileCounts[p]||0)+1;});
   Object.values(profileCounts).forEach(n=>{if(n>2) penalty += (n-2)*4;});
   
-  // Academic balancing penalty
-  const numClasses = Math.max(1, result?.length || 1);
   const allBons = students.filter(s => metaOf(level, s).academic === "bon").length;
   const allMoyens = students.filter(s => metaOf(level, s).academic === "moyen").length;
   const allFaibles = students.filter(s => metaOf(level, s).academic === "faible").length;
@@ -4406,7 +3256,7 @@ function classQuality(level, classObj, ci, result = state.result, students = sta
   const targetMoyens = allMoyens / numClasses;
   const targetFaibles = allFaibles / numClasses;
   
-  const wAcademic = Number(getConfig(level)?.weights?.academic ?? 5);
+  const wAcademic = Number(cfg?.weights?.academic ?? 5);
   penalty += Math.abs(classBons - targetBons) * (wAcademic * 0.8);
   penalty += Math.abs(classMoyens - targetMoyens) * (wAcademic * 0.8);
   penalty += Math.abs(classFaibles - targetFaibles) * (wAcademic * 0.8);
@@ -4421,14 +3271,15 @@ function classQuality(level, classObj, ci, result = state.result, students = sta
     const partners=[...(relIdx.together.get(skey(s))||[])].map(k=>students.find(x=>skey(x)===k)).filter(Boolean);
     if(partners.length&&!partners.some(p=>ids.includes(p.idx))) penalty += 30*relFactor;
   });
-  return { score: Math.max(0, Math.round(100 - penalty)), total, f, m, acc, b1, b2, priority, cap: Number.isFinite(cap)?cap:null, bons: classBons, moyens: classMoyens, faibles: classFaibles };
+  return { score: Math.max(0, Math.round(100 - penalty)), rawPenalty: penalty, total, f, m, acc, dispAcc, clusterAcc, b1, b2, priority, cap: Number.isFinite(cap)?cap:null, bons: classBons, moyens: classMoyens, faibles: classFaibles };
 }
 
-function overallQuality() {
-  if(!state.result||!state.students)return {score:0, rows:[]};
-  const rows=state.result.map((c,ci)=>({ className:c.nom, ...classQuality(state.level,c,ci) }));
+function overallQuality(result = state.result, students = state.students, level = state.level) {
+  if(!result||!students)return {score:0, exactScore:0, rows:[]};
+  const rows=result.map((c,ci)=>({ className:c.nom, ...classQuality(level,c,ci,result,students) }));
   const avg=rows.length?Math.round(rows.reduce((a,r)=>a+r.score,0)/rows.length):0;
-  return {score:avg, rows};
+  const exactAvg=rows.length?(rows.reduce((a,r)=>a+Math.max(0,100-r.rawPenalty),0)/rows.length):0;
+  return {score:avg, exactScore:exactAvg, rows};
 }
 
 function renderQualityPanel(){
@@ -4488,45 +3339,217 @@ function moveInResult(result, id, toCi){
   return true;
 }
 
-function findSuggestions(limit=5){
+function swapInResult(result, idA, idB) {
+  const ciA = currentClassIndexOf(idA, result);
+  const ciB = currentClassIndexOf(idB, result);
+  if (ciA < 0 || ciB < 0 || ciA === ciB) return false;
+  result[ciA].ids = result[ciA].ids.map(id => id === idA ? idB : id);
+  result[ciB].ids = result[ciB].ids.map(id => id === idB ? idA : id);
+  return true;
+}
+
+function hasSeparateConflictInClass(relIdx, classIds, studentKey, students) {
+  const forbidden = relIdx.separate.get(studentKey);
+  if (!forbidden || !forbidden.size) return false;
+  return classIds.some(id => {
+    const other = students[id];
+    return other && forbidden.has(skey(other));
+  });
+}
+
+function describeSwapReasons(level, baseQ, nextQ, ciA, ciB, sA, sB) {
+  const reasons = [];
+  const bRowA = baseQ.rows[ciA], bRowB = baseQ.rows[ciB];
+  const nRowA = nextQ.rows[ciA], nRowB = nextQ.rows[ciB];
+  if (bRowA && bRowB && nRowA && nRowB) {
+    const parityBefore = Math.abs(bRowA.f - bRowA.m) + Math.abs(bRowB.f - bRowB.m);
+    const parityAfter = Math.abs(nRowA.f - nRowA.m) + Math.abs(nRowB.f - nRowB.m);
+    if (parityAfter < parityBefore) reasons.push("améliore la parité F/G");
+
+    const behavBefore = Math.abs((bRowA.b1 + bRowA.b2 * 2) - (bRowB.b1 + bRowB.b2 * 2));
+    const behavAfter = Math.abs((nRowA.b1 + nRowA.b2 * 2) - (nRowB.b1 + nRowB.b2 * 2));
+    if (behavAfter < behavBefore) reasons.push("rééquilibre le comportement");
+
+    const acadBefore = Math.abs(bRowA.bons - bRowB.bons) + Math.abs(bRowA.faibles - bRowB.faibles);
+    const acadAfter = Math.abs(nRowA.bons - nRowB.bons) + Math.abs(nRowA.faibles - nRowB.faibles);
+    if (acadAfter < acadBefore) reasons.push("rééquilibre le niveau scolaire");
+
+    if (isClusterAcc(sA) !== isClusterAcc(sB)) {
+      const clBefore = (bRowA.clusterAcc > 0 ? 1 : 0) + (bRowB.clusterAcc > 0 ? 1 : 0);
+      const clAfter = (nRowA.clusterAcc > 0 ? 1 : 0) + (nRowB.clusterAcc > 0 ? 1 : 0);
+      if (clAfter < clBefore) reasons.push("concentre le suivi ULIS/AESH");
+    }
+  }
+  if (!reasons.length) {
+    reasons.push(nextQ.exactScore > baseQ.exactScore + 0.05 ? "améliore l'équilibre global" : "échange neutre compatible");
+  }
+  return reasons;
+}
+
+function findBestSwapsForStudent(studentIdx, limit = 4) {
+  if (!state.result || !state.students || !state.level) return { locked: false, swaps: [] };
+  const sA = studentById(+studentIdx);
+  if (!sA) return { locked: false, swaps: [] };
+  const ciA = currentClassIndexOf(sA.idx);
+  if (ciA < 0) return { locked: false, swaps: [] };
+  const classA = state.result[ciA];
+  if (lockOf(state.level, sA) || isClassLocked(state.level, classA.nom)) {
+    return { locked: true, swaps: [] };
+  }
+
+  const baseQ = overallQuality(state.result, state.students, state.level);
+  const relIdx = relationIndexFor(state.level, state.students);
+  const keyA = skey(sA);
+  const candidates = [];
+
+  state.result.forEach((classB, ciB) => {
+    if (ciB === ciA || isClassLocked(state.level, classB.nom)) return;
+    if (!compatible(sA, classB)) return;
+    classB.ids.forEach(idB => {
+      const sB = studentById(idB);
+      if (!sB || lockOf(state.level, sB)) return;
+      if (!compatible(sB, classA)) return;
+
+      const remainingB = classB.ids.filter(id => id !== sB.idx);
+      const remainingA = classA.ids.filter(id => id !== sA.idx);
+      if (hasSeparateConflictInClass(relIdx, remainingB, keyA, state.students)) return;
+      if (hasSeparateConflictInClass(relIdx, remainingA, skey(sB), state.students)) return;
+
+      const cloned = state.result.map(c => ({ ...c, ids: c.ids.slice() }));
+      swapInResult(cloned, sA.idx, sB.idx);
+      const nextQ = overallQuality(cloned, state.students, state.level);
+      const gain = nextQ.score - baseQ.score;
+      const exactGain = Math.round((nextQ.exactScore - baseQ.exactScore) * 100) / 100;
+      const reasons = describeSwapReasons(state.level, baseQ, nextQ, ciA, ciB, sA, sB);
+
+      candidates.push({
+        idA: sA.idx,
+        idB: sB.idx,
+        studentB: sB,
+        fromClass: classA.nom,
+        toClass: classB.nom,
+        fromCi: ciA,
+        toCi: ciB,
+        gain,
+        exactGain,
+        reasons
+      });
+    });
+  });
+
+  candidates.sort((a, b) => (b.exactGain - a.exactGain) || (b.gain - a.gain) || a.studentB.nom.localeCompare(b.studentB.nom, "fr"));
+  return { locked: false, swaps: candidates.slice(0, limit) };
+}
+
+function executeStudentSwap(idA, idB) {
+  if (state.readOnly || !state.result || !state.level) return false;
+  const sA = studentById(+idA);
+  const sB = studentById(+idB);
+  if (!sA || !sB) return false;
+  const ciA = currentClassIndexOf(sA.idx);
+  const ciB = currentClassIndexOf(sB.idx);
+  if (ciA < 0 || ciB < 0 || ciA === ciB) return false;
+  const fromName = state.result[ciA].nom;
+  const toName = state.result[ciB].nom;
+
+  historyStack.pushState(`Échange ${sA.nom} ⇄ ${sB.nom}`);
+  swapInResult(state.result, sA.idx, sB.idx);
+  sA.cls = ciB;
+  sB.cls = ciA;
+  recordManualMove(state.level, sA, fromName, toName);
+  recordManualMove(state.level, sB, toName, fromName);
+  state.resultByLevel[state.level] = {
+    level: state.level,
+    classes: state.result.map(c => ({ nom: c.nom, offers: [...c.offers], ids: c.ids.slice() }))
+  };
+  if (HAS_DOM) {
+    render(false);
+    syncLevelToServer();
+  }
+  return true;
+}
+
+function findSuggestions(limit=6){
   if(!state.result||!state.students)return [];
-  const base=overallQuality().score;
+  const baseQ=overallQuality(state.result, state.students, state.level);
+  const base=baseQ.score;
   const suggestions=[];
   state.students.forEach(s=>{
     if(lockOf(state.level,s))return;
     const from=currentClassIndexOf(s.idx);
-    if(from<0)return;
+    if(from<0 || isClassLocked(state.level, state.result[from].nom))return;
     state.result.forEach((to,ti)=>{
       if(ti===from || isClassLocked(state.level,to.nom))return;
       if(!compatible(s,to))return;
+      const cap = classCapacity(state.level, to.nom, Infinity);
+      if (to.ids.length >= cap) return;
       const cloned=state.result.map(c=>({...c,ids:c.ids.slice()}));
       moveInResult(cloned,s.idx,ti);
-      const oldResult=state.result;
-      state.result=cloned;
-      const score=overallQuality().score;
-      state.result=oldResult;
-      const gain=score-base;
-      if(gain>0)suggestions.push({id:s.idx, from, to:ti, gain, label:`${s.nom} ${s.prenom||""} : ${oldResult[from].nom} → ${to.nom}`});
+      const nextQ=overallQuality(cloned, state.students, state.level);
+      const gain=nextQ.score-base;
+      const exactGain=Math.round((nextQ.exactScore-baseQ.exactScore)*100)/100;
+      if(gain>0 || exactGain>=0.8){
+        suggestions.push({
+          type:"move",
+          id:s.idx,
+          from,
+          to:ti,
+          gain:Math.max(gain, Math.round(exactGain)),
+          exactGain,
+          label:`${s.nom} ${s.prenom||""} : ${state.result[from].nom} → ${to.nom}`
+        });
+      }
     });
   });
-  return suggestions.sort((a,b)=>b.gain-a.gain).slice(0,limit);
+
+  const seenSwapPairs = new Set();
+  state.students.forEach(s => {
+    const res = findBestSwapsForStudent(s.idx, 2);
+    res.swaps.forEach(sw => {
+      if (sw.gain <= 0 && sw.exactGain < 0.75) return;
+      const pairKey = sw.idA < sw.idB ? `${sw.idA}:${sw.idB}` : `${sw.idB}:${sw.idA}`;
+      if (seenSwapPairs.has(pairKey)) return;
+      seenSwapPairs.add(pairKey);
+      suggestions.push({
+        type: "swap",
+        idA: sw.idA,
+        idB: sw.idB,
+        gain: Math.max(sw.gain, Math.max(1, Math.round(sw.exactGain))),
+        exactGain: sw.exactGain,
+        label: `⇄ ${s.nom} ${s.prenom || ""} (${sw.fromClass}) ⇄ ${sw.studentB.nom} ${sw.studentB.prenom || ""} (${sw.toClass}) — ${sw.reasons.join(", ")}`
+      });
+    });
+  });
+
+  return suggestions.sort((a,b)=>(b.exactGain-a.exactGain)||(b.gain-a.gain)).slice(0,limit);
 }
 
 function renderSuggestions(){
   const host=document.getElementById("suggestionPanel");
   if(!host||!state.result)return;
-  const suggestions=findSuggestions(5);
-  if(!suggestions.length){host.innerHTML=`<div class="suggestion-row"><span>Aucune correction simple ne semble améliorer le score global.</span></div>`;return;}
+  const suggestions=findSuggestions(6);
+  if(!suggestions.length){host.innerHTML=`<div class="suggestion-row"><span>Aucune correction simple ou échange 1 contre 1 n'améliore davantage le score global.</span></div>`;return;}
   host.innerHTML=`<div class="suggestion-list">${suggestions.map((s,i)=>`<div class="suggestion-row">
     <span><b>+${escapeHtml(s.gain)} pt</b> · ${escapeHtml(s.label)}</span>
-    <button class="btn accent sm" data-apply-suggestion="${escapeHtml(i)}">Appliquer</button>
+    <button class="btn accent sm" data-apply-suggestion="${escapeHtml(i)}" ${state.readOnly?'disabled':''}>Appliquer</button>
   </div>`).join("")}</div>`;
   host.querySelectorAll("[data-apply-suggestion]").forEach(btn=>btn.onclick=()=>{
+    if (state.readOnly) return;
     const s=suggestions[+btn.dataset.applySuggestion];
+    if (s.type === "swap") {
+      executeStudentSwap(s.idA, s.idB);
+      renderSuggestions();
+      toast("Échange 1 contre 1 appliqué.");
+      return;
+    }
+    const st = studentById(s.id);
+    const fromName = state.result[s.from]?.nom || "";
+    const toName = state.result[s.to]?.nom || "";
     historyStack.pushState("Suggestion de correction");
     moveInResult(state.result,s.id,s.to);
+    if (st) { st.cls = s.to; recordManualMove(state.level, st, fromName, toName); }
     state.resultByLevel[state.level]={level:state.level,classes:state.result.map(c=>({nom:c.nom,offers:[...c.offers],ids:c.ids.slice()}))};
-    render(false); syncLevelToServer(); toast("Suggestion appliquée.");
+    render(false); renderSuggestions(); syncLevelToServer(); toast("Suggestion appliquée.");
   });
 }
 
@@ -4544,6 +3567,8 @@ function studentDetailRows(s) {
   const academic = meta.academic === "bon" ? "Bon" : (meta.academic === "moyen" ? "Moyen" : (meta.academic === "faible" ? "Faible" : "—"));
   return [
     ["Classe", state.result?.find(c => (c.ids || []).includes(s.idx))?.nom || "Non affecté"],
+    ["Né(e) le", s.dob || "—"],
+    ["INE", s.ine || "—"],
     ["Sexe", s.sexe || "—"],
     ["Origine", s.origine || "—"],
     ["Accompagnement", s.acc || "—"],
@@ -4562,6 +3587,50 @@ function studentDetailRows(s) {
   ];
 }
 
+function renderStudentSwapSection(s) {
+  const box = document.getElementById("studentSwapSection");
+  if (!box) return;
+  if (!state.result) {
+    box.innerHTML = "";
+    return;
+  }
+  const { locked, swaps } = findBestSwapsForStudent(s.idx, 4);
+  if (locked) {
+    box.innerHTML = `<h4>⇄ Assistant d'échange 1 contre 1</h4><p style="font-size:12.5px;color:var(--ink-soft)">Cet élève (ou sa division) est actuellement verrouillé : déverrouillez-le pour proposer des permutations.</p>`;
+    return;
+  }
+  if (!swaps.length) {
+    box.innerHTML = `<h4>⇄ Assistant d'échange 1 contre 1</h4><p style="font-size:12.5px;color:var(--ink-soft)">Aucun échange compatible trouvé (options contraignantes, verrous ou séparations).</p>`;
+    return;
+  }
+  box.innerHTML = `<h4>⇄ Assistant d'échange 1 contre 1 (effectifs constants)</h4>` + swaps.map(sw => {
+    const b = sw.studentB;
+    const bMeta = metaOf(state.level, b);
+    const bAcad = bMeta.academic ? ` · Scol. ${bMeta.academic}` : "";
+    const bOpts = detectKW([b.lv2, b.latin, b.cham, b.options].join(" ")).map(optionLabel).join(", ");
+    const deltaText = sw.exactGain > 0.05 ? `+${sw.exactGain.toFixed(1)} pt` : (sw.exactGain < -0.05 ? `${sw.exactGain.toFixed(1)} pt` : "neutre");
+    const deltaClass = sw.exactGain > 0.05 ? "pos" : "neu";
+    return `<div class="swap-row">
+      <div class="swap-meta">
+        <div><b>${escapeHtml(b.nom)} ${escapeHtml(b.prenom || "")}</b> (${escapeHtml(b.sexe || "—")}) — en <b>${escapeHtml(sw.toClass)}</b> <span class="swap-delta ${deltaClass}">${escapeHtml(deltaText)}</span></div>
+        <small>${escapeHtml(sw.reasons.join(" · "))}${escapeHtml(bAcad)}${b.acc ? ` · ${escapeHtml(b.acc)}` : ""}${bOpts ? ` · ${escapeHtml(bOpts)}` : ""}</small>
+      </div>
+      <button type="button" class="btn accent sm" data-swap-target="${escapeHtml(b.idx)}" ${state.readOnly ? "disabled" : ""}>⇄ Échanger</button>
+    </div>`;
+  }).join("");
+  box.querySelectorAll("[data-swap-target]").forEach(btn => {
+    btn.onclick = () => {
+      if (state.readOnly) return;
+      const targetId = +btn.dataset.swapTarget;
+      const targetStudent = studentById(targetId);
+      if (executeStudentSwap(s.idx, targetId)) {
+        closeStudentDetail();
+        toast(`Échange effectué : ${s.nom} ⇄ ${targetStudent ? targetStudent.nom : ""}`);
+      }
+    };
+  });
+}
+
 function stringToHex(str) {
   const encoder = new TextEncoder();
   const arr = encoder.encode(str);
@@ -4575,6 +3644,7 @@ function openStudentDetail(id) {
   document.getElementById("studentDetailBody").innerHTML = studentDetailRows(s)
     .map(([k,v]) => `<div class="k">${escapeHtml(k)}</div><div class="v">${escapeHtml(v)}</div>`)
     .join("");
+  renderStudentSwapSection(s);
   document.getElementById("studentDetailOverlay").classList.add("active");
 
   const histContainerId = "studentDetailHistory";
@@ -4646,11 +3716,115 @@ function renderBalanceBoard(level = state.level) {
   </div>`;
 }
 
+function renderOriginColumns(cols, searchQuery) {
+  const futureByStudent = new Map();
+  state.result.forEach((c, ci) => {
+    const hue = `var(${CLASS_HUES[ci % CLASS_HUES.length]})`;
+    (c.ids || []).forEach(id => futureByStudent.set(id, { nom: c.nom, ci, classObj: c, hue }));
+  });
+
+  const groups = new Map();
+  state.students.forEach(s => {
+    const orig = (s.origine || "").trim() || "Sans origine";
+    if (!groups.has(orig)) groups.set(orig, []);
+    groups.get(orig).push(s);
+  });
+
+  const origNames = [...groups.keys()].sort((a, b) => a.localeCompare(b, "fr", { numeric: true }));
+  const colCount = origNames.length || 1;
+  cols.style.gridTemplateColumns = colCount <= 4
+    ? `repeat(${colCount}, minmax(0,1fr))`
+    : `repeat(auto-fit,minmax(240px,1fr))`;
+
+  let flags = 0;
+  cols.innerHTML = origNames.map((origName, oi) => {
+    const hue = `var(${CLASS_HUES[oi % CLASS_HUES.length]})`;
+    const studs = groups.get(origName).slice().sort((a, b) => a.nom.localeCompare(b.nom, "fr"));
+    const tot = studs.length || 1;
+    const f = studs.filter(s => s.sexe === "F").length;
+    const m = studs.filter(s => s.sexe === "M").length;
+    const acc = studs.filter(s => s.accF).length;
+
+    const destCounts = {};
+    studs.forEach(s => {
+      const dest = futureByStudent.get(s.idx)?.nom || "Non affecté";
+      destCounts[dest] = (destCounts[dest] || 0) + 1;
+    });
+    const destEntries = Object.entries(destCounts).sort((a, b) => a[0].localeCompare(b[0], "fr", { numeric: true }));
+    const checkIsolation = studs.length >= 3;
+    const isolatedClasses = new Set(checkIsolation ? destEntries.filter(([d, n]) => n === 1 && d !== "Non affecté").map(([d]) => d) : []);
+
+    const destPillsHtml = destEntries.map(([d, n]) => {
+      const iso = isolatedClasses.has(d);
+      return `<span class="ob" style="${iso ? "border-color:#d97706;background:#fef3c7;color:#92400e;font-weight:700" : ""}" title="${iso ? `Élève isolé seul de ${origName} vers ${d}` : `Contingent envoyé en ${d}`}">→ ${escapeHtml(d)} : ${escapeHtml(n)}${iso ? " ⚠" : ""}</span>`;
+    }).join("");
+
+    const cards = studs.map(s => {
+      const meta = metaOf(state.level, s);
+      const destInfo = futureByStudent.get(s.idx);
+      const destNom = destInfo ? destInfo.nom : "Non affecté";
+      if (searchQuery) {
+        const matches = [s.nom, s.prenom, s.origine, destNom, s.lv2, s.latin, s.cham, s.chorale, s.options, meta.profile, meta.note]
+          .map(str => String(str || "").trim().toUpperCase().normalize("NFD").replace(/[\u0300-\u036f]/g, ""))
+          .some(val => val.includes(searchQuery));
+        if (!matches) return "";
+      }
+      const bad = destInfo ? !compatible(s, destInfo.classObj) : false;
+      if (bad) flags++;
+      const isIsolated = isolatedClasses.has(destNom);
+      const opt = detectKW([s.lv2, s.latin, s.cham, s.chorale, s.options].join(" ")).map(o => optionLabel(o));
+      const accs = accTokens(s);
+      const bVal = bhavOf(state.level, s) || s.bhav || 0;
+      const bdot = bVal > 0 ? `<span class="bflag" title="${bVal === 2 ? "Perturbateur" : "À surveiller"}" style="background:${bVal === 2 ? "var(--bad)" : "var(--warn)"}"></span>` : "";
+      const bClass = bVal === 1 ? "bhav-warn" : (bVal === 2 ? "bhav-danger" : "");
+      const academicClass = ["bon", "moyen", "faible"].includes(meta.academic) ? `academic-${meta.academic}` : "";
+      const academicLabel = meta.academic === "bon" ? "Bon" : (meta.academic === "moyen" ? "Moyen" : (meta.academic === "faible" ? "Faible" : ""));
+      const detail = [`→ ${destNom}`, s.acc, [s.lv2, s.latin, s.cham, s.chorale].filter(Boolean).join(" · ")].filter(Boolean).join(" · ");
+
+      return `<div class="scard ${bad ? "flag" : ""} ${escapeHtml(bClass)} ${escapeHtml(academicClass)}" draggable="false" data-id="${escapeHtml(s.idx)}" style="--sx:${s.sexe === "F" ? "var(--f)" : "var(--m)"}">
+        ${bdot}
+        <div class="nm" style="display:flex;justify-content:space-between;align-items:center;gap:6px;padding-right:4px">
+          <span>${escapeHtml(s.nom)} <span class="pr">${escapeHtml(s.prenom)}</span></span>
+          <span class="dest-badge ${isIsolated ? "isolated-warn" : ""}" title="${isIsolated ? `Seul élève de ${origName} envoyé en ${destNom} — cliquer pour échanger` : `Affecté en ${destNom}`}">→ ${escapeHtml(destNom)}${isIsolated ? " (isolé)" : ""}</span>
+        </div>
+        <div class="detail-line">${escapeHtml(detail)}</div>
+        <div class="tags">
+          ${academicLabel ? `<span class="tg ${escapeHtml(academicClass)}">${escapeHtml(academicLabel)}</span>` : ""}
+          ${opt.map(o => `<span class="tg opt">${escapeHtml(o)}</span>`).join("")}
+          ${accs.map(a => `<span class="tg ${CLUSTER_ACC_TOKENS.includes(a) ? "pial" : "acc"}">${escapeHtml(a)}</span>`).join("")}
+          ${meta.profile ? `<span class="tg org">${escapeHtml(meta.profile)}</span>` : ""}
+          ${meta.priority ? `<span class="tg flag">sensible</span>` : ""}
+          ${bad ? `<span class="tg flag">option ✗</span>` : ""}
+        </div></div>`;
+    }).join("") || `<div class="empty-hint">aucun élève affiché</div>`;
+
+    return `<div class="col origin-col" style="--ch:${escapeHtml(hue)}">
+      <div class="col-head">
+        <div class="cn"><b>Origine : ${escapeHtml(origName)}</b>
+          <span class="eff">${studs.length} <span>élèves</span></span>
+        </div>
+        <div class="offers">${destPillsHtml}</div>
+      </div>
+      <div class="minibars">
+        <div class="mbar"><span class="lbl">F / G</span><span class="track"><i style="width:${f / tot * 100}%;background:var(--f)"></i><i style="width:${m / tot * 100}%;background:var(--m)"></i></span><span class="num">${escapeHtml(f)}/${escapeHtml(m)}</span></div>
+        <div class="mbar"><span class="lbl">Accomp.</span><span class="track"><i style="width:${acc / tot * 100}%;background:var(--accent)"></i></span><span class="num">${escapeHtml(acc)}</span></div>
+        <div class="mbar"><span class="lbl">Destinations</span><span style="font-size:10.5px;color:${isolatedClasses.size ? "#b45309" : "var(--ink-soft)"};font-weight:700">${destEntries.length} div.${isolatedClasses.size ? ` · ${isolatedClasses.size} isolé(s)` : ""}</span><span></span></div>
+      </div>
+      <div class="drop-area">${cards}</div>
+    </div>`;
+  }).join("");
+  return flags;
+}
+
 function render(scroll=true){
+  if (!HAS_DOM) return;
   const res=document.getElementById("results");
   if (!state.result) { res.classList.add("hidden"); return; }
   res.classList.remove("hidden");
-  document.getElementById("resTitle").textContent=`Répartition proposée — ${state.level.replace('e','ème')}`;
+  document.getElementById("resTitle").textContent=`Répartition proposée — ${state.level.replace('e','ème')}${resultViewMode === "origin" ? " (suivi par classe d'origine)" : ""}`;
+  document.querySelectorAll("#viewModeToggle button").forEach(btn => {
+    btn.classList.toggle("active", btn.dataset.viewMode === resultViewMode);
+  });
   
   const searchInput = document.getElementById("globalStudentSearch");
   const searchQuery = searchInput ? String(searchInput.value || "").trim().toUpperCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '') : "";
@@ -4660,6 +3834,8 @@ function render(scroll=true){
   
   const nF=state.students.filter(s=>s.sexe==="F").length, nM=state.students.filter(s=>s.sexe==="M").length;
   const nAcc=state.students.filter(s=>s.accF).length;
+  const nCluster=state.students.filter(s=>isClusterAcc(s)).length;
+  const clusterDivs = state.result.filter(c => c.ids.some(id => { const st = studentById(id); return st && isClusterAcc(st); })).map(c => c.nom);
   const effs=state.result.map(c=>c.ids.length);
   const ecart=Math.max(...effs)-Math.min(...effs);
   const nLock=state.result.reduce((a,c)=>a+c.ids.filter(id=>{
@@ -4669,117 +3845,123 @@ function render(scroll=true){
   document.getElementById("unlockBtn").style.display=nLock?"":"none";
   
   const gs=document.getElementById("globalStats");
-  gs.innerHTML=[
+  const statItems = [
     [`Élèves`, N, ``],
     [`Classes`, C, ``],
     [`Cible / classe`, Math.round(target), `écart actuel ${ecart}`],
     [`Filles / Garçons`, `${nF} / ${nM}`, `${Math.round(nF/N*100)} % F`],
-    [`Accompagnements`, nAcc, `≈ ${Math.round(nAcc/C*10)/10} / classe`],
-  ].concat(nLock?[[`Verrouillés`, nLock, `🔒 maintenus`]]:[]).map(([k,v,s])=>`<div class="gstat"><div class="k">${escapeHtml(k)}</div><div class="v">${escapeHtml(v)} ${s?`<small>${escapeHtml(s)}</small>`:""}</div></div>`).join("");
+    [`Accompagnements`, nAcc, nCluster ? `dont ${nCluster} ULIS/AESH (${clusterDivs.join(", ") || "—"})` : `≈ ${Math.round(nAcc/C*10)/10} / classe`],
+  ];
+  if (nLock) statItems.push([`Verrouillés`, nLock, `🔒 maintenus`]);
+  gs.innerHTML = statItems.map(([k,v,s])=>`<div class="gstat"><div class="k">${escapeHtml(k)}</div><div class="v">${escapeHtml(v)} ${s?`<small>${escapeHtml(s)}</small>`:""}</div></div>`).join("");
   document.getElementById("balanceBoardInline")?.remove();
   const balanceHtml = renderBalanceBoard(state.level);
   if (balanceHtml) gs.insertAdjacentHTML("afterend", `<div id="balanceBoardInline">${balanceHtml}</div>`);
 
   const cols=document.getElementById("columns");
   applyCardDensity();
-  cols.style.gridTemplateColumns=`repeat(${Math.min(C,4)===C?C:4}, minmax(0,1fr))`;
-  if(C>4) cols.style.gridTemplateColumns=`repeat(auto-fit,minmax(240px,1fr))`;
-  
   let flags=0;
-  cols.innerHTML=state.result.map((c,ci)=>{
-    const hue=`var(${CLASS_HUES[ci%CLASS_HUES.length]})`;
-    const studs=c.ids.map(studentById).filter(Boolean).sort((a,b)=>a.nom.localeCompare(b.nom,'fr'));
-    const f=studs.filter(s=>s.sexe==="F").length, m=studs.filter(s=>s.sexe==="M").length;
-    const acc=studs.filter(s=>s.accF).length;
-    const tot=studs.length||1;
-    
-    const orig={};studs.forEach(s=>{if(s.origine)orig[s.origine]=(orig[s.origine]||0)+1;});
-    const origStr=Object.keys(orig).sort().map(o=>`${o}:${orig[o]}`).join("  ");
-    const offersHtml=c.offers.filter(o=>o!=="ESPAGNOL").map(o=>`<span class="ob">${escapeHtml(optionLabel(o))}</span>`).join("")||`<span class="ob">tronc commun</span>`;
-    const cards=studs.map(s=>{
-      const meta = metaOf(state.level, s);
-      if (searchQuery) {
-        const matches = [s.nom, s.prenom, s.origine, s.lv2, s.latin, s.cham, s.chorale, s.options, meta.profile, meta.note]
-          .map(str => String(str || '').trim().toUpperCase().normalize('NFD').replace(/[\u0300-\u036f]/g, ''))
-          .some(val => val.includes(searchQuery));
-        if (!matches) return "";
-      }
-      const bad=!compatible(s,c); if(bad)flags++;
-      const opt=detectKW([s.lv2,s.latin,s.cham,s.chorale,s.options].join(" ")).map(o=>optionLabel(o));
-      const accs=accTokens(s);
-      const locked = lockOf(state.level,s)===c.nom;
+
+  if (resultViewMode === "origin") {
+    flags = renderOriginColumns(cols, searchQuery);
+  } else {
+    cols.style.gridTemplateColumns=`repeat(${Math.min(C,4)===C?C:4}, minmax(0,1fr))`;
+    if(C>4) cols.style.gridTemplateColumns=`repeat(auto-fit,minmax(240px,1fr))`;
+
+    cols.innerHTML=state.result.map((c,ci)=>{
+      const hue=`var(${CLASS_HUES[ci%CLASS_HUES.length]})`;
+      const studs=c.ids.map(studentById).filter(Boolean).sort((a,b)=>a.nom.localeCompare(b.nom,'fr'));
+      const f=studs.filter(s=>s.sexe==="F").length, m=studs.filter(s=>s.sexe==="M").length;
+      const acc=studs.filter(s=>s.accF).length;
+      const pialCount=studs.filter(s=>isClusterAcc(s)).length;
+      const tot=studs.length||1;
       
+      const orig={};studs.forEach(s=>{if(s.origine)orig[s.origine]=(orig[s.origine]||0)+1;});
+      const origStr=Object.keys(orig).sort().map(o=>`${o}:${orig[o]}`).join("  ");
+      const offersHtml=c.offers.filter(o=>o!=="ESPAGNOL").map(o=>`<span class="ob">${escapeHtml(optionLabel(o))}</span>`).join("")||`<span class="ob">tronc commun</span>`;
+      const cards=studs.map(s=>{
+        const meta = metaOf(state.level, s);
+        if (searchQuery) {
+          const matches = [s.nom, s.prenom, s.origine, s.dob, s.ine, s.lv2, s.latin, s.cham, s.chorale, s.options, meta.profile, meta.note]
+            .map(str => String(str || '').trim().toUpperCase().normalize('NFD').replace(/[\u0300-\u036f]/g, ''))
+            .some(val => val.includes(searchQuery));
+          if (!matches) return "";
+        }
+        const bad=!compatible(s,c); if(bad)flags++;
+        const opt=detectKW([s.lv2,s.latin,s.cham,s.chorale,s.options].join(" ")).map(o=>optionLabel(o));
+        const accs=accTokens(s);
+        const locked = lockOf(state.level,s)===c.nom;
+        
+        const lockDisplay = state.readOnly ? "none" : "";
+        const lockBtn = `<button class="lockbtn ${locked?'on':''}" data-id="${escapeHtml(s.idx)}" title="${escapeHtml(locked?'Verrouillé dans '+c.nom+' — cliquer pour libérer':'Verrouiller dans '+c.nom)}" style="display:${escapeHtml(lockDisplay)}">${locked?'🔒':'🔓'}</button>`;
+        const bVal = bhavOf(state.level, s) || s.bhav || 0;
+        const bdot = bVal>0 ? `<span class="bflag" title="${bVal === 2 ? 'Perturbateur' : 'À surveiller'}" style="background:${bVal===2?'var(--bad)':'var(--warn)'}"></span>` : "";
+        const bClass = bVal === 1 ? 'bhav-warn' : (bVal === 2 ? 'bhav-danger' : '');
+        const academicClass = ["bon","moyen","faible"].includes(meta.academic) ? `academic-${meta.academic}` : "";
+        const academicLabel = meta.academic === "bon" ? "Bon" : (meta.academic === "moyen" ? "Moyen" : (meta.academic === "faible" ? "Faible" : ""));
+        const detail = [s.origine, s.acc, [s.lv2, s.latin, s.cham, s.chorale].filter(Boolean).join(" · ")].filter(Boolean).join(" · ");
+        
+        return `<div class="scard ${bad?'flag':''} ${locked?'locked':''} ${escapeHtml(bClass)} ${escapeHtml(academicClass)}" draggable="${state.readOnly ? 'false' : 'true'}" data-id="${escapeHtml(s.idx)}" data-from="${escapeHtml(ci)}" style="--sx:${s.sexe==='F'?'var(--f)':'var(--m)'}">
+          ${bdot}${lockBtn}
+          <div class="nm">${escapeHtml(s.nom)} <span class="pr">${escapeHtml(s.prenom)}</span></div>
+          <div class="detail-line">${escapeHtml(detail || "Aucun détail renseigné")}</div>
+          <div class="tags">
+            ${academicLabel?`<span class="tg ${escapeHtml(academicClass)}">${escapeHtml(academicLabel)}</span>`:""}
+            ${s.origine?`<span class="tg org">${escapeHtml(s.origine)}</span>`:""}
+            ${opt.map(o=>`<span class="tg opt">${escapeHtml(o)}</span>`).join("")}
+            ${accs.map(a=>`<span class="tg ${CLUSTER_ACC_TOKENS.includes(a)?'pial':'acc'}">${escapeHtml(a)}</span>`).join("")}
+            ${meta.profile?`<span class="tg org">${escapeHtml(meta.profile)}</span>`:""}
+            ${meta.priority?`<span class="tg flag">sensible</span>`:""}
+            ${bad?`<span class="tg flag">option ✗</span>`:""}
+          </div></div>`;
+      }).join("")||`<div class="empty-hint">déposez des élèves ici</div>`;
+      
+      const bhavValue = s => bhavOf(state.level, s) || s.bhav || 0;
+      const b1=studs.filter(s=>bhavValue(s)===1).length;
+      const b2=studs.filter(s=>bhavValue(s)===2).length;
+      const academicValue = s => metaOf(state.level, s).academic || "";
+      const acadBon=studs.filter(s=>academicValue(s)==="bon").length;
+      const acadMoyen=studs.filter(s=>academicValue(s)==="moyen").length;
+      const acadFaible=studs.filter(s=>academicValue(s)==="faible").length;
+      const clocked=isClassLocked(state.level,c.nom);
       const lockDisplay = state.readOnly ? "none" : "";
-      const lockBtn = `<button class="lockbtn ${locked?'on':''}" data-id="${escapeHtml(s.idx)}" title="${escapeHtml(locked?'Verrouillé dans '+c.nom+' — cliquer pour libérer':'Verrouiller dans '+c.nom)}" style="display:${escapeHtml(lockDisplay)}">${locked?'🔒':'🔓'}</button>`;
-      const bVal = bhavOf(state.level, s) || s.bhav || 0;
-      const bdot = bVal>0 ? `<span class="bflag" title="${bVal === 2 ? 'Perturbateur' : 'À surveiller'}" style="background:${bVal===2?'var(--bad)':'var(--warn)'}"></span>` : "";
-      const bClass = bVal === 1 ? 'bhav-warn' : (bVal === 2 ? 'bhav-danger' : '');
-      const academicClass = ["bon","moyen","faible"].includes(meta.academic) ? `academic-${meta.academic}` : "";
-      const academicLabel = meta.academic === "bon" ? "Bon" : (meta.academic === "moyen" ? "Moyen" : (meta.academic === "faible" ? "Faible" : ""));
-      const detail = [s.origine, s.acc, [s.lv2, s.latin, s.cham, s.chorale].filter(Boolean).join(" · ")].filter(Boolean).join(" · ");
       
-      return `<div class="scard ${bad?'flag':''} ${locked?'locked':''} ${escapeHtml(bClass)} ${escapeHtml(academicClass)}" draggable="${state.readOnly ? 'false' : 'true'}" data-id="${escapeHtml(s.idx)}" data-from="${escapeHtml(ci)}" style="--sx:${s.sexe==='F'?'var(--f)':'var(--m)'}">
-        ${bdot}${lockBtn}
-        <div class="nm">${escapeHtml(s.nom)} <span class="pr">${escapeHtml(s.prenom)}</span></div>
-        <div class="detail-line">${escapeHtml(detail || "Aucun détail renseigné")}</div>
-        <div class="tags">
-          ${academicLabel?`<span class="tg ${escapeHtml(academicClass)}">${escapeHtml(academicLabel)}</span>`:""}
-          ${s.origine?`<span class="tg org">${escapeHtml(s.origine)}</span>`:""}
-          ${opt.map(o=>`<span class="tg opt">${escapeHtml(o)}</span>`).join("")}
-          ${accs.map(a=>`<span class="tg acc">${escapeHtml(a)}</span>`).join("")}
-          ${meta.profile?`<span class="tg org">${escapeHtml(meta.profile)}</span>`:""}
-          ${meta.priority?`<span class="tg flag">sensible</span>`:""}
-          ${bad?`<span class="tg flag">option ✗</span>`:""}
-        </div></div>`;
-    }).join("")||`<div class="empty-hint">déposez des élèves ici</div>`;
-    
-    const bhavValue = s => bhavOf(state.level, s) || s.bhav || 0;
-    const b1=studs.filter(s=>bhavValue(s)===1).length;
-    const b2=studs.filter(s=>bhavValue(s)===2).length;
-    const bSum=studs.reduce((a,s)=>a+bhavValue(s),0);
-    const bN=b1+b2;
-    const academicValue = s => metaOf(state.level, s).academic || "";
-    const acadBon=studs.filter(s=>academicValue(s)==="bon").length;
-    const acadMoyen=studs.filter(s=>academicValue(s)==="moyen").length;
-    const acadFaible=studs.filter(s=>academicValue(s)==="faible").length;
-    const clocked=isClassLocked(state.level,c.nom);
-    const lockDisplay = state.readOnly ? "none" : "";
-    
-    return `<div class="col ${clocked?'classlocked':''}" data-ci="${escapeHtml(ci)}" style="--ch:${escapeHtml(hue)}">
-      <div class="col-head">
-        <div class="cn"><b>${escapeHtml(c.nom)}</b>
-          <span style="display:flex;align-items:center;gap:8px">
-            <button class="classlock ${clocked?'on':''}" data-ci="${escapeHtml(ci)}" title="${clocked?'Classe verrouillée — cliquer pour libérer la division':'Verrouiller toute la division (figer sa composition)'}" style="display:${escapeHtml(lockDisplay)}">${clocked?'🔒 verrouillée':'🔓 verrouiller'}</button>
-            <span class="eff">${studs.length} <span style="color:${effs[ci]>target+0.5?'var(--warn)':(effs[ci]<target-0.5?'var(--c0)':'var(--ok)')}">élèves</span></span>
-          </span>
+      return `<div class="col ${clocked?'classlocked':''}" data-ci="${escapeHtml(ci)}" style="--ch:${escapeHtml(hue)}">
+        <div class="col-head">
+          <div class="cn"><b>${escapeHtml(c.nom)}</b>
+            <span style="display:flex;align-items:center;gap:8px">
+              <button class="classlock ${clocked?'on':''}" data-ci="${escapeHtml(ci)}" title="${clocked?'Classe verrouillée — cliquer pour libérer la division':'Verrouiller toute la division (figer sa composition)'}" style="display:${escapeHtml(lockDisplay)}">${clocked?'🔒 verrouillée':'🔓 verrouiller'}</button>
+              <span class="eff">${studs.length} <span style="color:${effs[ci]>target+0.5?'var(--warn)':(effs[ci]<target-0.5?'var(--c0)':'var(--ok)')}">élèves</span></span>
+            </span>
+          </div>
+          <div class="offers">${offersHtml}</div>
         </div>
-        <div class="offers">${offersHtml}</div>
-      </div>
-      <div class="minibars">
-        <div class="mbar"><span class="lbl">F / G</span><span class="track"><i style="width:${f/tot*100}%;background:var(--f)"></i><i style="width:${m/tot*100}%;background:var(--m)"></i></span><span class="num">${escapeHtml(f)}/${escapeHtml(m)}</span></div>
-        <div class="mbar"><span class="lbl">Accomp.</span><span class="track"><i style="width:${acc/tot*100}%;background:var(--accent)"></i></span><span class="num">${escapeHtml(acc)}</span></div>
-        <div class="mbar" title="${escapeHtml(b1)} élève(s) à surveiller, ${escapeHtml(b2)} perturbateur(s)">
-          <span class="lbl">Comport.</span>
-          <span class="track">
-            <i style="width:${b1/tot*100}%;background:var(--gold)"></i>
-            <i style="width:${b2/tot*100}%;background:var(--bad)"></i>
-          </span>
-          <span class="num">${escapeHtml(b1)}/${escapeHtml(b2)}</span>
+        <div class="minibars">
+          <div class="mbar"><span class="lbl">F / G</span><span class="track"><i style="width:${f/tot*100}%;background:var(--f)"></i><i style="width:${m/tot*100}%;background:var(--m)"></i></span><span class="num">${escapeHtml(f)}/${escapeHtml(m)}</span></div>
+          <div class="mbar" title="${escapeHtml(acc)} accompagnement(s)${pialCount ? ` dont ${escapeHtml(pialCount)} ULIS/AESH` : ''}"><span class="lbl">Accomp.</span><span class="track"><i style="width:${(acc-pialCount)/tot*100}%;background:var(--accent)"></i><i style="width:${pialCount/tot*100}%;background:#4338ca"></i></span><span class="num">${escapeHtml(acc)}${pialCount?` (${escapeHtml(pialCount)}P)`:""}</span></div>
+          <div class="mbar" title="${escapeHtml(b1)} élève(s) à surveiller, ${escapeHtml(b2)} perturbateur(s)">
+            <span class="lbl">Comport.</span>
+            <span class="track">
+              <i style="width:${b1/tot*100}%;background:var(--gold)"></i>
+              <i style="width:${b2/tot*100}%;background:var(--bad)"></i>
+            </span>
+            <span class="num">${escapeHtml(b1)}/${escapeHtml(b2)}</span>
+          </div>
+          <div class="mbar" title="${escapeHtml(acadBon)} bon(s), ${escapeHtml(acadMoyen)} moyen(s), ${escapeHtml(acadFaible)} faible(s)">
+            <span class="lbl">Scol.</span>
+            <span class="track">
+              <i style="width:${acadBon/tot*100}%;background:var(--ok)"></i>
+              <i style="width:${acadMoyen/tot*100}%;background:#facc15"></i>
+              <i style="width:${acadFaible/tot*100}%;background:#f97316"></i>
+            </span>
+            <span class="num">${escapeHtml(acadBon)}/${escapeHtml(acadMoyen)}/${escapeHtml(acadFaible)}</span>
+          </div>
+          ${origStr?`<div class="mbar"><span class="lbl">Origine</span><span style="font-size:10.5px;color:var(--ink-soft); font-weight:700">${escapeHtml(origStr)}</span><span></span></div>`:""}
         </div>
-        <div class="mbar" title="${escapeHtml(acadBon)} bon(s), ${escapeHtml(acadMoyen)} moyen(s), ${escapeHtml(acadFaible)} faible(s)">
-          <span class="lbl">Scol.</span>
-          <span class="track">
-            <i style="width:${acadBon/tot*100}%;background:var(--ok)"></i>
-            <i style="width:${acadMoyen/tot*100}%;background:#facc15"></i>
-            <i style="width:${acadFaible/tot*100}%;background:#f97316"></i>
-          </span>
-          <span class="num">${escapeHtml(acadBon)}/${escapeHtml(acadMoyen)}/${escapeHtml(acadFaible)}</span>
-        </div>
-        ${origStr?`<div class="mbar"><span class="lbl">Origine</span><span style="font-size:10.5px;color:var(--ink-soft); font-weight:700">${escapeHtml(origStr)}</span><span></span></div>`:""}
-      </div>
-      <div class="drop-area">${cards}</div>
-    </div>`;
-  }).join("");
+        <div class="drop-area">${cards}</div>
+      </div>`;
+    }).join("");
+  }
   applyCardDensity();
 
   bindDnD();
@@ -4800,8 +3982,103 @@ function render(scroll=true){
   autosave();
 }
 
+function analyzeEdtBarrettes(level = state.level, resultArg = null, studentsArg = null) {
+  const rawRes = resultArg || (level === state.level && state.result ? state.result : state.resultByLevel[level]);
+  const classes = Array.isArray(rawRes) ? rawRes : (rawRes?.classes || []);
+  const students = studentsArg || (level === state.level && state.students ? state.students : (state.studentsByLevel[level] || []));
+  if (!classes.length || !students.length) {
+    return { items: [], summary: { pureCount: 0, barretteCount: 0, warnCount: 0, badCount: 0 } };
+  }
+
+  const cfg = getConfig(level || "5e");
+  const bindingSet = effectiveBindingForLevel(level || "5e", cfg, classes);
+  const optionsDetected = new Set();
+  students.forEach(s => {
+    detectKW([s.lv2, s.latin, s.cham, s.options].join(" "), level).forEach(o => optionsDetected.add(o));
+  });
+
+  const items = [];
+  let pureCount = 0, barretteCount = 0, warnCount = 0, badCount = 0;
+
+  [...optionsDetected].forEach(opt => {
+    if (opt === "CHANT CHORAL COLLECT") return; // Chorale inter-niveaux hors barrettes de division
+    const byClass = [];
+    let total = 0;
+    let unofferedPlaced = 0;
+
+    classes.forEach(c => {
+      const count = (c.ids || []).filter(id => {
+        const s = students[id];
+        return s && detectKW([s.lv2, s.latin, s.cham, s.options].join(" ")).includes(opt);
+      }).length;
+      if (count > 0) {
+        const offered = classOffersOption(c, opt);
+        if (!offered && bindingSet.has(opt)) unofferedPlaced += count;
+        byClass.push({ className: c.nom, count, offered });
+        total += count;
+      }
+    });
+    if (!total) return;
+
+    const minGroups = Math.max(1, Math.ceil(total / EDT_GROUP_MAX));
+    const classesTouched = byClass.length;
+    const maxInSingleClass = Math.max(...byClass.map(x => x.count));
+    const microSlices = total >= 8 ? byClass.filter(x => x.count > 0 && x.count <= 3) : [];
+    const breakdown = byClass.map(x => `${x.className}:${x.count}`).join(", ");
+
+    let severity = "ok";
+    let mode = classesTouched === 1 ? "pure" : "barrette";
+    let message = "";
+
+    if (classesTouched === 1) pureCount++;
+    else barretteCount++;
+
+    if (unofferedPlaced > 0) {
+      severity = "bad";
+      badCount++;
+      message = `${unofferedPlaced} élève(s) placé(s) hors division porteuse (${breakdown}).`;
+    } else if (classesTouched === 1 && maxInSingleClass > EDT_GROUP_MAX) {
+      severity = "warn";
+      warnCount++;
+      message = `Effectif élevé dans une seule classe (${total} él. > seuil ${EDT_GROUP_MAX}, ${minGroups} groupes requis en ${byClass[0].className}).`;
+    } else if (total <= EDT_GROUP_MAX && classesTouched > 2) {
+      severity = "warn";
+      warnCount++;
+      message = `Barrette large : 1 seul groupe suffit (${total} él. ≤ ${EDT_GROUP_MAX}), mais ${classesTouched} divisions doivent être alignées dans EDT (${breakdown}).`;
+    } else if (classesTouched > minGroups + 1 && opt !== "ESPAGNOL") {
+      severity = "warn";
+      warnCount++;
+      message = `Barrette étendue : ${minGroups} groupe(s) suffisent (${total} él.), mais ${classesTouched} divisions sont touchées (${breakdown}).`;
+    } else if (microSlices.length > 0 && opt !== "ESPAGNOL") {
+      severity = "warn";
+      warnCount++;
+      message = `Micro-contingent en barrette (${microSlices.map(m => `${m.className}:${m.count}`).join(", ")}) sur ${total} él. (${breakdown}).`;
+    } else if (classesTouched === 1) {
+      message = `Classe pure (${byClass[0].className}, ${total} él.) — aucune barrette EDT requise.`;
+    } else {
+      message = `Barrette EDT sur ${classesTouched} divisions (${breakdown}) pour ${minGroups} groupe(s) (${total} él.).`;
+    }
+
+    items.push({
+      option: opt,
+      label: optionLabel(opt),
+      total,
+      minGroups,
+      classesTouched,
+      byClass,
+      breakdown,
+      mode,
+      severity,
+      message
+    });
+  });
+
+  return { items, summary: { pureCount, barretteCount, warnCount, badCount } };
+}
+
 function renderOptionsChart() {
   const grid = document.getElementById("optionsChartGrid");
+  const edtBox = document.getElementById("edtDiagnosticsBox");
   if (!state.result || !state.students) return;
   
   const optionsDetected = new Set();
@@ -4812,9 +4089,21 @@ function renderOptionsChart() {
   
   if (optionsDetected.size === 0) {
     document.getElementById("optionsAnalysisPanel").style.display = "none";
+    if (edtBox) edtBox.innerHTML = "";
     return;
   }
   document.getElementById("optionsAnalysisPanel").style.display = "block";
+
+  if (edtBox) {
+    const diag = analyzeEdtBarrettes(state.level, state.result, state.students);
+    edtBox.innerHTML = diag.items.map(it => {
+      const icon = it.severity === "bad" ? "⛔" : (it.severity === "warn" ? "⚠" : "✓");
+      return `<div class="edt-chip ${escapeHtml(it.severity)}">
+        <span>${icon}</span>
+        <span><b>${escapeHtml(it.label)}</b> : ${escapeHtml(it.message)}</span>
+      </div>`;
+    }).join("");
+  }
   
   let html = "";
   
@@ -4826,7 +4115,7 @@ function renderOptionsChart() {
     html += `<div class="chart-card">
       <h4><span>${escapeHtml(optionLabel(opt))}</span> <span class="total">${studentsWithOpt.length} élève(s)</span></h4>`;
       
-    state.result.forEach((c, ci) => {
+    state.result.forEach((c) => {
       const countInClass = c.ids.filter(id => {
         const s = studentById(id);
         return s && detectKW([s.lv2, s.latin, s.cham, s.options].join(" ")).includes(opt);
@@ -4912,7 +4201,7 @@ function bindDnD(){
     card.addEventListener("dragend",()=>card.classList.remove("dragging"));
   });
   
-  document.querySelectorAll(".col").forEach(colEl=>{
+  document.querySelectorAll(".col[data-ci]").forEach(colEl=>{
     colEl.addEventListener("dragover",e=>{e.preventDefault();colEl.classList.add("over");});
     colEl.addEventListener("dragleave",()=>colEl.classList.remove("over"));
     colEl.addEventListener("drop",e=>{
@@ -4939,28 +4228,34 @@ function bindDnD(){
   });
 }
 
-document.getElementById("undoBtn").onclick = () => historyStack.undo();
-document.getElementById("redoBtn").onclick = () => historyStack.redo();
-document.querySelectorAll("#densityToggle button").forEach(btn => btn.onclick = () => {
-  cardDensity = btn.dataset.density || "normal";
-  if (LS) LS.setItem("__cc_card_density", cardDensity);
-  applyCardDensity();
-});
-document.getElementById("closeStudentDetailBtn").onclick = closeStudentDetail;
-document.getElementById("closeStudentDetailBtn2").onclick = closeStudentDetail;
+if (HAS_DOM) {
+  document.getElementById("undoBtn").onclick = () => historyStack.undo();
+  document.getElementById("redoBtn").onclick = () => historyStack.redo();
+  document.querySelectorAll("#densityToggle button").forEach(btn => btn.onclick = () => {
+    cardDensity = btn.dataset.density || "normal";
+    if (LS) LS.setItem("__cc_card_density", cardDensity);
+    applyCardDensity();
+  });
+  document.querySelectorAll("#viewModeToggle button").forEach(btn => btn.onclick = () => {
+    resultViewMode = btn.dataset.viewMode === "origin" ? "origin" : "future";
+    render(false);
+  });
+  document.getElementById("closeStudentDetailBtn").onclick = closeStudentDetail;
+  document.getElementById("closeStudentDetailBtn2").onclick = closeStudentDetail;
 
-window.addEventListener("keydown", e => {
-  if (state.readOnly) return;
-  const target = e.target;
-  if (target && (target.isContentEditable || ["INPUT", "TEXTAREA", "SELECT"].includes(target.tagName))) return;
-  if ((e.ctrlKey || e.metaKey) && !e.shiftKey && e.key.toLowerCase() === "z") {
-    e.preventDefault();
-    historyStack.undo();
-  } else if ((e.ctrlKey || e.metaKey) && (e.key.toLowerCase() === "y" || (e.shiftKey && e.key.toLowerCase() === "z"))) {
-    e.preventDefault();
-    historyStack.redo();
-  }
-});
+  window.addEventListener("keydown", e => {
+    if (state.readOnly) return;
+    const target = e.target;
+    if (target && (target.isContentEditable || ["INPUT", "TEXTAREA", "SELECT"].includes(target.tagName))) return;
+    if ((e.ctrlKey || e.metaKey) && !e.shiftKey && e.key.toLowerCase() === "z") {
+      e.preventDefault();
+      historyStack.undo();
+    } else if ((e.ctrlKey || e.metaKey) && (e.key.toLowerCase() === "y" || (e.shiftKey && e.key.toLowerCase() === "z"))) {
+      e.preventDefault();
+      historyStack.redo();
+    }
+  });
+}
 
 function safeSpreadsheetValue(val) {
   if (val == null || typeof val === "number" || typeof val === "boolean") return val;
@@ -4991,13 +4286,13 @@ function exportXlsx(){
     const rows=[];
     res.classes.forEach(c=>{
       c.ids.map(id=>slist[id]).filter(Boolean).sort((a,b)=>a.nom.localeCompare(b.nom,'fr')).forEach(s=>{
-        rows.push({"Classe affectée":c.nom, "Nom":s.nom, "Prénom":s.prenom, "Sexe":s.sexe,
+        rows.push({"Classe affectée":c.nom, "Nom":s.nom, "Prénom":s.prenom, "Né(e) le":s.dob||"", "INE":s.ine||"", "Sexe":s.sexe,
           "Classe d'origine":s.origine, "Comportement":bLab[bhavOf(lvl,s)||0], "Accompagnement":s.acc,
           "LV2":s.lv2, "Latin":s.latin, "CHAM":s.cham, "Chorale":s.chorale, "Options":s.options});
       });
     });
     const ws=XLSX.utils.json_to_sheet(sanitizeSheetRows(rows));
-    ws["!cols"]=[{wch:13},{wch:22},{wch:16},{wch:6},{wch:14},{wch:14},{wch:34},{wch:14},{wch:18},{wch:8},{wch:20},{wch:24}];
+    ws["!cols"]=[{wch:13},{wch:22},{wch:16},{wch:12},{wch:14},{wch:6},{wch:16},{wch:14},{wch:30},{wch:14},{wch:16},{wch:8},{wch:18},{wch:24}];
     XLSX.utils.book_append_sheet(wb,ws,("Affectation "+lvl.replace('e','ème')).slice(0,31));
     
     res.classes.forEach(c=>{
@@ -5090,6 +4385,8 @@ function exportFinalDirection(){
       "Classe": classById[idx] || "Non affecté",
       "Nom": s.nom || "",
       "Prénom": s.prenom || "",
+      "Né(e) le": s.dob || "",
+      "INE": s.ine || "",
       "Sexe": s.sexe || "",
       "Origine": s.origine || "",
       "Accompagnement": s.acc || "",
@@ -5097,7 +4394,7 @@ function exportFinalDirection(){
       "Comportement": ["Neutre", "À surveiller", "Perturbateur"][bhavOf(level, s)] || "Neutre"
     })).sort((a,b) => (a.Classe || "").localeCompare(b.Classe || "", 'fr') || a.Nom.localeCompare(b.Nom, 'fr'));
     const ws = XLSX.utils.json_to_sheet(sanitizeSheetRows(rows));
-    ws["!cols"] = [{wch:14},{wch:22},{wch:18},{wch:8},{wch:18},{wch:18},{wch:45},{wch:16}];
+    ws["!cols"] = [{wch:14},{wch:22},{wch:18},{wch:12},{wch:14},{wch:8},{wch:18},{wch:18},{wch:45},{wch:16}];
     XLSX.utils.book_append_sheet(wb, ws, levelDisplay(level).slice(0,31));
   });
 
@@ -5120,6 +4417,8 @@ function exportClassSheets(){
         return {
           "Nom": s.nom || "",
           "Prénom": s.prenom || "",
+          "Né(e) le": s.dob || "",
+          "INE": s.ine || "",
           "Sexe": s.sexe || "",
           "Origine": s.origine || "",
           "Accompagnement": s.acc || "",
@@ -5131,7 +4430,7 @@ function exportClassSheets(){
         };
       });
       const ws = XLSX.utils.json_to_sheet(rows.length ? sanitizeSheetRows(rows) : [{ "Nom": "Aucun élève" }]);
-      ws["!cols"] = [{wch:24},{wch:18},{wch:8},{wch:14},{wch:28},{wch:38},{wch:16},{wch:16},{wch:10},{wch:36}];
+      ws["!cols"] = [{wch:24},{wch:18},{wch:12},{wch:14},{wch:8},{wch:14},{wch:28},{wch:38},{wch:16},{wch:16},{wch:10},{wch:36}];
       XLSX.utils.book_append_sheet(wb, ws, `${level} ${c.nom}`.slice(0,31));
       sheetCount++;
     });
@@ -5461,22 +4760,28 @@ function levelReviewItems(level) {
 	    add("warn", "Contrainte à regrouper non respectée", `${row.student.nom} ${row.student.prenom || ""} n'a aucun partenaire demandé dans sa classe (${wanted}).`);
 	  });
 
-  const optionCounts = {};
-  students.forEach((s, idx) => {
-    detectKW([s.lv2, s.latin, s.cham, s.options].join(" ")).forEach(opt => {
-      optionCounts[opt] = optionCounts[opt] || {};
-      const cls = result.classes.find(c => (c.ids || []).includes(idx));
-      const name = cls?.nom || "Non affecté";
-      optionCounts[opt][name] = (optionCounts[opt][name] || 0) + 1;
-    });
-  });
-  Object.entries(optionCounts).forEach(([opt, byClass]) => {
-    const vals = Object.values(byClass);
-    const total = vals.reduce((a,b)=>a+b,0);
-    const max = Math.max(...vals);
-    if (total >= 6 && max / total > 0.7) {
-      const cls = Object.entries(byClass).sort((a,b)=>b[1]-a[1])[0];
-      add("warn", `Option concentrée : ${optionLabel(opt)}`, `${cls[1]}/${total} élève(s) en ${cls[0]}.`);
+  const cfg = getConfig(level);
+  const pialMax = Math.max(0, Math.min(3, Number(cfg.pialClusterMax ?? 0)));
+  if (pialMax > 0) {
+    const pialByClass = result.classes
+      .map(c => ({ nom: c.nom, count: (c.ids || []).filter(id => students[id] && isClusterAcc(students[id])).length }))
+      .filter(x => x.count > 0);
+    if (pialByClass.length > pialMax) {
+      add("warn", "Regroupement PIAL (ULIS / AESH) dépassé", `${pialByClass.length} divisions portent des suivis ULIS/AESH (${pialByClass.map(x => `${x.nom}:${x.count}`).join(", ")}) pour un plafond fixé à ${pialMax}.`);
+    }
+    const targets = Array.isArray(cfg.pialTargets) ? cfg.pialTargets : [];
+    if (targets.length > 0) {
+      const outside = pialByClass.filter(x => !targets.includes(x.nom));
+      if (outside.length) {
+        add("warn", "Suivi PIAL hors division cible", `Élève(s) ULIS/AESH placé(s) en ${outside.map(x => `${x.nom}:${x.count}`).join(", ")} (cibles : ${targets.join(", ")}).`);
+      }
+    }
+  }
+
+  const edtDiag = analyzeEdtBarrettes(level, result, students);
+  edtDiag.items.forEach(it => {
+    if (it.severity === "bad" || it.severity === "warn") {
+      add(it.severity, `EDT — ${it.label}`, it.message);
     }
   });
 
@@ -5739,6 +5044,7 @@ async function disconnectOtherUsers(){
 
 /* ---------- onglets ---------- */
 function switchTab(name){
+  if (!HAS_DOM) return;
   document.querySelectorAll("nav.tabs button").forEach(b=>b.classList.toggle("active",b.dataset.tab===name));
   document.querySelectorAll(".tabpane").forEach(p=>p.classList.toggle("active",p.id==="tab-"+name));
   if(name==="accueil")renderHome();
@@ -5747,23 +5053,27 @@ function switchTab(name){
   if(name==="scolaire")renderScolaire();
   if(name==="versions")renderVersions();
 }
-document.querySelectorAll("nav.tabs button").forEach(b=>b.onclick=()=>switchTab(b.dataset.tab));
-document.getElementById("exportServerBtn").onclick = exportServerBackup;
-document.getElementById("exportFinalBtn").onclick = exportFinalDirection;
-document.getElementById("exportClassSheetsBtn").onclick = exportClassSheets;
-document.getElementById("finalArchiveBtn").onclick = createFinalArchive;
-document.getElementById("meetingModeBtn").onclick = () => toggleMeetingMode(true);
-document.getElementById("exitMeetingModeBtn").onclick = () => toggleMeetingMode(false);
-document.getElementById("disconnectOthersBtn").onclick = disconnectOtherUsers;
-document.getElementById("refreshCommentsBtn").onclick = () => refreshComments(state.level);
-document.getElementById("sendCommentBtn").onclick = sendLevelComment;
-document.getElementById("refreshReviewBtn").onclick = renderReviewPanel;
-document.getElementById("exportAuditBtn").onclick = exportAuditLog;
-document.getElementById("saveGuruNoteBtn").onclick = saveGuruNote;
-document.getElementById("guruNoteLevel").onchange = () => {
-  const level = document.getElementById("guruNoteLevel").value;
-  document.getElementById("guruNoteText").value = serverLevelMeta[level]?.guruNote || "";
-};
+if (HAS_DOM) {
+  document.querySelectorAll("nav.tabs button").forEach(b=>b.onclick=()=>switchTab(b.dataset.tab));
+  const navCollapseToggle = document.getElementById("navCollapseToggle");
+  if (navCollapseToggle) navCollapseToggle.onclick = () => document.body.classList.toggle("nav-collapsed");
+  document.getElementById("exportServerBtn").onclick = exportServerBackup;
+  document.getElementById("exportFinalBtn").onclick = exportFinalDirection;
+  document.getElementById("exportClassSheetsBtn").onclick = exportClassSheets;
+  document.getElementById("finalArchiveBtn").onclick = createFinalArchive;
+  document.getElementById("meetingModeBtn").onclick = () => toggleMeetingMode(true);
+  document.getElementById("exitMeetingModeBtn").onclick = () => toggleMeetingMode(false);
+  document.getElementById("disconnectOthersBtn").onclick = disconnectOtherUsers;
+  document.getElementById("refreshCommentsBtn").onclick = () => refreshComments(state.level);
+  document.getElementById("sendCommentBtn").onclick = sendLevelComment;
+  document.getElementById("refreshReviewBtn").onclick = renderReviewPanel;
+  document.getElementById("exportAuditBtn").onclick = exportAuditLog;
+  document.getElementById("saveGuruNoteBtn").onclick = saveGuruNote;
+  document.getElementById("guruNoteLevel").onchange = () => {
+    const level = document.getElementById("guruNoteLevel").value;
+    document.getElementById("guruNoteText").value = serverLevelMeta[level]?.guruNote || "";
+  };
+}
 
 /* ---------- comportement ---------- */
 function setupBhavLevels(){
@@ -6693,48 +6003,17 @@ function downloadJSON(snap){
   a.download=`version_${(snap.name||"classes").replace(/[^\w\-]+/g,"_")}_${(snap.savedAt||"").slice(0,10)}.json`;
   a.click();URL.revokeObjectURL(a.href);
 }
-document.getElementById("vSave").onclick=()=>{
-  if(!Object.keys(state.studentsByLevel).length){toast("Importez d'abord des élèves");return;}
-  const name=document.getElementById("vName").value.trim()||`Version du ${new Date().toLocaleDateString('fr-FR')}`;
-  const arr=loadVersions(); const snap=snapshot(name); snap.id=Date.now()+"";
-  arr.unshift(snap); saveVersions(arr);
-  document.getElementById("vName").value="";
-  renderVersions(); toast(LS?"Version enregistrée dans le navigateur":"Navigateur indisponible — utilisez l'export .json");
-  if(!LS)downloadJSON(snap);
-};
-document.getElementById("vSaveServer").onclick=saveVersionToServer;
-document.getElementById("vExport").onclick=()=>{
-  if(!Object.keys(state.studentsByLevel).length){toast("Rien à exporter");return;}
-  const name=document.getElementById("vName").value.trim()||state.level||"classes";
-  downloadJSON(snapshot(name));
-};
-document.getElementById("vImportBtn").onclick=()=>document.getElementById("vImport").click();
-document.getElementById("vImport").onchange=e=>{
-  const f=e.target.files[0]; if(!f)return;
-  const r=new FileReader(); r.onload=ev=>{try{restore(JSON.parse(ev.target.result));}catch(err){toast("Fichier .json illisible");}}; r.readAsText(f);
-  e.target.value="";
-};
-document.getElementById("compareBtn").onclick = renderVersionComparison;
 
 /* ---------- Gestion manuelle des élèves (Modales) ---------- */
-const studOverlay = document.getElementById("studentsModalOverlay");
-const openStudsBtn = document.getElementById("manageStudentsBtn");
-
-openStudsBtn.onclick = () => {
-  if (!state.level) return;
-  document.getElementById("studentModalLevelTitle").textContent = state.level.replace('e', 'ème');
-  updateStudentModalPermissions();
-  renderStudentManagerList();
-  studOverlay.classList.add("active");
-};
+const studOverlay = HAS_DOM ? document.getElementById("studentsModalOverlay") : null;
+const openStudsBtn = HAS_DOM ? document.getElementById("manageStudentsBtn") : null;
 
 function closeStudentModal() {
-  studOverlay.classList.remove("active");
+  if (studOverlay) studOverlay.classList.remove("active");
 }
-document.getElementById("closeStudentsModalBtn").onclick = closeStudentModal;
-document.getElementById("closeStudentsModalBtn2").onclick = closeStudentModal;
 
 function updateStudentModalPermissions() {
+  if (!HAS_DOM) return;
   const relationOnly = isBehaviourRole(currentUserRole);
   const form = document.querySelector("#studentsModalOverlay .student-form-grid");
   if (form) form.style.display = relationOnly ? "none" : "grid";
@@ -6747,6 +6026,7 @@ function updateStudentModalPermissions() {
 }
 
 function renderStudentManagerList() {
+  if (!HAS_DOM) return;
   const container = document.getElementById("studentListContainer");
   const list = state.studentsByLevel[state.level] || [];
   const relA = document.getElementById("relA");
@@ -6755,7 +6035,7 @@ function renderStudentManagerList() {
   const canEditRelations = canEditRelationsLevel(state.level);
   
   document.getElementById("studentModalCount").textContent = list.length;
-  const opts = list.map((s,i)=>`<option value="${escapeHtml(i)}">${escapeHtml(s.nom)} ${escapeHtml(s.prenom||"")}</option>`).join("");
+  const opts = list.map((s,i)=>`<option value="${escapeHtml(i)}">${escapeHtml(s.nom)} ${escapeHtml(s.prenom||"")}${s.dob ? ` (${escapeHtml(s.dob)})` : ""}</option>`).join("");
   if(relA) relA.innerHTML = opts;
   if(relB) relB.innerHTML = opts;
   renderRelationsList();
@@ -6767,15 +6047,16 @@ function renderStudentManagerList() {
   
   const sorted = [...list].sort((a,b) => a.nom.localeCompare(b.nom, 'fr'));
   
-  container.innerHTML = sorted.map((s, sortedIdx) => {
+  container.innerHTML = sorted.map((s) => {
     const origIdx = list.indexOf(s);
     const optLabel = [s.lv2, s.latin, s.cham, s.chorale, s.options].filter(Boolean).join(", ") || "aucune option";
     const accLabel = s.acc ? `Accompagnement: ${s.acc}` : "aucun accompagnement";
+    const civilParts = [s.dob ? `Né(e) le ${s.dob}` : "", s.ine ? `INE ${s.ine}` : ""].filter(Boolean).join(" · ");
     const meta = metaOf(state.level, s);
     
     return `<div class="student-item-row">
       <div class="info">
-        <div class="name">${escapeHtml(s.nom)} ${escapeHtml(s.prenom)} <span style="color:${s.sexe==='F'?'var(--f)':'var(--m)'}">(${escapeHtml(s.sexe)})</span></div>
+        <div class="name">${escapeHtml(s.nom)} ${escapeHtml(s.prenom)} <span style="color:${s.sexe==='F'?'var(--f)':'var(--m)'}">(${escapeHtml(s.sexe)})</span>${civilParts ? ` <small style="font-weight:400;color:var(--ink-soft)">· ${escapeHtml(civilParts)}</small>` : ""}</div>
         <div class="meta">Origine: <b>${escapeHtml(s.origine || '—')}</b> · Options: ${escapeHtml(optLabel)} · Dispositifs: ${escapeHtml(accLabel)}</div>
         <div class="student-meta-grid">
           <select data-meta-idx="${escapeHtml(origIdx)}" data-meta-key="profile" ${canEditBehaviour ? "" : "disabled"}>
@@ -6790,10 +6071,13 @@ function renderStudentManagerList() {
         </div>
       </div>
       <div style="${isBehaviourRole(currentUserRole) ? "display:none" : ""}">
-        <button class="btn sm danger" onclick="deleteStudent(${escapeHtml(origIdx)})" title="Supprimer cet élève">🗑</button>
+        <button type="button" class="btn sm danger" data-delete-student="${escapeHtml(origIdx)}" title="Supprimer cet élève">🗑</button>
       </div>
     </div>`;
   }).join("");
+  container.querySelectorAll("[data-delete-student]").forEach(btn => {
+    btn.onclick = () => deleteStudent(+btn.dataset.deleteStudent);
+  });
   container.querySelectorAll("[data-meta-idx]").forEach(el=>{
     el.onchange=()=>{
       if (!canEditBehaviourLevel(state.level)) return;
@@ -6813,15 +6097,15 @@ function renderStudentManagerList() {
   });
 }
 
-	function renderRelationsList(){
-	  const host=document.getElementById("relationList");
-	  if(!host||!state.level)return;
-	  const rels=relationsOf(state.level);
-	  if(!rels.length){host.innerHTML=`<div style="color:var(--ink-soft)">Aucune contrainte relationnelle.</div>`;return;}
-	  host.innerHTML=rels.map((r,i)=>`<div class="relation-chip">
-	    <span><b>${escapeHtml(relationStudentLabel(state.level,r.a))}</b> ${r.type==="separate"?"à séparer de":"à regrouper avec"} <b>${escapeHtml(relationStudentLabel(state.level,r.b))}</b></span>
-	    ${canEditRelationsLevel(state.level) ? `<button class="btn ghost sm" data-del-rel="${escapeHtml(i)}">Suppr.</button>` : ""}
-	  </div>`).join("");
+function renderRelationsList(){
+  const host=HAS_DOM?document.getElementById("relationList"):null;
+  if(!host||!state.level)return;
+  const rels=relationsOf(state.level);
+  if(!rels.length){host.innerHTML=`<div style="color:var(--ink-soft)">Aucune contrainte relationnelle.</div>`;return;}
+  host.innerHTML=rels.map((r,i)=>`<div class="relation-chip">
+    <span><b>${escapeHtml(relationStudentLabel(state.level,r.a))}</b> ${r.type==="separate"?"à séparer de":"à regrouper avec"} <b>${escapeHtml(relationStudentLabel(state.level,r.b))}</b></span>
+    ${canEditRelationsLevel(state.level) ? `<button class="btn ghost sm" data-del-rel="${escapeHtml(i)}">Suppr.</button>` : ""}
+  </div>`).join("");
   host.querySelectorAll("[data-del-rel]").forEach(btn=>btn.onclick=()=>{
     if (!canEditRelationsLevel(state.level)) return;
     relationsOf(state.level).splice(+btn.dataset.delRel,1);
@@ -6829,60 +6113,11 @@ function renderStudentManagerList() {
   });
 }
 
-document.getElementById("addRelationBtn").onclick=()=>{
-  if(!state.level||!canEditRelationsLevel(state.level))return;
-  const list=state.studentsByLevel[state.level]||[];
-  const a=list[+document.getElementById("relA").value];
-  const b=list[+document.getElementById("relB").value];
-  const type=document.getElementById("relType").value;
-  if(!a||!b||a===b){uiAlert("Choisissez deux élèves différents.");return;}
-  const rels=relationsOf(state.level);
-  const ka=skey(a), kb=skey(b);
-  if(rels.some(r=>((r.a===ka&&r.b===kb)||(r.a===kb&&r.b===ka))&&r.type===type)){toast("Contrainte déjà présente.");return;}
-  rels.push(type==="separate"?{a:ka,b:kb,type,since:currentSchoolYear()}:{a:ka,b:kb,type});
-  renderRelationsList(); renderBhavRelationsSummary(state.level); autosave(); syncRelationsToServer(state.level); if(state.result)render(false);
-};
-
-document.getElementById("exportMesententesBtn").onclick = exportMesententesRegister;
-document.getElementById("importMesententesBtn").onclick = () => {
-  if (!Object.keys(state.studentsByLevel).length) { uiAlert("Importez d'abord la liste des élèves de cette année, puis reprenez le registre."); return; }
-  document.getElementById("importMesententesInput").click();
-};
-document.getElementById("importMesententesInput").onchange = (ev) => {
-  const file = ev.target.files[0];
-  ev.target.value = "";
-  if (!file) return;
-  const reader = new FileReader();
-  reader.onload = e => {
-    try {
-      const wb = XLSX.read(new Uint8Array(e.target.result), { type: "array" });
-      const sheet = wb.Sheets["Mésententes"] || wb.Sheets[wb.SheetNames[0]];
-      importMesententesRegister(XLSX.utils.sheet_to_json(sheet, { defval: "" }));
-    } catch (err) {
-      uiAlert("Fichier illisible : utilisez un registre exporté par l'outil.");
-    }
-  };
-  reader.readAsArrayBuffer(file);
-};
-
-document.getElementById("bhavRelationsBtn").onclick=()=>{
-  const lvl = document.getElementById("bhavLevel").value || state.level;
-  if (!lvl || !(state.studentsByLevel[lvl] || []).length) {
-    toast("Aucun élève disponible pour ce niveau.");
-    return;
-  }
-  state.level = lvl;
-  if (state.resultByLevel[lvl]) loadLevel(lvl);
-  document.getElementById("studentModalLevelTitle").textContent = lvl.replace('e', 'ème');
-  updateStudentModalPermissions();
-  renderStudentManagerList();
-  studOverlay.classList.add("active");
-};
-
-window.deleteStudent = async (idx) => {
+async function deleteStudent(idx) {
   if (!state.level || state.readOnly) return;
   const list = state.studentsByLevel[state.level] || [];
-  if ((await uiConfirm(`Supprimer l'élève ${list[idx].nom} ${list[idx].prenom} ?`))) {
+  if (!list[idx]) return;
+  if (!HAS_DOM || (await uiConfirm(`Supprimer l'élève ${list[idx].nom} ${list[idx].prenom} ?`))) {
     const removedKey=skey(list[idx]);
     list.splice(idx, 1);
     if(state.studentMeta[state.level]) delete state.studentMeta[state.level][removedKey];
@@ -6899,243 +6134,515 @@ window.deleteStudent = async (idx) => {
       state.students = hydrate(state.level, state.binding, state.classes);
     }
     
-    renderStudentManagerList();
-    updateSrcInfo();
-    if (state.result) render(false);
-    autosave();
-    syncLevelToServer();
-    toast(`Élève supprimé.`);
+    if (HAS_DOM) {
+      renderStudentManagerList();
+      updateSrcInfo();
+      if (state.result) render(false);
+      autosave();
+      syncLevelToServer();
+      toast(`Élève supprimé.`);
+    }
   }
-};
-
-document.getElementById("addStudentSubmitBtn").onclick = () => {
-  if (!state.level || state.readOnly) return;
-  
-  const nomInput = document.getElementById("addSName");
-  const prenomInput = document.getElementById("addSPrenom");
-  const sexeSelect = document.getElementById("addSSexe");
-  const origineInput = document.getElementById("addSOrigine");
-  const accInput = document.getElementById("addSAcc");
-  const optionsInput = document.getElementById("addSOptions");
-  
-  const nom = nomInput.value.trim().toUpperCase();
-  const prenom = prenomInput.value.trim();
-  
-  if (!nom || !prenom) {
-    uiAlert("Veuillez saisir le nom et le prénom de l'élève.");
-    return;
-  }
-  
-  const optionsVal = optionsInput.value.trim();
-  
-  const newStudent = {
-    nom, prenom, sexe: sexeSelect.value, origine: origineInput.value.trim().toUpperCase(),
-    acc: accInput.value.trim(),
-    lv2: optionsVal.includes("ESPAGNOL") ? "ESPAGNOL" : (optionsVal.includes("ALLEMAND") ? "ALLEMAND" : ""),
-    latin: optionsVal.includes("LATIN") ? "LATIN" : "",
-    cham: optionsVal.includes("CHAM") ? "CHAM" : "",
-    chorale: optionsVal.includes("CHORALE") || optionsVal.includes("CHANT") ? "CHORALE" : "",
-    options: optionsVal
-  };
-  
-  if (!state.studentsByLevel[state.level]) {
-    state.studentsByLevel[state.level] = [];
-  }
-  
-  state.studentsByLevel[state.level].push(newStudent);
-  setMeta(state.level,newStudent,{priority:false,profile:"",note:""});
-  
-  if (state.result && state.result.length > 0) {
-    const newIdx = state.studentsByLevel[state.level].length - 1;
-    state.result[0].ids.push(newIdx);
-    state.classes = classesFromConfig(state.level);
-    setEffectiveBinding(state.level, state.classes);
-    state.students = hydrate(state.level, state.binding, state.classes);
-  }
-  
-  nomInput.value = ""; prenomInput.value = ""; origineInput.value = ""; accInput.value = ""; optionsInput.value = "";
-  
-  renderStudentManagerList();
-  updateSrcInfo();
-  if (state.result) render(false);
-  autosave();
-  syncLevelToServer();
-  toast(`Élève ${nom} ${prenom} ajouté !`);
-};
-
-/* ---------- Gestion de la modale de synchro collaboratives ---------- */
-const syncOverlay = document.getElementById("syncModalOverlay");
-document.getElementById("openSyncBtn").onclick = () => {
-  if (LS) {
-    if (LS.getItem("__cc_sync_user")) document.getElementById("syncUsername").value = LS.getItem("__cc_sync_user");
-    if (LS.getItem("__cc_sync_session")) document.getElementById("syncSessionCode").value = LS.getItem("__cc_sync_session");
-    if (LS.getItem("__cc_sync_url")) document.getElementById("syncServerUrl").value = LS.getItem("__cc_sync_url");
-  }
-  if (!document.getElementById("syncServerUrl").value) {
-    document.getElementById("syncServerUrl").value = window.location.origin;
-  }
-  syncOverlay.classList.add("active");
-};
-
-function closeSyncModal() {
-  syncOverlay.classList.remove("active");
 }
-document.getElementById("closeSyncModalBtn").onclick = closeSyncModal;
-document.getElementById("cancelSyncBtn").onclick = closeSyncModal;
 
-document.getElementById("connectSyncBtn").onclick = () => {
-  const url = document.getElementById("syncServerUrl").value.trim();
-  const code = document.getElementById("syncSessionCode").value.trim();
-  const pass = document.getElementById("syncPassword").value.trim();
-  const user = document.getElementById("syncUsername").value.trim();
-  
-  if (!code || !user || !pass) {
-    uiAlert("Veuillez remplir le code de session, le code d'accès et votre nom.");
-    return;
+/* ---------- Kit Liaison Écoles -> 6e ---------- */
+const DEFAULT_LIAISON_SCHOOLS = [
+  "École de Gençay",
+  "École de Saint-Maurice-la-Clouère",
+  "École de Magné",
+  "École de Brion",
+  "École de Champagné-Saint-Hilaire"
+];
+
+function parseLiaisonSchoolsList(raw) {
+  const list = String(raw || "").split(/[,;\n]+/).map(s => s.trim()).filter(Boolean);
+  return list.length ? list : [...DEFAULT_LIAISON_SCHOOLS];
+}
+
+function buildLiaisonWorkbook(schools = DEFAULT_LIAISON_SCHOOLS, XLSXLib = (typeof XLSX !== "undefined" ? XLSX : null)) {
+  if (!XLSXLib) throw new Error("Bibliothèque Excel indisponible.");
+  const wb = XLSXLib.utils.book_new();
+  const headers = [
+    "École d'origine",
+    "Nom",
+    "Prénom",
+    "Né(e) le",
+    "INE",
+    "Sexe",
+    "Niveau scolaire",
+    "Projet d'accompagnement",
+    "LV2 / Bilangue",
+    "CHAM / Options",
+    "Comportement",
+    "Profil pédagogique",
+    "Sensible",
+    "À séparer de",
+    "À regrouper avec",
+    "Observation liaison"
+  ];
+
+  const guideRows = [
+    ["Kit Liaison CM2 -> 6e — Mode d'emploi pour les écoles du secteur"],
+    [`Établissement : ${establishmentLabel(currentEstablishment)}`],
+    [""],
+    ["1. Remplissez l'onglet correspondant à votre école (1 ligne par élève de CM2 entrant en 6e)."],
+    ["2. Valeurs attendues :"],
+    ["   - Né(e) le : JJ/MM/AAAA (ex. 14/05/2015)"],
+    ["   - Sexe : F ou M"],
+    ["   - Niveau scolaire : Bon | Moyen | Faible"],
+    ["   - Projet d'accompagnement : PAP, PPRE, PAI, ULIS, AESH (séparés par une virgule si cumul)"],
+    ["   - Comportement : Neutre | À surveiller | Perturbateur"],
+    ["   - Profil pédagogique : Autonome | Fragile | Moteur | Besoin de cadre"],
+    ["   - Sensible : Oui (ou laisser vide)"],
+    ["   - À séparer de / À regrouper avec : NOM Prénom d'un camarade (séparer par ; s'il y en a plusieurs)"],
+    [""],
+    ["3. Enregistrez le fichier et transmettez-le à la direction du collège pour fusion automatique dans le niveau 6e."]
+  ];
+  const wsGuide = XLSXLib.utils.aoa_to_sheet(guideRows);
+  wsGuide["!cols"] = [{ wch: 105 }];
+  XLSXLib.utils.book_append_sheet(wb, wsGuide, "Mode d'emploi");
+
+  schools.forEach((school, idx) => {
+    const rows = [headers];
+    if (idx === 0) {
+      rows.push([
+        school,
+        "EXEMPLE (à effacer)",
+        "Camille",
+        "14/05/2015",
+        "",
+        "F",
+        "Bon",
+        "PAP",
+        "",
+        "CHAM",
+        "Neutre",
+        "Autonome",
+        "",
+        "",
+        "",
+        "Ligne d'exemple ignorée automatiquement à l'import"
+      ]);
+    }
+    for (let r = 0; r < 30; r++) {
+      rows.push([school, "", "", "", "", "", "", "", "", "", "", "", "", "", "", ""]);
+    }
+    const ws = XLSXLib.utils.aoa_to_sheet(rows);
+    ws["!cols"] = headers.map(h => ({ wch: Math.max(14, h.length + 3) }));
+    const cleanTab = `6e - ${school}`.replace(/[\\/?*[\]:]/g, " ").trim().slice(0, 31);
+    XLSXLib.utils.book_append_sheet(wb, ws, cleanTab || `6e Ecole ${idx + 1}`);
+  });
+  return wb;
+}
+
+function downloadLiaisonExcelWorkbook() {
+  const raw = document.getElementById("liaisonSchoolsInput")?.value || "";
+  const schools = parseLiaisonSchoolsList(raw);
+  const wb = buildLiaisonWorkbook(schools);
+  XLSX.writeFile(wb, `${exportPrefix()}fiche_navette_liaison_ecoles_6e.xlsx`);
+  toast("Classeur navette multi-écoles téléchargé.");
+}
+
+function buildStandaloneLiaisonHtml(schools = DEFAULT_LIAISON_SCHOOLS) {
+  const estTitle = establishmentLabel(currentEstablishment);
+  const schoolsJson = JSON.stringify(schools).replace(/</g, "\\u003c");
+  return `<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Fiche navette Liaison CM2 → 6e — ${escapeHtml(estTitle)}</title>
+<style>
+  :root { --bg:#f7f5f0; --card:#ffffff; --ink:#1c2430; --soft:#5b6472; --line:#d8d4ca; --accent:#1d4ed8; --bad:#b91c1c; --ok:#15803d; }
+  * { box-sizing:border-box; }
+  body { margin:0; font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif; background:var(--bg); color:var(--ink); padding:20px; }
+  .wrap { max-width:1280px; margin:0 auto; }
+  header { background:var(--card); border:1px solid var(--line); border-radius:12px; padding:18px 22px; margin-bottom:16px; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:12px; }
+  h1 { font-size:20px; margin:4px 0; }
+  .kicker { font-size:12px; text-transform:uppercase; letter-spacing:.06em; color:var(--accent); font-weight:700; }
+  .bar { background:var(--card); border:1px solid var(--line); border-radius:12px; padding:14px 18px; margin-bottom:14px; display:flex; flex-wrap:wrap; gap:12px; align-items:end; }
+  label { display:block; font-size:12px; font-weight:600; color:var(--soft); margin-bottom:4px; }
+  input, select { padding:7px 9px; border:1px solid var(--line); border-radius:6px; font-size:13px; color:var(--ink); background:#fff; }
+  button { padding:8px 14px; border-radius:7px; border:1px solid var(--line); background:#fff; cursor:pointer; font-weight:600; font-size:13px; }
+  button.primary { background:var(--accent); color:#fff; border-color:var(--accent); }
+  button.danger { color:var(--bad); }
+  .table-wrap { background:var(--card); border:1px solid var(--line); border-radius:12px; overflow:auto; }
+  table { width:100%; border-collapse:collapse; min-width:1180px; }
+  th, td { border-bottom:1px solid var(--line); padding:6px; text-align:left; font-size:12.5px; }
+  th { background:#f0ede6; font-weight:700; color:var(--ink); position:sticky; top:0; }
+  td input, td select { width:100%; padding:5px 6px; font-size:12.5px; }
+  .status { font-size:12.5px; color:var(--ok); font-weight:600; margin-left:auto; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div>
+      <div class="kicker">${escapeHtml(estTitle)}</div>
+      <h1>Fiche navette Liaison CM2 → 6e (formulaire hors-ligne)</h1>
+      <div style="font-size:13px;color:var(--soft)">Vos saisies sont mémorisées automatiquement dans ce navigateur. Une fois la liste terminée, cliquez sur « Exporter le retour pour le collège (.json) ».</div>
+    </div>
+  </header>
+  <div class="bar">
+    <div>
+      <label for="schoolSel">École primaire</label>
+      <select id="schoolSel"></select>
+    </div>
+    <div>
+      <label for="customSchool">Ou autre nom d'école</label>
+      <input type="text" id="customSchool" placeholder="facultatif">
+    </div>
+    <button type="button" id="addRowBtn">+ Ajouter un élève</button>
+    <button type="button" id="importJsonBtn">Reprendre un fichier (.json)</button>
+    <input type="file" id="importJsonInput" accept=".json" hidden>
+    <button type="button" class="primary" id="exportJsonBtn">Exporter le retour pour le collège (.json)</button>
+    <span class="status" id="statusMsg">Prêt</span>
+  </div>
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th style="width:125px">NOM</th>
+          <th style="width:115px">Prénom</th>
+          <th style="width:105px">Né(e) le</th>
+          <th style="width:105px">INE (facult.)</th>
+          <th style="width:66px">Sexe</th>
+          <th style="width:95px">Niveau scol.</th>
+          <th style="width:120px">Dispositifs</th>
+          <th style="width:115px">Options 6e</th>
+          <th style="width:110px">Comportement</th>
+          <th style="width:115px">Profil</th>
+          <th style="width:65px">Sensible</th>
+          <th style="width:130px">À séparer de</th>
+          <th style="width:130px">À regrouper avec</th>
+          <th style="width:150px">Observation</th>
+          <th style="width:44px"></th>
+        </tr>
+      </thead>
+      <tbody id="rowsBody"></tbody>
+    </table>
+  </div>
+</div>
+<script>
+(function(){
+  const SCHOOLS = ${schoolsJson};
+  const LS_KEY = "liaison_cm2_6e_brouillon_v1";
+  const schoolSel = document.getElementById("schoolSel");
+  const customSchool = document.getElementById("customSchool");
+  const tbody = document.getElementById("rowsBody");
+  const statusMsg = document.getElementById("statusMsg");
+  SCHOOLS.forEach(s => { const o = document.createElement("option"); o.value = s; o.textContent = s; schoolSel.appendChild(o); });
+
+  let rows = [];
+  function activeSchool() { return customSchool.value.trim() || schoolSel.value || "École primaire"; }
+  function emptyRow() {
+    return { nom:"", prenom:"", dob:"", ine:"", sexe:"F", academic:"moyen", acc:"", options:"", behaviour:"0", profile:"", priority:false, separate:"", together:"", note:"" };
   }
-  connectCollaborativeServer(url, code, pass, user);
-};
-
-document.getElementById("leaveSyncBtn").onclick = () => {
-  if (ws) ws.close();
-};
-
-document.getElementById("savePasswordsBtn").onclick = () => {
-  if (!ws || ws.readyState !== 1) return;
-  const passwords = {
-    guru: document.getElementById("pwGuru").value.trim(),
-    reader: document.getElementById("pwReader").value.trim(),
-    'vie-scolaire': document.getElementById("pwVieScolaire").value.trim(),
-    '6e': document.getElementById("pw6e").value.trim(),
-    '5e': document.getElementById("pw5e").value.trim(),
-    '4e': document.getElementById("pw4e").value.trim(),
-    '3e': document.getElementById("pw3e").value.trim()
+  function saveDraft() {
+    try {
+      localStorage.setItem(LS_KEY, JSON.stringify({ school: schoolSel.value, customSchool: customSchool.value, rows }));
+      statusMsg.textContent = "Brouillon enregistré (" + rows.filter(r => r.nom.trim()).length + " élève(s))";
+    } catch (_) {}
+  }
+  function esc(v) { return String(v || "").replace(/[&<>"']/g, c => ({ "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;", "'":"&#39;" }[c])); }
+  function render() {
+    tbody.innerHTML = rows.map((r, i) => \`<tr data-i="\${i}">
+      <td><input data-k="nom" value="\${esc(r.nom)}" placeholder="NOM"></td>
+      <td><input data-k="prenom" value="\${esc(r.prenom)}" placeholder="Prénom"></td>
+      <td><input data-k="dob" value="\${esc(r.dob)}" placeholder="JJ/MM/AAAA"></td>
+      <td><input data-k="ine" value="\${esc(r.ine)}" placeholder="123456789AB"></td>
+      <td><select data-k="sexe"><option value="F" \${r.sexe==="F"?"selected":""}>F</option><option value="M" \${r.sexe==="M"?"selected":""}>M</option></select></td>
+      <td><select data-k="academic"><option value="" \${!r.academic?"selected":""}>—</option><option value="bon" \${r.academic==="bon"?"selected":""}>Bon</option><option value="moyen" \${r.academic==="moyen"?"selected":""}>Moyen</option><option value="faible" \${r.academic==="faible"?"selected":""}>Faible</option></select></td>
+      <td><input data-k="acc" value="\${esc(r.acc)}" placeholder="PAP, ULIS, AESH..."></td>
+      <td><input data-k="options" value="\${esc(r.options)}" placeholder="CHAM, Bilangue..."></td>
+      <td><select data-k="behaviour"><option value="0" \${r.behaviour==="0"?"selected":""}>Neutre</option><option value="1" \${r.behaviour==="1"?"selected":""}>À surveiller</option><option value="2" \${r.behaviour==="2"?"selected":""}>Perturbateur</option></select></td>
+      <td><select data-k="profile"><option value="" \${!r.profile?"selected":""}>—</option><option value="autonome" \${r.profile==="autonome"?"selected":""}>Autonome</option><option value="fragile" \${r.profile==="fragile"?"selected":""}>Fragile</option><option value="moteur" \${r.profile==="moteur"?"selected":""}>Moteur</option><option value="cadre" \${r.profile==="cadre"?"selected":""}>Besoin de cadre</option></select></td>
+      <td style="text-align:center"><input type="checkbox" data-k="priority" \${r.priority?"checked":""} style="width:auto"></td>
+      <td><input data-k="separate" value="\${esc(r.separate)}" placeholder="NOM Prénom"></td>
+      <td><input data-k="together" value="\${esc(r.together)}" placeholder="NOM Prénom"></td>
+      <td><input data-k="note" value="\${esc(r.note)}" placeholder="Remarque..."></td>
+      <td><button type="button" class="danger" data-del="\${i}" title="Supprimer">✕</button></td>
+    </tr>\`).join("");
+  }
+  tbody.addEventListener("input", e => {
+    const tr = e.target.closest("tr[data-i]");
+    if (!tr) return;
+    const r = rows[+tr.dataset.i];
+    const k = e.target.dataset.k;
+    if (!r || !k) return;
+    r[k] = e.target.type === "checkbox" ? e.target.checked : (k === "nom" ? e.target.value.toUpperCase() : e.target.value);
+    saveDraft();
+  });
+  tbody.addEventListener("click", e => {
+    const btn = e.target.closest("[data-del]");
+    if (!btn) return;
+    rows.splice(+btn.dataset.del, 1);
+    if (!rows.length) rows.push(emptyRow());
+    render();
+    saveDraft();
+  });
+  schoolSel.onchange = saveDraft;
+  customSchool.oninput = saveDraft;
+  document.getElementById("addRowBtn").onclick = () => { rows.push(emptyRow()); render(); saveDraft(); };
+  document.getElementById("exportJsonBtn").onclick = () => {
+    const clean = rows.filter(r => r.nom && r.nom.trim());
+    if (!clean.length) { alert("Saisissez au moins un élève avant d'exporter."); return; }
+    const school = activeSchool();
+    const payload = { _type: "liaison-ecole-6e", version: 1, school, exportedAt: new Date().toISOString(), students: clean };
+    const blob = new Blob([JSON.stringify(payload, null, 2)], { type: "application/json;charset=utf-8" });
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(blob);
+    a.download = "retour_liaison_6e_" + school.toLowerCase().normalize("NFD").replace(/[\\u0300-\\u036f]/g, "").replace(/[^a-z0-9]+/g, "_") + ".json";
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 1000);
   };
-  apiFetch(`/api/session/${encodeURIComponent(currentSessionCode)}/passwords`, {
-    method: "PUT",
-    body: { passwords }
-  }).then(payload => {
-    securityFlags = payload.security || { defaultPasswordsActive: false };
-    currentPasswords = null;
-    ["pwGuru","pwReader","pwVieScolaire","pw6e","pw5e","pw4e","pw3e"].forEach(id => document.getElementById(id).value = "");
-    renderGuruDashboard();
-    toast("Codes d'accès mis à jour sur le serveur.");
-  }).catch(err => uiAlert(err.message || "Mise à jour impossible."));
-};
+  document.getElementById("importJsonBtn").onclick = () => document.getElementById("importJsonInput").click();
+  document.getElementById("importJsonInput").onchange = e => {
+    const f = e.target.files[0]; e.target.value = "";
+    if (!f) return;
+    const reader = new FileReader();
+    reader.onload = ev => {
+      try {
+        const data = JSON.parse(ev.target.result);
+        if (data && Array.isArray(data.students)) {
+          if (data.school) {
+            if (SCHOOLS.includes(data.school)) { schoolSel.value = data.school; customSchool.value = ""; }
+            else customSchool.value = data.school;
+          }
+          rows = data.students.map(s => Object.assign(emptyRow(), s));
+          if (!rows.length) rows.push(emptyRow());
+          render(); saveDraft();
+        }
+      } catch (_) { alert("Fichier JSON illisible."); }
+    };
+    reader.readAsText(f);
+  };
 
-document.getElementById("guru2faToggleBtn").onclick = () => {
-  apiFetch(`/api/session/${encodeURIComponent(currentSessionCode)}/2fa/setup`, {
-    method: "POST"
-  }).then(res => {
-    document.getElementById("guru2faSecret").textContent = res.secret;
-    // QR code généré localement : le secret ne quitte pas le navigateur.
-    const qr = qrcode(0, "M");
-    qr.addData(res.otpauthUrl);
-    qr.make();
-    document.getElementById("guru2faQr").src = qr.createDataURL(4, 2);
-    document.getElementById("guru2faQr").alt = "QR code à scanner avec l'application d'authentification";
-    document.getElementById("guru2faSetupArea").classList.remove("hidden");
-  }).catch(err => {
-    toast("Erreur d'initialisation 2FA : " + err.message);
+  try {
+    const saved = JSON.parse(localStorage.getItem(LS_KEY) || "null");
+    if (saved && Array.isArray(saved.rows) && saved.rows.length) {
+      if (saved.school && SCHOOLS.includes(saved.school)) schoolSel.value = saved.school;
+      if (saved.customSchool) customSchool.value = saved.customSchool;
+      rows = saved.rows;
+    }
+  } catch (_) {}
+  if (!rows.length) { for (let i = 0; i < 8; i++) rows.push(emptyRow()); }
+  render();
+})();
+</script>
+</body>
+</html>`;
+}
+
+function downloadLiaisonHtmlForm() {
+  const raw = document.getElementById("liaisonSchoolsInput")?.value || "";
+  const schools = parseLiaisonSchoolsList(raw);
+  const html = buildStandaloneLiaisonHtml(schools);
+  const blob = new Blob([html], { type: "text/html;charset=utf-8" });
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = `${exportPrefix()}Formulaire_liaison_CM2_6e_hors_ligne.html`;
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+  toast("Formulaire web hors-ligne téléchargé.");
+}
+
+function mergeLiaisonPayloads(items = []) {
+  const targetLevel = "6e";
+  const currentList = (state.studentsByLevel[targetLevel] || []).map(s => ({ ...s }));
+  const bhavBucket = state.behaviour[targetLevel] = state.behaviour[targetLevel] || {};
+  const metaBucket = state.studentMeta[targetLevel] = state.studentMeta[targetLevel] || {};
+  const pendingRelations = [];
+  const schools = new Set();
+  let added = 0, updated = 0, filesProcessed = 0;
+
+  items.forEach(item => {
+    if (!item) return;
+    if (item.kind === "json" && item.data && item.data._type === "liaison-ecole-6e" && Array.isArray(item.data.students)) {
+      filesProcessed++;
+      const school = String(item.data.school || item.name || "École primaire").trim();
+      if (school) schools.add(school);
+      item.data.students.forEach(raw => {
+        const nom = String(raw.nom || "").trim().toUpperCase();
+        if (!nom || norm(nom).startsWith("EXEMPLE")) return;
+        const optRaw = String(raw.options || "").trim();
+        const optUpper = norm(optRaw);
+        const student = {
+          nom,
+          prenom: String(raw.prenom || "").trim(),
+          dob: formatBirthDate(raw.dob),
+          ine: normalizeIne(raw.ine),
+          sexe: norm(raw.sexe).startsWith("M") || norm(raw.sexe).startsWith("G") ? "M" : "F",
+          origine: String(raw.origine || school).trim(),
+          acc: String(raw.acc || "").trim(),
+          lv2: optUpper.includes("ALLEMAND") ? "ALLEMAND" : (optUpper.includes("ESPAGNOL") ? "ESPAGNOL" : (optUpper.includes("BILANGUE") ? "BILANGUE" : "")),
+          latin: optUpper.includes("LATIN") ? "LATIN" : "",
+          cham: optUpper.includes("CHAM") ? "CHAM" : "",
+          chorale: optUpper.includes("CHORALE") || optUpper.includes("CHANT") ? "CHANT CHORAL COLLECT" : "",
+          options: optRaw
+        };
+        const idx = findMatchingStudentIndex(currentList, student);
+        let refStudent = student;
+        if (idx >= 0) {
+          const prev = currentList[idx];
+          refStudent = {
+            ...prev,
+            ...student,
+            dob: student.dob || prev.dob || "",
+            ine: student.ine || prev.ine || "",
+            origine: student.origine || prev.origine || "",
+            acc: student.acc || prev.acc || ""
+          };
+          currentList[idx] = refStudent;
+          updated++;
+        } else {
+          currentList.push(refStudent);
+          added++;
+        }
+        const key = skey(refStudent);
+        const bVal = parseImportedBehaviour(raw.behaviour);
+        if (bVal) bhavBucket[key] = bVal;
+        const academic = parseImportedAcademic(raw.academic);
+        const profile = parseImportedProfile(raw.profile) || (["autonome","fragile","moteur","cadre"].includes(raw.profile) ? raw.profile : "");
+        const priority = typeof raw.priority === "boolean" ? raw.priority : parseImportedBool(raw.priority);
+        const note = String(raw.note || "").trim();
+        metaBucket[key] = Object.assign({ priority: false, note: "", profile: "", academic: "" }, metaBucket[key] || {}, {
+          ...(academic ? { academic } : {}),
+          ...(profile ? { profile } : {}),
+          ...(priority ? { priority: true } : {}),
+          ...(note ? { note } : {})
+        });
+        if (raw.separate) pendingRelations.push({ student: refStudent, type: "separate", rawTargets: raw.separate });
+        if (raw.together) pendingRelations.push({ student: refStudent, type: "together", rawTargets: raw.together });
+      });
+    } else if (item.kind === "workbook" && item.wb) {
+      filesProcessed++;
+      const { imported } = readStudentsWorkbook(item.wb, { forceLevel: targetLevel, defaultOriginFromSheet: true });
+      const incoming = imported.studentsByLevel[targetLevel] || [];
+      incoming.forEach(student => {
+        if (student.origine) schools.add(student.origine);
+        const origKey = skey(student);
+        const idx = findMatchingStudentIndex(currentList, student);
+        let refStudent = student;
+        if (idx >= 0) {
+          const prev = currentList[idx];
+          refStudent = {
+            ...prev,
+            ...student,
+            dob: student.dob || prev.dob || "",
+            ine: student.ine || prev.ine || "",
+            origine: student.origine || prev.origine || "",
+            acc: student.acc || prev.acc || ""
+          };
+          currentList[idx] = refStudent;
+          updated++;
+        } else {
+          currentList.push(refStudent);
+          added++;
+        }
+        const finalKey = skey(refStudent);
+        if (imported.behaviour?.[targetLevel]?.[origKey]) {
+          bhavBucket[finalKey] = imported.behaviour[targetLevel][origKey];
+        }
+        const incMeta = imported.studentMeta?.[targetLevel]?.[origKey];
+        if (incMeta) {
+          metaBucket[finalKey] = Object.assign({ priority: false, note: "", profile: "", academic: "" }, metaBucket[finalKey] || {},
+            Object.fromEntries(Object.entries(incMeta).filter(([, v]) => v !== "" && v != null && v !== false))
+          );
+          if (incMeta.priority) metaBucket[finalKey].priority = true;
+        }
+      });
+      // Re-extraire les colonnes relationnelles brutes sur l'ensemble consolidé (permet les relations inter-écoles)
+      item.wb.SheetNames.forEach(sh => {
+        if (["MODE D'EMPLOI","MODE D EMPLOI","A LIRE","LEGENDE","NOTICE"].some(x => norm(sh).includes(x))) return;
+        const XLSXLib = item.XLSXLib || (typeof XLSX !== "undefined" ? XLSX : null);
+        if (!XLSXLib) return;
+        const rows = XLSXLib.utils.sheet_to_json(item.wb.Sheets[sh], { defval: "" });
+        rows.forEach(r => {
+          const nom = col(r, "Nom");
+          if (!nom || norm(nom) === "NOM" || norm(nom).startsWith("EXEMPLE")) return;
+          const prenom = col(r, "Prénom", "Prenom");
+          const dob = formatBirthDate(rawCol(r, "Né(e) le", "Ne(e) le", "Date de naissance", "Naissance"));
+          const ine = normalizeIne(col(r, "INE", "Identifiant national", "SIECLE"));
+          const origine = col(r, "École d'origine", "Ecole d'origine", "École", "Ecole", "Classe", "Origine");
+          const idx = findMatchingStudentIndex(currentList, { nom, prenom, dob, ine, origine });
+          if (idx < 0) return;
+          const refStudent = currentList[idx];
+          const sepRaw = col(r, "À séparer", "A separer", "Séparer de", "Separer de");
+          const togRaw = col(r, "À regrouper", "A regrouper", "Regrouper avec");
+          if (sepRaw) pendingRelations.push({ student: refStudent, type: "separate", rawTargets: sepRaw });
+          if (togRaw) pendingRelations.push({ student: refStudent, type: "together", rawTargets: togRaw });
+        });
+      });
+    }
   });
-};
 
-document.getElementById("guru2faValidateBtn").onclick = () => {
-  const secret = document.getElementById("guru2faSecret").textContent;
-  const code = document.getElementById("guru2faValidationCode").value.trim();
-  if (!code) {
-    uiAlert("Veuillez saisir le code OTP.");
-    return;
+  state.studentsByLevel[targetLevel] = currentList;
+  if (!state.config[targetLevel]) state.config[targetLevel] = defaultConfig(targetLevel);
+  delete state.resultByLevel[targetLevel];
+  if (state.level === targetLevel) state.result = null;
+
+  const beforeRelCount = relationsOf(targetLevel).length;
+  const resolved = resolveInlineRelationPairs(currentList, pendingRelations, relationsOf(targetLevel));
+  state.relations[targetLevel] = resolved.relations;
+  const relationsCreated = Math.max(0, resolved.relations.length - beforeRelCount);
+
+  return {
+    level: targetLevel,
+    filesProcessed,
+    total6e: currentList.length,
+    added,
+    updated,
+    relationsCreated,
+    unresolvedRelations: resolved.unresolved,
+    schools: [...schools]
+  };
+}
+
+async function handleLiaisonFilesSelected(fileList) {
+  const files = Array.from(fileList || []);
+  if (!files.length) return;
+  const payloads = [];
+  for (const file of files) {
+    const lower = file.name.toLowerCase();
+    if (lower.endsWith(".json")) {
+      const text = await file.text();
+      const data = JSON.parse(text);
+      payloads.push({ kind: "json", data, name: file.name });
+    } else {
+      const buf = await file.arrayBuffer();
+      const wb = XLSX.read(new Uint8Array(buf), { type: "array", cellDates: true });
+      payloads.push({ kind: "workbook", wb, name: file.name });
+    }
   }
-  apiFetch(`/api/session/${encodeURIComponent(currentSessionCode)}/2fa/enable`, {
-    method: "POST",
-    body: { secret, code }
-  }).then(res => {
-    toast("Double authentification activee avec succes !");
-    document.getElementById("guru2faValidationCode").value = "";
-    securityFlags = res.security || securityFlags;
-    processSessionPayload({ security: securityFlags });
-  }).catch(err => {
-    uiAlert("Code incorrect ou erreur d'activation : " + err.message);
-  });
-};
-
-document.getElementById("guru2faDisableBtn").onclick = () => {
-  const code = document.getElementById("guru2faDisableCode").value.trim();
-  if (!code) {
-    uiAlert("Saisissez le code OTP actuel pour desactiver la 2FA.");
-    return;
+  const rep = mergeLiaisonPayloads(payloads);
+  const host = document.getElementById("liaisonMergeReport");
+  if (host) {
+    host.classList.add("show");
+    host.innerHTML = `<h3>Fusion Liaison Écoles → 6e effectuée</h3>
+      <div class="import-report-grid">
+        <div class="import-chip"><b>${escapeHtml(rep.filesProcessed)}</b>fichier(s) école(s)</div>
+        <div class="import-chip"><b>${escapeHtml(rep.added)}</b>élève(s) ajouté(s)</div>
+        <div class="import-chip"><b>${escapeHtml(rep.updated)}</b>doublon(s) consolidé(s)</div>
+        <div class="import-chip"><b>${escapeHtml(rep.total6e)}</b>futurs 6e au total</div>
+        <div class="import-chip"><b>${escapeHtml(rep.relationsCreated)}</b>contrainte(s) relationnelle(s)</div>
+      </div>
+      <div class="import-issues">
+        ${rep.schools.length ? `<div class="import-issue">Écoles fusionnées : ${escapeHtml(rep.schools.join(", "))}</div>` : ""}
+        ${rep.unresolvedRelations.length ? `<div class="import-issue warn">Noms non résolus dans les contraintes : ${escapeHtml(rep.unresolvedRelations.slice(0, 10).join(" ; "))}</div>` : `<div class="import-issue">Toutes les contraintes relationnelles ont été associées.</div>`}
+      </div>`;
   }
-  apiFetch(`/api/session/${encodeURIComponent(currentSessionCode)}/2fa/disable`, {
-    method: "POST",
-    body: { code }
-  }).then(res => {
-    toast("Double authentification desactivee.");
-    document.getElementById("guru2faDisableCode").value = "";
-    securityFlags = res.security || securityFlags;
-    processSessionPayload({ security: securityFlags });
-  }).catch(err => {
-    uiAlert("Code incorrect ou erreur : " + err.message);
-  });
-};
-
-document.getElementById("refreshAuditBtn").onclick = refreshAuditLog;
-document.getElementById("idleReconnectBtn").onclick = unlockToPortal;
-document.getElementById("globalStudentSearch").oninput = () => render(false);
-
-// Fermer les fenêtres d'édition globales
-document.getElementById("closeGlobalStudentsEditorBtn").onclick = () => closeGlobalStudentsEditor();
-document.getElementById("closeGlobalStudentsEditorBtn2").onclick = () => closeGlobalStudentsEditor();
-
-/* ---------- events ---------- */
-bindDrop("dropStudents","students");
-bindDrop("dropStructure","structure");
-document.getElementById("demoBtn").onclick=loadDemo;
-document.getElementById("templateStudentsBtn").onclick=downloadStudentsTemplate;
-document.getElementById("templateStructureBtn").onclick=downloadStructureTemplate;
-document.getElementById("addCustomOptionBtn").onclick=addCustomOption;
-document.getElementById("customOptionInput").addEventListener("keydown",e=>{if(e.key==="Enter"){e.preventDefault();addCustomOption();}});
-document.getElementById("genBtn").onclick=()=>{state.seed=1;compute();};
-document.getElementById("rerunBtn").onclick=()=>{state.seed=(state.seed*1103515245+12345)>>>0||1;compute();};
-document.getElementById("rebalanceUnlockedBtn").onclick=()=>{
-  if(state.readOnly)return;
-  state.seed=(state.seed*1664525+1013904223)>>>0||1;
-  compute();
-  toast("Rééquilibrage des éléments non verrouillés lancé.");
-};
-document.getElementById("suggestBtn").onclick=()=>renderSuggestions();
-document.getElementById("simulationBtn").onclick=()=>setSimulationMode(!simulationMode);
-document.getElementById("applySimulationBtn").onclick=()=>{
-  simulationMode=false; simulationBackup=null; setSimulationMode(false);
-  autosave(); syncLevelToServer(); toast("Simulation appliquée et sauvegardée.");
-};
-document.getElementById("cancelSimulationBtn").onclick=()=>{
-  restoreCoreState(simulationBackup);
-  simulationMode=false; simulationBackup=null; setSimulationMode(false);
-  toast("Simulation annulée.");
-};
-
-document.getElementById("unlockBtn").onclick=()=>{
-  if (state.readOnly) return;
-  historyStack.pushState("Déverrouillage global");
-  if(state.locks[state.level])state.locks[state.level]={};
-  if(state.classLocks[state.level])state.classLocks[state.level]=[];
-  render(false);
-  syncLevelToServer();
-  toast("Tout déverrouillé");
-};
-
-document.getElementById("resetBtn").onclick=async ()=>{
-  if(!state.result || state.readOnly)return;
-  if(!(await uiConfirm(`Effacer la répartition pour ${state.level.replace('e','ème')} ?`)))return;
-  
-  historyStack.pushState("Remise à zéro");
-  delete state.resultByLevel[state.level]; state.result=null; state.seed=1;
-  document.getElementById("results").classList.add("hidden");
+  const dropSt = document.getElementById("dropStudents");
+  if (dropSt) {
+    dropSt.classList.add("loaded");
+    dropSt.querySelector(".fn").textContent = `Liaison 6e (${rep.total6e} élèves)`;
+  }
+  state.level = "6e";
+  openConfig();
   autosave();
-  syncLevelToServer();
-  toast("Répartition effacée");
-};
+  syncAllLevelsToServer();
+  toast(`Liaison 6e : ${rep.added} ajouté(s), ${rep.updated} consolidé(s).`);
+}
 
 function exportCsv() {
   const lvl = state.level;
@@ -7147,11 +6654,11 @@ function exportCsv() {
     return;
   }
 
-  let csvContent = "\ufeffClasse;Nom;Prenom;Sexe;Origine;LV2;Latin;CHAM;Chorale;Options\n";
+  let csvContent = "\ufeffClasse;Nom;Prenom;DateNaissance;INE;Sexe;Origine;Accompagnement;LV2;Latin;CHAM;Chorale;Options\n";
   res.classes.forEach(c => {
     c.ids.map(id => slist[id]).filter(Boolean).sort((a,b)=>a.nom.localeCompare(b.nom,'fr')).forEach(s => {
       const line = [
-        c.nom, s.nom, s.prenom, s.sexe, s.origine, s.lv2, s.latin, s.cham, s.chorale, s.options
+        c.nom, s.nom, s.prenom, s.dob || "", s.ine || "", s.sexe, s.origine, s.acc || "", s.lv2, s.latin, s.cham, s.chorale, s.options
       ].map(val => `"${String(safeSpreadsheetValue(val || '')).replace(/"/g, '""')}"`).join(";");
       csvContent += line + "\n";
     });
@@ -7167,34 +6674,11 @@ function exportCsv() {
   document.body.removeChild(a);
 }
 
-function exportXml() {
-  const lvl = state.level;
-  if (!lvl) return;
+function buildPronoteXml(lvl = state.level) {
+  if (!lvl) return "";
   const res = state.resultByLevel[lvl] || (lvl === state.level ? { classes: state.result || [] } : null);
   const slist = state.studentsByLevel[lvl] || [];
-  if (!res || !res.classes || !res.classes.length) {
-    toast("Aucune répartition générée à exporter");
-    return;
-  }
-
-  let xml = '<?xml version="1.0" encoding="UTF-8"?>\n<IMPORT_PRONOTE>\n  <ELEVES>\n';
-  res.classes.forEach(c => {
-    c.ids.map(id => slist[id]).filter(Boolean).sort((a,b)=>a.nom.localeCompare(b.nom,'fr')).forEach(s => {
-      xml += '    <ELEVE>\n';
-      xml += `      <NOM>${escapeXml(s.nom)}</NOM>\n`;
-      xml += `      <PRENOM>${escapeXml(s.prenom)}</PRENOM>\n`;
-      xml += `      <SEXE>${escapeXml(s.sexe)}</SEXE>\n`;
-      xml += `      <CLASSE>${escapeXml(c.nom)}</CLASSE>\n`;
-      xml += `      <ORIGINE>${escapeXml(s.origine)}</ORIGINE>\n`;
-      if (s.lv2) xml += `      <LV2>${escapeXml(s.lv2)}</LV2>\n`;
-      if (s.latin) xml += `      <LATIN>${escapeXml(s.latin)}</LATIN>\n`;
-      if (s.cham) xml += `      <CHAM>${escapeXml(s.cham)}</CHAM>\n`;
-      if (s.chorale) xml += `      <CHORALE>${escapeXml(s.chorale)}</CHORALE>\n`;
-      if (s.options) xml += `      <OPTIONS>${escapeXml(s.options)}</OPTIONS>\n`;
-      xml += '    </ELEVE>\n';
-    });
-  });
-  xml += '  </ELEVES>\n</IMPORT_PRONOTE>\n';
+  if (!res || !res.classes || !res.classes.length) return "";
 
   function escapeXml(unsafe) {
     return String(unsafe || '').replace(/[<>&'"]/g, c => {
@@ -7209,24 +6693,50 @@ function exportXml() {
     });
   }
 
+  let xml = '<?xml version="1.0" encoding="UTF-8"?>\n<IMPORT_PRONOTE>\n  <ELEVES>\n';
+  res.classes.forEach(c => {
+    c.ids.map(id => slist[id]).filter(Boolean).sort((a,b)=>a.nom.localeCompare(b.nom,'fr')).forEach(s => {
+      xml += '    <ELEVE>\n';
+      xml += `      <NOM>${escapeXml(s.nom)}</NOM>\n`;
+      xml += `      <PRENOM>${escapeXml(s.prenom)}</PRENOM>\n`;
+      if (s.dob) xml += `      <DATE_NAISS>${escapeXml(s.dob)}</DATE_NAISS>\n`;
+      if (s.ine) xml += `      <INE>${escapeXml(s.ine)}</INE>\n`;
+      xml += `      <SEXE>${escapeXml(s.sexe)}</SEXE>\n`;
+      xml += `      <CLASSE>${escapeXml(c.nom)}</CLASSE>\n`;
+      xml += `      <ORIGINE>${escapeXml(s.origine)}</ORIGINE>\n`;
+      if (s.acc) xml += `      <ACCOMPAGNEMENT>${escapeXml(s.acc)}</ACCOMPAGNEMENT>\n`;
+      if (s.lv2) xml += `      <LV2>${escapeXml(s.lv2)}</LV2>\n`;
+      if (s.latin) xml += `      <LATIN>${escapeXml(s.latin)}</LATIN>\n`;
+      if (s.cham) xml += `      <CHAM>${escapeXml(s.cham)}</CHAM>\n`;
+      if (s.chorale) xml += `      <CHORALE>${escapeXml(s.chorale)}</CHORALE>\n`;
+      if (s.options) xml += `      <OPTIONS>${escapeXml(s.options)}</OPTIONS>\n`;
+      xml += '    </ELEVE>\n';
+    });
+  });
+  xml += '  </ELEVES>\n</IMPORT_PRONOTE>\n';
+  return xml;
+}
+
+function exportXml() {
+  const xml = buildPronoteXml(state.level);
+  if (!xml) {
+    toast("Aucune répartition générée à exporter");
+    return;
+  }
   const blob = new Blob([xml], { type: 'application/xml;charset=utf-8;' });
   const url = URL.createObjectURL(blob);
   const a = document.createElement("a");
   a.href = url;
-  a.download = `Affectation_${lvl}_${new Date().toISOString().slice(0,10)}.xml`;
+  a.download = `Affectation_${state.level}_${new Date().toISOString().slice(0,10)}.xml`;
   document.body.appendChild(a);
   a.click();
   document.body.removeChild(a);
 }
 
-document.getElementById("exportBtn").onclick=exportXlsx;
-document.getElementById("exportCsvBtn").onclick=exportCsv;
-document.getElementById("exportXmlBtn").onclick=exportXml;
-document.getElementById("printBtn").onclick=()=>window.print();
-refreshSliderVals();
-
-window.togglePasswordVisibility = (id, btn) => {
+function togglePasswordVisibility(id, btn) {
+  if (!HAS_DOM) return;
   const input = document.getElementById(id);
+  if (!input) return;
   if (input.type === "password") {
     input.type = "text";
     btn.textContent = "🙈";
@@ -7234,10 +6744,10 @@ window.togglePasswordVisibility = (id, btn) => {
     input.type = "password";
     btn.textContent = "👁️";
   }
-};
+}
 
-// Fonctions du portail de connexion initial
 function showPortalError(msg) {
+  if (!HAS_DOM) return;
   const errDiv = document.getElementById("portalError");
   if (msg) {
     errDiv.textContent = msg;
@@ -7248,6 +6758,7 @@ function showPortalError(msg) {
 }
 
 function setPortalLoadingState(loading) {
+  if (!HAS_DOM) return;
   if (loading) {
     document.getElementById("portalForm").classList.add("hidden");
     document.getElementById("portalLoading").classList.remove("hidden");
@@ -7257,30 +6768,8 @@ function setPortalLoadingState(loading) {
   }
 }
 
-// Liaisons d'événements du portail
-document.getElementById("portalCreateBtn").onclick = createSessionFromPortal;
-document.getElementById("saveEstablishmentBtn").onclick = saveEstablishmentSettings;
-document.getElementById("purgeSessionBtn").onclick = purgeCurrentSession;
-document.querySelectorAll("#estLevels input").forEach(cb => cb.addEventListener("change", () => cb.closest(".tog").classList.toggle("on", cb.checked)));
-document.getElementById("accessCodesOkBtn").onclick = () => {
-  if (accessCodesMode === "change") submitAccessCodesChange();
-  else closeAccessCodes();
-};
-document.getElementById("accessCodesCopyBtn").onclick = () => {
-  if (!accessCodesShown) return;
-  navigator.clipboard.writeText(accessCodesText(accessCodesShown)).then(() => toast("Codes copiés."), () => toast("Copie impossible : notez les codes."));
-};
-document.getElementById("accessCodesDownloadBtn").onclick = () => {
-  if (!accessCodesShown) return;
-  const blob = new Blob([accessCodesText(accessCodesShown) + "\n"], { type: "text/plain;charset=utf-8" });
-  const a = document.createElement("a");
-  a.href = URL.createObjectURL(blob);
-  a.download = `codes_${currentSessionCode}.txt`;
-  a.click();
-  setTimeout(() => URL.revokeObjectURL(a.href), 1000);
-};
 function generateShareLinks() {
-  if (!currentSessionCode) return;
+  if (!HAS_DOM || !currentSessionCode) return;
   const base = window.location.origin + window.location.pathname;
   const container = document.getElementById("shareLinksList");
   const url = `${base}?session=${encodeURIComponent(currentSessionCode)}`;
@@ -7288,125 +6777,543 @@ function generateShareLinks() {
     <div style="background:var(--bg-soft);border:1px solid var(--line);border-radius:6px;padding:10px 12px;margin-bottom:4px;">
       <div style="display:flex;align-items:center;gap:8px;margin-bottom:8px;">
         <span style="font-weight:600;font-size:12.5px;">Lien commun (sans mot de passe)</span>
-        <input type="text" readonly value="${escapeHtml(url)}" style="flex:1;font-size:11px;border:none;background:transparent;outline:none;color:var(--ink-soft);" onclick="this.select()">
-        <button class="btn ghost" style="font-size:11px;padding:4px 8px;white-space:nowrap;" onclick="navigator.clipboard.writeText(${jsArg(url)}).then(()=>toast('Lien copié !'))">📋 Copier</button>
+        <input type="text" readonly data-select-share-url value="${escapeHtml(url)}" style="flex:1;font-size:11px;border:none;background:transparent;outline:none;color:var(--ink-soft);">
+        <button type="button" class="btn ghost" data-copy-share-url="${escapeHtml(url)}" style="font-size:11px;padding:4px 8px;white-space:nowrap;">📋 Copier</button>
       </div>
       <p style="font-size:11.5px;color:var(--ink-soft);margin:0;">Le mot de passe n'est jamais inclus dans le lien et n'est pas réaffiché après enregistrement.</p>
     </div>`;
+  const inp = container.querySelector("[data-select-share-url]");
+  if (inp) inp.onclick = () => inp.select();
+  const copyBtn = container.querySelector("[data-copy-share-url]");
+  if (copyBtn) copyBtn.onclick = () => navigator.clipboard.writeText(url).then(() => toast("Lien copié !"), () => toast("Copie impossible."));
 }
 
-document.getElementById("portalConnectBtn").onclick = () => {
-  showPortalError(null);
-  
-  const user = document.getElementById("portalUsername").value.trim();
-  const session = document.getElementById("portalSessionCode").value.trim();
-  const pass = document.getElementById("portalPassword").value.trim();
-  
-  if (!user || !session || !pass) {
-    showPortalError("Veuillez remplir votre nom, le code de session et le code d'accès.");
-    return;
+if (HAS_DOM) {
+  document.querySelectorAll("[data-toggle-pw]").forEach(btn => {
+    btn.addEventListener("click", () => togglePasswordVisibility(btn.dataset.togglePw, btn));
+  });
+  const regenShareBtn = document.getElementById("regenShareLinksBtn");
+  if (regenShareBtn) regenShareBtn.onclick = generateShareLinks;
+
+  document.getElementById("vSave").onclick=()=>{
+    if(!Object.keys(state.studentsByLevel).length){toast("Importez d'abord des élèves");return;}
+    const name=document.getElementById("vName").value.trim()||`Version du ${new Date().toLocaleDateString('fr-FR')}`;
+    const arr=loadVersions(); const snap=snapshot(name); snap.id=Date.now()+"";
+    arr.unshift(snap); saveVersions(arr);
+    document.getElementById("vName").value="";
+    renderVersions(); toast(LS?"Version enregistrée dans le navigateur":"Navigateur indisponible — utilisez l'export .json");
+    if(!LS)downloadJSON(snap);
+  };
+  document.getElementById("vSaveServer").onclick=saveVersionToServer;
+  document.getElementById("vExport").onclick=()=>{
+    if(!Object.keys(state.studentsByLevel).length){toast("Rien à exporter");return;}
+    const name=document.getElementById("vName").value.trim()||state.level||"classes";
+    downloadJSON(snapshot(name));
+  };
+  document.getElementById("vImportBtn").onclick=()=>document.getElementById("vImport").click();
+  document.getElementById("vImport").onchange=e=>{
+    const f=e.target.files[0]; if(!f)return;
+    const r=new FileReader(); r.onload=ev=>{try{restore(JSON.parse(ev.target.result));}catch(err){toast("Fichier .json illisible");}}; r.readAsText(f);
+    e.target.value="";
+  };
+  document.getElementById("compareBtn").onclick = renderVersionComparison;
+
+  openStudsBtn.onclick = () => {
+    if (!state.level) return;
+    document.getElementById("studentModalLevelTitle").textContent = state.level.replace('e', 'ème');
+    updateStudentModalPermissions();
+    renderStudentManagerList();
+    studOverlay.classList.add("active");
+  };
+  document.getElementById("closeStudentsModalBtn").onclick = closeStudentModal;
+  document.getElementById("closeStudentsModalBtn2").onclick = closeStudentModal;
+
+  document.getElementById("addRelationBtn").onclick=()=>{
+    if(!state.level||!canEditRelationsLevel(state.level))return;
+    const list=state.studentsByLevel[state.level]||[];
+    const a=list[+document.getElementById("relA").value];
+    const b=list[+document.getElementById("relB").value];
+    const type=document.getElementById("relType").value;
+    if(!a||!b||a===b){uiAlert("Choisissez deux élèves différents.");return;}
+    const rels=relationsOf(state.level);
+    const ka=skey(a), kb=skey(b);
+    if(rels.some(r=>((r.a===ka&&r.b===kb)||(r.a===kb&&r.b===ka))&&r.type===type)){toast("Contrainte déjà présente.");return;}
+    rels.push(type==="separate"?{a:ka,b:kb,type,since:currentSchoolYear()}:{a:ka,b:kb,type});
+    renderRelationsList(); renderBhavRelationsSummary(state.level); autosave(); syncRelationsToServer(state.level); if(state.result)render(false);
+  };
+
+  document.getElementById("exportMesententesBtn").onclick = exportMesententesRegister;
+  document.getElementById("importMesententesBtn").onclick = () => {
+    if (!Object.keys(state.studentsByLevel).length) { uiAlert("Importez d'abord la liste des élèves de cette année, puis reprenez le registre."); return; }
+    document.getElementById("importMesententesInput").click();
+  };
+  document.getElementById("importMesententesInput").onchange = (ev) => {
+    const file = ev.target.files[0];
+    ev.target.value = "";
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = e => {
+      try {
+        const wb = XLSX.read(new Uint8Array(e.target.result), { type: "array" });
+        const sheet = wb.Sheets["Mésententes"] || wb.Sheets[wb.SheetNames[0]];
+        importMesententesRegister(XLSX.utils.sheet_to_json(sheet, { defval: "" }));
+      } catch (err) {
+        uiAlert("Fichier illisible : utilisez un registre exporté par l'outil.");
+      }
+    };
+    reader.readAsArrayBuffer(file);
+  };
+
+  document.getElementById("bhavRelationsBtn").onclick=()=>{
+    const lvl = document.getElementById("bhavLevel").value || state.level;
+    if (!lvl || !(state.studentsByLevel[lvl] || []).length) {
+      toast("Aucun élève disponible pour ce niveau.");
+      return;
+    }
+    state.level = lvl;
+    if (state.resultByLevel[lvl]) loadLevel(lvl);
+    document.getElementById("studentModalLevelTitle").textContent = lvl.replace('e', 'ème');
+    updateStudentModalPermissions();
+    renderStudentManagerList();
+    studOverlay.classList.add("active");
+  };
+
+  document.getElementById("addStudentSubmitBtn").onclick = () => {
+    if (!state.level || state.readOnly) return;
+    
+    const nomInput = document.getElementById("addSName");
+    const prenomInput = document.getElementById("addSPrenom");
+    const sexeSelect = document.getElementById("addSSexe");
+    const origineInput = document.getElementById("addSOrigine");
+    const dobInput = document.getElementById("addSDob");
+    const ineInput = document.getElementById("addSIne");
+    const accInput = document.getElementById("addSAcc");
+    const optionsInput = document.getElementById("addSOptions");
+    
+    const nom = nomInput.value.trim().toUpperCase();
+    const prenom = prenomInput.value.trim();
+    
+    if (!nom || !prenom) {
+      uiAlert("Veuillez saisir le nom et le prénom de l'élève.");
+      return;
+    }
+    
+    const optionsVal = optionsInput.value.trim();
+    const optionsUpper = norm(optionsVal);
+    
+    const newStudent = {
+      nom, prenom,
+      dob: formatBirthDate(dobInput ? dobInput.value : ""),
+      ine: normalizeIne(ineInput ? ineInput.value : ""),
+      sexe: sexeSelect.value, origine: origineInput.value.trim().toUpperCase(),
+      acc: accInput.value.trim(),
+      lv2: optionsUpper.includes("ESPAGNOL") ? "ESPAGNOL" : (optionsUpper.includes("ALLEMAND") ? "ALLEMAND" : ""),
+      latin: optionsUpper.includes("LATIN") ? "LATIN" : "",
+      cham: optionsUpper.includes("CHAM") ? "CHAM" : "",
+      chorale: optionsUpper.includes("CHORALE") || optionsUpper.includes("CHANT") ? "CHORALE" : "",
+      options: optionsVal
+    };
+    
+    if (!state.studentsByLevel[state.level]) {
+      state.studentsByLevel[state.level] = [];
+    }
+    
+    state.studentsByLevel[state.level].push(newStudent);
+    setMeta(state.level,newStudent,{priority:false,profile:"",note:""});
+    
+    if (state.result && state.result.length > 0) {
+      const newIdx = state.studentsByLevel[state.level].length - 1;
+      state.result[0].ids.push(newIdx);
+      state.classes = classesFromConfig(state.level);
+      setEffectiveBinding(state.level, state.classes);
+      state.students = hydrate(state.level, state.binding, state.classes);
+    }
+    
+    nomInput.value = ""; prenomInput.value = ""; origineInput.value = ""; accInput.value = ""; optionsInput.value = "";
+    if (dobInput) dobInput.value = "";
+    if (ineInput) ineInput.value = "";
+    
+    renderStudentManagerList();
+    updateSrcInfo();
+    if (state.result) render(false);
+    autosave();
+    syncLevelToServer();
+    toast(`Élève ${nom} ${prenom} ajouté !`);
+  };
+
+  /* ---------- Gestion de la modale Kit Liaison Écoles -> 6e ---------- */
+  const liaisonOverlay = document.getElementById("liaisonModalOverlay");
+  const openLiaisonBtn = document.getElementById("openLiaisonModalBtn");
+  const closeLiaisonModal = () => liaisonOverlay?.classList.remove("active");
+  if (openLiaisonBtn && liaisonOverlay) {
+    openLiaisonBtn.onclick = () => liaisonOverlay.classList.add("active");
+    document.getElementById("closeLiaisonModalBtn").onclick = closeLiaisonModal;
+    document.getElementById("closeLiaisonModalBtn2").onclick = closeLiaisonModal;
+    document.getElementById("downloadLiaisonExcelBtn").onclick = downloadLiaisonExcelWorkbook;
+    document.getElementById("downloadLiaisonHtmlBtn").onclick = downloadLiaisonHtmlForm;
+    const lDrop = document.getElementById("liaisonDropzone");
+    const lInput = document.getElementById("liaisonFilesInput");
+    lDrop.onclick = () => lInput.click();
+    ["dragover", "dragenter"].forEach(evName => lDrop.addEventListener(evName, ev => { ev.preventDefault(); lDrop.classList.add("over"); }));
+    ["dragleave", "drop"].forEach(evName => lDrop.addEventListener(evName, ev => { ev.preventDefault(); lDrop.classList.remove("over"); }));
+    lDrop.addEventListener("drop", ev => {
+      if (ev.dataTransfer.files?.length) {
+        handleLiaisonFilesSelected(ev.dataTransfer.files).catch(err => uiAlert("Erreur d'import liaison : " + err.message));
+      }
+    });
+    lInput.onchange = () => {
+      if (lInput.files?.length) {
+        handleLiaisonFilesSelected(lInput.files).catch(err => uiAlert("Erreur d'import liaison : " + err.message));
+        lInput.value = "";
+      }
+    };
   }
-  
-  setPortalLoadingState(true);
-  
-  // Utiliser l'URL sauvegardée ou vide pour l'auto-détection
-  const url = (LS && LS.getItem("__cc_sync_url")) || "";
-  const otpInput = document.getElementById("portalOTP");
-  const otp = otpInput ? otpInput.value.trim() : "";
-  connectCollaborativeServer(url, session, pass, user, otp);
-};
 
-document.getElementById("portalBypassBtn").onclick = () => {
-  document.getElementById("startupPortal").classList.remove("active");
-  updateSaveIndicator("idle", SERVER_SYNC_ENABLED ? "Mode local" : "Mode local - serveur désactivé");
-  if (ws) ws.close();
-};
+  /* ---------- Gestion de la modale de synchro collaboratives ---------- */
+  const syncOverlay = document.getElementById("syncModalOverlay");
+  document.getElementById("openSyncBtn").onclick = () => {
+    if (LS) {
+      if (LS.getItem("__cc_sync_user")) document.getElementById("syncUsername").value = LS.getItem("__cc_sync_user");
+      if (LS.getItem("__cc_sync_session")) document.getElementById("syncSessionCode").value = LS.getItem("__cc_sync_session");
+      if (LS.getItem("__cc_sync_url")) document.getElementById("syncServerUrl").value = LS.getItem("__cc_sync_url");
+    }
+    if (!document.getElementById("syncServerUrl").value) {
+      document.getElementById("syncServerUrl").value = window.location.origin;
+    }
+    syncOverlay.classList.add("active");
+  };
 
-window.onload = () => {
-  const isLocalFile = window.location.protocol === 'file:';
-  const portalBypassBtn = document.getElementById("portalBypassBtn");
-
-  if (isLocalFile || !SERVER_SYNC_ENABLED) {
-    portalBypassBtn.classList.remove("hidden");
-  } else {
-    portalBypassBtn.classList.add("hidden");
+  function closeSyncModal() {
+    syncOverlay.classList.remove("active");
   }
+  document.getElementById("closeSyncModalBtn").onclick = closeSyncModal;
+  document.getElementById("cancelSyncBtn").onclick = closeSyncModal;
 
-  // Lire les paramètres URL (?session=, ?user=) pour pré-remplir le portail
-  // Le mot de passe n'est jamais transmis via l'URL — il doit être communiqué séparément
-  const urlParams = new URLSearchParams(window.location.search);
-  const urlSession = urlParams.get("session");
-  const urlUser = urlParams.get("user");
+  document.getElementById("connectSyncBtn").onclick = () => {
+    const url = document.getElementById("syncServerUrl").value.trim();
+    const code = document.getElementById("syncSessionCode").value.trim();
+    const pass = document.getElementById("syncPassword").value.trim();
+    const user = document.getElementById("syncUsername").value.trim();
+    
+    if (!code || !user || !pass) {
+      uiAlert("Veuillez remplir le code de session, le code d'accès et votre nom.");
+      return;
+    }
+    connectCollaborativeServer(url, code, pass, user);
+  };
 
-  // Pré-remplir les champs avec les données enregistrées en localStorage
-  if (LS) {
-    if (LS.getItem("__cc_sync_user")) document.getElementById("portalUsername").value = LS.getItem("__cc_sync_user");
-    if (LS.getItem("__cc_sync_session")) document.getElementById("portalSessionCode").value = LS.getItem("__cc_sync_session");
-  }
+  document.getElementById("leaveSyncBtn").onclick = () => {
+    if (ws) ws.close();
+  };
 
-  // Les paramètres URL ont la priorité sur le localStorage (sans jamais inclure le mot de passe)
-  if (urlSession) document.getElementById("portalSessionCode").value = urlSession;
-  if (urlUser) document.getElementById("portalUsername").value = urlUser;
+  document.getElementById("savePasswordsBtn").onclick = () => {
+    if (!ws || ws.readyState !== 1) return;
+    const passwords = {
+      guru: document.getElementById("pwGuru").value.trim(),
+      reader: document.getElementById("pwReader").value.trim(),
+      'vie-scolaire': document.getElementById("pwVieScolaire").value.trim(),
+      '6e': document.getElementById("pw6e").value.trim(),
+      '5e': document.getElementById("pw5e").value.trim(),
+      '4e': document.getElementById("pw4e").value.trim(),
+      '3e': document.getElementById("pw3e").value.trim()
+    };
+    apiFetch(`/api/session/${encodeURIComponent(currentSessionCode)}/passwords`, {
+      method: "PUT",
+      body: { passwords }
+    }).then(payload => {
+      securityFlags = payload.security || { defaultPasswordsActive: false };
+      currentPasswords = null;
+      ["pwGuru","pwReader","pwVieScolaire","pw6e","pw5e","pw4e","pw3e"].forEach(id => document.getElementById(id).value = "");
+      renderGuruDashboard();
+      toast("Codes d'accès mis à jour sur le serveur.");
+    }).catch(err => uiAlert(err.message || "Mise à jour impossible."));
+  };
 
-  if (LS) LS.removeItem("__cc_sync_password");
+  document.getElementById("guru2faToggleBtn").onclick = () => {
+    apiFetch(`/api/session/${encodeURIComponent(currentSessionCode)}/2fa/setup`, {
+      method: "POST"
+    }).then(res => {
+      document.getElementById("guru2faSecret").textContent = res.secret;
+      const qr = qrcode(0, "M");
+      qr.addData(res.otpauthUrl);
+      qr.make();
+      document.getElementById("guru2faQr").src = qr.createDataURL(4, 2);
+      document.getElementById("guru2faQr").alt = "QR code à scanner avec l'application d'authentification";
+      document.getElementById("guru2faSetupArea").classList.remove("hidden");
+    }).catch(err => {
+      toast("Erreur d'initialisation 2FA : " + err.message);
+    });
+  };
 
-  // Sans mot de passe stocké localement, le portail reste affiché actif.
-  if (isLocalFile || !SERVER_SYNC_ENABLED) {
+  document.getElementById("guru2faValidateBtn").onclick = () => {
+    const secret = document.getElementById("guru2faSecret").textContent;
+    const code = document.getElementById("guru2faValidationCode").value.trim();
+    if (!code) {
+      uiAlert("Veuillez saisir le code OTP.");
+      return;
+    }
+    apiFetch(`/api/session/${encodeURIComponent(currentSessionCode)}/2fa/enable`, {
+      method: "POST",
+      body: { secret, code }
+    }).then(res => {
+      toast("Double authentification activee avec succes !");
+      document.getElementById("guru2faValidationCode").value = "";
+      securityFlags = res.security || securityFlags;
+      processSessionPayload({ security: securityFlags });
+    }).catch(err => {
+      uiAlert("Code incorrect ou erreur d'activation : " + err.message);
+    });
+  };
+
+  document.getElementById("guru2faDisableBtn").onclick = () => {
+    const code = document.getElementById("guru2faDisableCode").value.trim();
+    if (!code) {
+      uiAlert("Saisissez le code OTP actuel pour desactiver la 2FA.");
+      return;
+    }
+    apiFetch(`/api/session/${encodeURIComponent(currentSessionCode)}/2fa/disable`, {
+      method: "POST",
+      body: { code }
+    }).then(res => {
+      toast("Double authentification desactivee.");
+      document.getElementById("guru2faDisableCode").value = "";
+      securityFlags = res.security || securityFlags;
+      processSessionPayload({ security: securityFlags });
+    }).catch(err => {
+      uiAlert("Code incorrect ou erreur : " + err.message);
+    });
+  };
+
+  document.getElementById("refreshAuditBtn").onclick = refreshAuditLog;
+  document.getElementById("idleReconnectBtn").onclick = unlockToPortal;
+  document.getElementById("globalStudentSearch").oninput = () => render(false);
+
+  document.getElementById("closeGlobalStudentsEditorBtn").onclick = () => closeGlobalStudentsEditor();
+  document.getElementById("closeGlobalStudentsEditorBtn2").onclick = () => closeGlobalStudentsEditor();
+
+  /* ---------- events ---------- */
+  bindDrop("dropStudents","students");
+  bindDrop("dropStructure","structure");
+  document.getElementById("demoBtn").onclick=loadDemo;
+  document.getElementById("templateStudentsBtn").onclick=downloadStudentsTemplate;
+  document.getElementById("templateStructureBtn").onclick=downloadStructureTemplate;
+  document.getElementById("addCustomOptionBtn").onclick=addCustomOption;
+  document.getElementById("customOptionInput").addEventListener("keydown",e=>{if(e.key==="Enter"){e.preventDefault();addCustomOption();}});
+  document.getElementById("genBtn").onclick=()=>{state.seed=1;compute();};
+  document.getElementById("rerunBtn").onclick=()=>{state.seed=(state.seed*1103515245+12345)>>>0||1;compute();};
+  document.getElementById("rebalanceUnlockedBtn").onclick=()=>{
+    if(state.readOnly)return;
+    state.seed=(state.seed*1664525+1013904223)>>>0||1;
+    compute();
+    toast("Rééquilibrage des éléments non verrouillés lancé.");
+  };
+  document.getElementById("suggestBtn").onclick=()=>renderSuggestions();
+  document.getElementById("simulationBtn").onclick=()=>setSimulationMode(!simulationMode);
+  document.getElementById("applySimulationBtn").onclick=()=>{
+    simulationMode=false; simulationBackup=null; setSimulationMode(false);
+    autosave(); syncLevelToServer(); toast("Simulation appliquée et sauvegardée.");
+  };
+  document.getElementById("cancelSimulationBtn").onclick=()=>{
+    restoreCoreState(simulationBackup);
+    simulationMode=false; simulationBackup=null; setSimulationMode(false);
+    toast("Simulation annulée.");
+  };
+
+  document.getElementById("unlockBtn").onclick=()=>{
+    if (state.readOnly) return;
+    historyStack.pushState("Déverrouillage global");
+    if(state.locks[state.level])state.locks[state.level]={};
+    if(state.classLocks[state.level])state.classLocks[state.level]=[];
+    render(false);
+    syncLevelToServer();
+    toast("Tout déverrouillé");
+  };
+
+  document.getElementById("resetBtn").onclick=async ()=>{
+    if(!state.result || state.readOnly)return;
+    if(!(await uiConfirm(`Effacer la répartition pour ${state.level.replace('e','ème')} ?`)))return;
+    
+    historyStack.pushState("Remise à zéro");
+    delete state.resultByLevel[state.level]; state.result=null; state.seed=1;
+    document.getElementById("results").classList.add("hidden");
+    autosave();
+    syncLevelToServer();
+    toast("Répartition effacée");
+  };
+
+  document.getElementById("exportBtn").onclick=exportXlsx;
+  document.getElementById("exportCsvBtn").onclick=exportCsv;
+  document.getElementById("exportXmlBtn").onclick=exportXml;
+  document.getElementById("printBtn").onclick=()=>window.print();
+  refreshSliderVals();
+
+  // Liaisons d'événements du portail
+  document.getElementById("portalCreateBtn").onclick = createSessionFromPortal;
+  document.getElementById("saveEstablishmentBtn").onclick = saveEstablishmentSettings;
+  document.getElementById("purgeSessionBtn").onclick = purgeCurrentSession;
+  document.querySelectorAll("#estLevels input").forEach(cb => cb.addEventListener("change", () => cb.closest(".tog").classList.toggle("on", cb.checked)));
+  document.getElementById("accessCodesOkBtn").onclick = () => {
+    if (accessCodesMode === "change") submitAccessCodesChange();
+    else closeAccessCodes();
+  };
+  document.getElementById("accessCodesCopyBtn").onclick = () => {
+    if (!accessCodesShown) return;
+    navigator.clipboard.writeText(accessCodesText(accessCodesShown)).then(() => toast("Codes copiés."), () => toast("Copie impossible : notez les codes."));
+  };
+  document.getElementById("accessCodesDownloadBtn").onclick = () => {
+    if (!accessCodesShown) return;
+    const blob = new Blob([accessCodesText(accessCodesShown) + "\n"], { type: "text/plain;charset=utf-8" });
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(blob);
+    a.download = `codes_${currentSessionCode}.txt`;
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+  };
+
+  document.getElementById("portalConnectBtn").onclick = () => {
+    showPortalError(null);
+    
+    const user = document.getElementById("portalUsername").value.trim();
+    const session = document.getElementById("portalSessionCode").value.trim();
+    const pass = document.getElementById("portalPassword").value.trim();
+    
+    if (!user || !session || !pass) {
+      showPortalError("Veuillez remplir votre nom, le code de session et le code d'accès.");
+      return;
+    }
+    
+    setPortalLoadingState(true);
+    
+    const url = (LS && LS.getItem("__cc_sync_url")) || "";
+    const otpInput = document.getElementById("portalOTP");
+    const otp = otpInput ? otpInput.value.trim() : "";
+    connectCollaborativeServer(url, session, pass, user, otp);
+  };
+
+  document.getElementById("portalBypassBtn").onclick = () => {
     document.getElementById("startupPortal").classList.remove("active");
     updateSaveIndicator("idle", SERVER_SYNC_ENABLED ? "Mode local" : "Mode local - serveur désactivé");
-  }
+    if (ws) ws.close();
+  };
 
-  // Scolaire listeners
-  const scolLevel = document.getElementById("scolaireLevel");
-  if (scolLevel) scolLevel.onchange = () => renderScolaire();
-  const scolFilter = document.getElementById("scolaireFilter");
-  if (scolFilter) scolFilter.oninput = () => renderScolaire();
-  const thBon = document.getElementById("thBon");
-  if (thBon) thBon.onchange = () => { const lvl=document.getElementById("scolaireLevel")?.value || state.level; if(lvl) recalculateAcademicLevels(lvl); };
-  const thMoyen = document.getElementById("thMoyen");
-  if (thMoyen) thMoyen.onchange = () => { const lvl=document.getElementById("scolaireLevel")?.value || state.level; if(lvl) recalculateAcademicLevels(lvl); };
+  window.onload = () => {
+    const isLocalFile = window.location.protocol === 'file:';
+    const portalBypassBtn = document.getElementById("portalBypassBtn");
 
-  // Drag & drop for academic file
-  (function() {
-    const z = document.getElementById("scolaireDropzone");
-    const input = document.getElementById("scolaireImport");
-    if (!z || !input) return;
-    
-    z.onclick = () => input.click();
-    
-    ["dragover","dragenter"].forEach(e => z.addEventListener(e, ev => { 
-      ev.preventDefault(); 
-      z.style.borderColor = "var(--accent)"; 
-      z.style.background = "var(--line-strong)";
-    }));
-    ["dragleave","drop"].forEach(e => z.addEventListener(e, ev => { 
-      ev.preventDefault(); 
-      z.style.borderColor = "var(--line-strong)"; 
-      z.style.background = "transparent";
-    }));
-    
-    z.addEventListener("drop", ev => {
-      if (ev.dataTransfer.files[0]) readScolaireFile(ev.dataTransfer.files[0]);
-    });
-    input.onchange = () => {
-      if (input.files[0]) readScolaireFile(input.files[0]);
-    };
-
-    function readScolaireFile(file) {
-      const r = new FileReader();
-      r.onload = e => {
-        try {
-          const wb = XLSX.read(new Uint8Array(e.target.result), { type: "array" });
-          parseScolaireExcel(wb);
-          z.querySelector(".fn").textContent = file.name;
-        } catch (err) {
-          uiAlert("Erreur lors de la lecture du fichier : " + err.message);
-        }
-      };
-      r.readAsArrayBuffer(file);
+    if (isLocalFile || !SERVER_SYNC_ENABLED) {
+      portalBypassBtn.classList.remove("hidden");
+    } else {
+      portalBypassBtn.classList.add("hidden");
     }
-  })();
-};
-</script>
-</body>
-</html>
+
+    const urlParams = new URLSearchParams(window.location.search);
+    const urlSession = urlParams.get("session");
+    const urlUser = urlParams.get("user");
+
+    if (LS) {
+      if (LS.getItem("__cc_sync_user")) document.getElementById("portalUsername").value = LS.getItem("__cc_sync_user");
+      if (LS.getItem("__cc_sync_session")) document.getElementById("portalSessionCode").value = LS.getItem("__cc_sync_session");
+    }
+
+    if (urlSession) document.getElementById("portalSessionCode").value = urlSession;
+    if (urlUser) document.getElementById("portalUsername").value = urlUser;
+
+    if (LS) LS.removeItem("__cc_sync_password");
+
+    if (isLocalFile || !SERVER_SYNC_ENABLED) {
+      document.getElementById("startupPortal").classList.remove("active");
+      updateSaveIndicator("idle", SERVER_SYNC_ENABLED ? "Mode local" : "Mode local - serveur désactivé");
+    }
+
+    const scolLevel = document.getElementById("scolaireLevel");
+    if (scolLevel) scolLevel.onchange = () => renderScolaire();
+    const scolFilter = document.getElementById("scolaireFilter");
+    if (scolFilter) scolFilter.oninput = () => renderScolaire();
+    const thBon = document.getElementById("thBon");
+    if (thBon) thBon.onchange = () => { const lvl=document.getElementById("scolaireLevel")?.value || state.level; if(lvl) recalculateAcademicLevels(lvl); };
+    const thMoyen = document.getElementById("thMoyen");
+    if (thMoyen) thMoyen.onchange = () => { const lvl=document.getElementById("scolaireLevel")?.value || state.level; if(lvl) recalculateAcademicLevels(lvl); };
+
+    (function() {
+      const z = document.getElementById("scolaireDropzone");
+      const input = document.getElementById("scolaireImport");
+      if (!z || !input) return;
+      
+      z.onclick = () => input.click();
+      
+      ["dragover","dragenter"].forEach(e => z.addEventListener(e, ev => { 
+        ev.preventDefault(); 
+        z.style.borderColor = "var(--accent)"; 
+        z.style.background = "var(--line-strong)";
+      }));
+      ["dragleave","drop"].forEach(e => z.addEventListener(e, ev => { 
+        ev.preventDefault(); 
+        z.style.borderColor = "var(--line-strong)"; 
+        z.style.background = "transparent";
+      }));
+      
+      z.addEventListener("drop", ev => {
+        if (ev.dataTransfer.files[0]) readScolaireFile(ev.dataTransfer.files[0]);
+      });
+      input.onchange = () => {
+        if (input.files[0]) readScolaireFile(input.files[0]);
+      };
+
+      function readScolaireFile(file) {
+        const r = new FileReader();
+        r.onload = e => {
+          try {
+            const wb = XLSX.read(new Uint8Array(e.target.result), { type: "array" });
+            parseScolaireExcel(wb);
+            z.querySelector(".fn").textContent = file.name;
+          } catch (err) {
+            uiAlert("Erreur lors de la lecture du fichier : " + err.message);
+          }
+        };
+        r.readAsArrayBuffer(file);
+      }
+    })();
+  };
+}
+
+if (typeof module !== "undefined" && module.exports) {
+  module.exports = {
+    DEMO,
+    state,
+    historyStack,
+    skey,
+    norm,
+    formatBirthDate,
+    normalizeIne,
+    isClusterAcc,
+    isDispersionAcc,
+    accTokens,
+    defaultConfig,
+    getConfig,
+    classesFromConfig,
+    hydrate,
+    compute,
+    classQuality,
+    overallQuality,
+    analyzeEdtBarrettes,
+    findBestSwapsForStudent,
+    executeStudentSwap,
+    findSuggestions,
+    levelReviewItems,
+    readStudentsWorkbook,
+    mergeLevelStudents,
+    mergeLiaisonPayloads,
+    buildLiaisonWorkbook,
+    buildStandaloneLiaisonHtml,
+    buildPronoteXml,
+    setBhav,
+    bhavOf,
+    setMeta,
+    metaOf,
+    setLock,
+    clearLock,
+    lockOf,
+    relationsOf,
+    resetClientSessionState
+  };
+}

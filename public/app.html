@@ -1,0 +1,854 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Confection des classes — Collège Jean Jaurès</title>
+<script src="xlsx.full.min.js"></script>
+<script src="vendor/qrcode.js"></script>
+<script src="dialogues.js"></script>
+<link rel="stylesheet" href="app.css">
+</head>
+<body>
+  <div class="idle-lock" id="idleLock">
+    <div class="idle-box">
+      <h2>Session verrouillée</h2>
+      <p>L'écran a été masqué après une période d'inactivité afin de protéger les données élèves.</p>
+      <button class="btn accent" id="idleReconnectBtn">Se reconnecter</button>
+    </div>
+  </div>
+
+  <!-- PORTAL DE CONNEXION INITIAL (STARTUP PORTAL) -->
+  <div class="portal-overlay active" id="startupPortal">
+    <div class="portal-card">
+      <div class="brand-header">
+        <img class="portal-logo establishment-logo" src="logo-etablissement.png" alt="Académie de Poitiers - Collège Jean Jaurès Gençay">
+        <span class="kicker" id="portalBrand">Collège Jean Jaurès — Gençay</span>
+        <h2>Confection des classes</h2>
+      </div>
+      
+      <div class="portal-form" id="portalForm">
+        <div id="portalError" class="portal-error hidden"></div>
+        
+        <div class="field" style="margin-bottom:14px">
+          <label for="portalUsername">Votre nom (M. / Mme.)</label>
+          <input type="text" id="portalUsername" placeholder="ex. Mme Martin, M. Dupont">
+        </div>
+        <div class="field" style="margin-bottom:14px">
+          <label for="portalSessionCode">Code de session</label>
+          <input type="text" id="portalSessionCode" placeholder="ex. jaures-2026">
+        </div>
+        <div class="field" style="margin-bottom:14px">
+          <label for="portalPassword">Code d'accès (Mot de passe)</label>
+          <div style="position:relative; display:flex; align-items:center;">
+            <input type="password" id="portalPassword" placeholder="Saisissez le code d'accès" style="padding-right: 36px; width: 100%;">
+            <button type="button" class="btn-toggle-pw" data-toggle-pw="portalPassword" style="position:absolute; right:8px; background:none; border:none; cursor:pointer; font-size:16px; padding:4px; color:var(--ink-soft); display:flex; align-items:center; justify-content:center;">👁️</button>
+          </div>
+        </div>
+        
+        <div class="field hidden" id="portal2FAField" style="margin-bottom:14px">
+          <label for="portalOTP">Code de double authentification (2FA)</label>
+          <input type="text" id="portalOTP" placeholder="Code à 6 chiffres" maxlength="6" pattern="[0-9]*" inputmode="numeric" style="width: 100%;">
+        </div>
+        
+        <div class="portal-create hidden" id="portalCreateBox">
+          <p id="portalCreateText"></p>
+          <div class="field hidden" id="portalCreationCodeField" style="margin-bottom:10px">
+            <label for="portalCreationCode">Code de création (fourni par l'administrateur du serveur)</label>
+            <input type="password" id="portalCreationCode" autocomplete="off">
+          </div>
+          <button class="btn gold" id="portalCreateBtn" type="button">Créer cette session</button>
+        </div>
+
+        <div class="portal-actions">
+          <button class="btn accent" id="portalConnectBtn">Accéder à l'outil</button>
+          <button class="btn ghost hidden" id="portalBypassBtn">Continuer hors-ligne (mode local)</button>
+        </div>
+      </div>
+      
+      <div class="portal-loading hidden" id="portalLoading">
+        <div class="spinner"></div>
+        <p>Connexion à la session en cours...</p>
+      </div>
+    </div>
+  </div>
+
+<div class="wrap">
+  <header class="top">
+    <div class="brand-lockup">
+      <img class="school-logo-main establishment-logo" src="logo-etablissement.png" alt="Académie de Poitiers - Collège Jean Jaurès Gençay">
+      <div class="brand">
+        <span class="kicker" id="brandKicker">Collège Jean Jaurès — Gençay · Académie de Poitiers</span>
+        <h1>Confection des classes</h1>
+        <div class="sub">Affectation des élèves dans la structure de l'établissement, dans le respect des options et avec équilibrage paritaire, brassage et répartition des accompagnements.</div>
+      </div>
+    </div>
+    
+    <div class="top-controls">
+      <!-- Widget de synchronisation serveur -->
+      <div class="sync-widget" id="syncWidget">
+        <span class="sync-status">
+          <i class="status-dot local" id="statusDot"></i>
+          <span id="statusText">Mode Local</span>
+          <span class="save-indicator" id="saveIndicator">Non connecté</span>
+          <span class="active-users-badge hidden" id="activeUsersBadge" style="margin-left:8px; font-size:11.5px; background:var(--gold-light); border:1px solid var(--gold); color:var(--gold); padding:2px 6px; border-radius:10px; font-weight:600; cursor:help;" title="">👥 0</span>
+        </span>
+        <button class="btn sm ghost" id="pushLocalDataBtn" style="padding:4px 8px; font-size:11.5px; display:none; color:var(--gold); margin-right:5px;" title="Envoyer toutes les données locales de ce navigateur vers le serveur en ligne">Pousser local -> serveur</button>
+        <button class="btn sm ghost" id="openSyncBtn" style="padding:4px 8px; font-size:11.5px">Collaborer...</button>
+        <button class="btn sm ghost" id="leaveSyncBtn" style="padding:4px 8px; font-size:11.5px; display:none; color:var(--bad)">Quitter</button>
+      </div>
+      
+      <button class="theme-toggle" id="themeTog" title="Changer de thème">🌓</button>
+    </div>
+  </header>
+
+  <!-- Bannière de lecture seule en cas de verrou acquis par un autre utilisateur -->
+  <div class="read-only-banner" id="readOnlyBanner" style="display:none">
+    <span>🔒 <b>Mode Lecture Seule</b> : Ce niveau (<span id="lockedLevelName"></span>) est actuellement verrouillé pour modification par <b id="lockOwnerName"></b>. Les changements sont récupérés automatiquement.</span>
+    <button class="btn sm ghost" id="forceUnlockBtn" style="display:none">Forcer</button>
+  </div>
+
+  <nav class="tabs">
+    <div class="nav-brand">
+      <div class="jj">JJ</div>
+      <div class="nb-txt"><b>Confection</b><span>Jean Jaurès</span></div>
+      <div class="nav-toggle" id="navCollapseToggle" title="Réduire / déployer le menu"></div>
+    </div>
+    <a class="retour-repertoire" href="https://julientexier86.github.io/repertoire-projets/" title="Retour au répertoire des projets">← Répertoire</a>
+    <button data-tab="accueil" id="homeTabBtn" class="active"><span class="ti">A</span><span class="tl">Accueil</span></button>
+    <button data-tab="supervision" id="supervisionTabBtn" style="display:none"><span class="ti">S</span><span class="tl">Supervision</span></button>
+    <button data-tab="repartition"><span class="ti">R</span><span class="tl">Répartition</span></button>
+    <button data-tab="comportement"><span class="ti">C</span><span class="tl">Comportement</span></button>
+    <button data-tab="scolaire" id="scolaireTabBtn"><span class="ti">N</span><span class="tl">Niveau Scolaire</span></button>
+    <button data-tab="versions"><span class="ti">V</span><span class="tl">Versions</span></button>
+  </nav>
+
+  <div class="tabpane active" id="tab-accueil">
+    <section class="step">
+      <div class="step-head"><span class="num">A</span><h2>Accueil de session</h2></div>
+      <p class="lead">Retrouvez votre rôle, l'état de votre niveau et les actions utiles avant d'entrer dans le détail.</p>
+      <div class="home-grid">
+        <div class="home-panel">
+          <h3 id="homeTitle">Session locale</h3>
+          <div class="home-main" id="homeSummary"></div>
+          <div class="home-actions" id="homeActions">
+            <a class="btn ghost" href="docs/modes_emploi_enseignants/mode_emploi_complet.html" target="_blank" rel="noopener">Mode d'emploi général</a>
+          </div>
+        </div>
+        <div class="home-panel">
+          <h3>Avancement</h3>
+          <div class="home-levels" id="homeLevels"></div>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <div class="tabpane" id="tab-supervision">
+    <section class="step">
+      <div class="step-head"><span class="num">G</span><h2>Tableau de bord Guru</h2></div>
+      <p class="lead">Suivez l'avancement par niveau, validez les travaux terminés ou rouvrez un niveau si une correction est nécessaire.</p>
+      <div class="meeting-mode-banner">
+        <b>Mode réunion plénière</b>
+        <button class="btn sm ghost" id="exitMeetingModeBtn">Quitter le mode réunion</button>
+      </div>
+      <div class="security-alert" id="securityAlert"></div>
+      <div class="supervision-actions">
+        <button class="btn ghost meeting-hide" id="exportServerBtn">⬇ Export serveur</button>
+        <button class="btn accent" id="exportFinalBtn">⬇ Export final direction</button>
+        <button class="btn ghost" id="exportClassSheetsBtn">⬇ Fiches par classe</button>
+        <button class="btn gold meeting-hide" id="finalArchiveBtn">Point de non-retour</button>
+        <button class="btn ghost" id="meetingModeBtn">Mode réunion</button>
+        <button class="btn danger meeting-hide" id="disconnectOthersBtn">Déconnecter les autres</button>
+        <button class="btn danger meeting-hide" id="purgeSessionBtn" title="Supprime la session, ses sauvegardes et ses traces sur le serveur">Tout effacer</button>
+      </div>
+      <div class="guru-board" id="guruDashboard"></div>
+      <div class="insight-grid" id="supervisionInsights" style="display:none">
+        <div class="insight-panel">
+          <h3>Assistant avant validation</h3>
+          <div class="insight-list" id="validationAssistantList"></div>
+        </div>
+        <div class="insight-panel">
+          <h3>Élèves à surveiller</h3>
+          <div id="watchStudentsPanel"></div>
+        </div>
+        <div class="insight-panel">
+          <h3>Historique des déplacements</h3>
+          <div class="insight-list" id="moveHistoryPanel"></div>
+        </div>
+        <div class="insight-panel">
+          <h3>Contrôle RGPD pédagogique</h3>
+          <div class="insight-list" id="rgpdPanel"></div>
+        </div>
+      </div>
+      <div class="review-panel" id="reviewPanel" style="display:none">
+        <div class="review-head">
+          <h3 style="font-size:18px;">Revue avant validation</h3>
+          <button class="btn ghost sm" id="refreshReviewBtn">Recalculer</button>
+        </div>
+        <div class="review-summary" id="reviewSummary"></div>
+        <div class="review-list" id="reviewList"></div>
+      </div>
+      <div class="guru-note-panel" id="guruNotePanel">
+        <h3 style="font-size:18px;">Notes privées Guru</h3>
+        <div class="guru-note-grid">
+          <select id="guruNoteLevel"></select>
+          <textarea id="guruNoteText" maxlength="5000" placeholder="Note visible uniquement par le Guru..."></textarea>
+          <button class="btn accent sm" id="saveGuruNoteBtn">Enregistrer</button>
+        </div>
+      </div>
+      <div class="audit-panel" id="auditPanel" style="display:none">
+        <div class="audit-head">
+          <h3 style="font-size:18px;">Journal d'activité</h3>
+          <div class="audit-actions">
+            <button class="btn ghost sm" id="exportAuditBtn">⬇ Exporter</button>
+            <button class="btn ghost sm" id="refreshAuditBtn">Actualiser</button>
+          </div>
+        </div>
+        <div class="audit-list" id="auditList">Aucun journal chargé.</div>
+      </div>
+    </section>
+  </div>
+
+  <div class="tabpane" id="tab-repartition">
+  <!-- ÉTAPE 1 : IMPORT -->
+  <section class="step" id="step1">
+    <div class="step-head"><span class="num">1</span><h2>Importer les fichiers</h2><span class="hint">format Excel (.xlsx)</span></div>
+    <p class="lead">Déposez votre liste d'élèves et, si vous l'avez, la structure de l'établissement. <b>Une fois chargés, cliquez sur les cadres pour modifier les données en ligne.</b></p>
+    <div class="drops">
+      <div class="drop" id="dropStudents">
+        <div class="ico">👥</div><b>Liste des élèves</b>
+        <small>une feuille par niveau (Futurs 6e / 5e / 4e / 3e)</small>
+        <div class="ok">✓ Chargé (Cliquer pour éditer) : <span class="fn"></span></div>
+        <button class="btn sm ghost replace-btn" id="replaceStudentsBtn">Importer / fusionner</button>
+        <input type="file" accept=".xlsx,.xls" hidden>
+      </div>
+      <div class="drop" id="dropStructure">
+        <div class="ico">🏫</div><b>Structure établissement</b>
+        <small>une feuille par division (5A, 5B…) — facultatif</small>
+        <div class="ok">✓ Chargé (Cliquer pour éditer) : <span class="fn"></span></div>
+        <button class="btn sm ghost replace-btn" id="replaceStructureBtn">Remplacer</button>
+        <input type="file" accept=".xlsx,.xls" hidden>
+      </div>
+    </div>
+    <div class="or">ou</div>
+    <div class="demo-btn-wrap" style="flex-wrap:wrap">
+      <button class="btn ghost" id="demoBtn">Charger le jeu de démonstration</button>
+      <button class="btn ghost" id="templateStudentsBtn">⬇ Modèle élèves vierge</button>
+      <button class="btn ghost" id="templateStructureBtn">⬇ Modèle structure vierge</button>
+      <button class="btn ghost" id="openLiaisonModalBtn" type="button">🏫 Kit liaison Écoles → 6e</button>
+    </div>
+    <div class="import-report" id="importReport"></div>
+  </section>
+
+  <!-- ÉTAPE 2 : CONFIG -->
+  <section class="step hidden" id="step2">
+    <div class="step-head"><span class="num">2</span><h2>Paramétrer l'affectation</h2></div>
+    <div class="cfg-grid">
+      <div class="field">
+        <label>Niveau à répartir</label>
+        <div style="display:flex; gap:10px">
+          <select id="levelSel" style="flex:1"></select>
+          <button class="btn ghost" id="manageStudentsBtn" title="Gérer manuellement les élèves du niveau">👤 Éditer élèves</button>
+        </div>
+        <div id="srcInfo" style="font-size:12.5px;color:var(--ink-soft);margin-top:8px"></div>
+        <div id="lockControlArea" style="margin-top:10px; display:none;">
+          <div class="workflow-strip" id="workflowStrip"></div>
+          <div id="editHint" style="font-size:12px;color:var(--ink-soft);margin:6px 0 8px;display:none">Prenez le contrôle du niveau pour modifier la définition des classes.</div>
+          <button class="btn sm gold" id="lockLevelBtn">🔒 Prendre le contrôle du niveau</button>
+          <button class="btn sm ghost" id="unlockLevelBtn" style="display:none">🔓 Libérer le contrôle</button>
+          <button class="btn sm accent" id="submitLevelBtn" style="display:none">✓ Niveau terminé</button>
+          <button class="btn sm accent" id="validateLevelBtn" style="display:none">✓ Valider</button>
+          <button class="btn sm ghost" id="reopenLevelBtn" style="display:none">Rouvrir</button>
+        </div>
+        <div class="level-comments" id="levelComments">
+          <div class="comments-head">
+            <h3>Commentaires du niveau</h3>
+            <button class="btn ghost sm" id="refreshCommentsBtn">Actualiser</button>
+          </div>
+          <div class="comments-list" id="commentsList"></div>
+          <div class="comment-form">
+            <textarea id="commentText" maxlength="1200" placeholder="Ajouter une remarque pour ce niveau..."></textarea>
+            <button class="btn accent sm" id="sendCommentBtn">Envoyer</button>
+          </div>
+        </div>
+      </div>
+      <div class="field">
+        <label>Définition des classes</label>
+        <select id="structMode">
+          <option value="auto">D'après la structure importée</option>
+          <option value="manual">Saisie manuelle (nombre de classes)</option>
+        </select>
+        <div id="manualBox" style="display:none"></div>
+      </div>
+      <div class="field" style="grid-column:1/-1">
+        <label>Contraintes fortes — options qui imposent la classe</label>
+        <div class="toggles" id="bindToggles"></div>
+        <div style="display:flex; gap:8px; align-items:center; margin-top:10px; max-width:560px;">
+          <input type="text" id="customOptionInput" placeholder="Ajouter une option personnalisée : Section sportive, Théâtre, Euro anglais...">
+          <button class="btn ghost sm" id="addCustomOptionBtn">Ajouter</button>
+        </div>
+        <div style="font-size:12px;color:var(--ink-soft);margin-top:8px;font-style:italic;font-family:Georgia,serif">Un élève portant une option cochée ne sera placé que dans une classe qui propose cette option.</div>
+      </div>
+      <div class="field" style="grid-column:1/-1">
+        <label>Dispositifs d'accompagnement — dispersion PAP/PPRE &amp; regroupement PIAL (ULIS / AESH)</label>
+        <div class="pial-box">
+          <div class="pial-row">
+            <label for="pialClusterMax" style="text-transform:none;font-size:13px;margin:0;color:var(--ink);font-weight:600">Regrouper les suivis humains <b>ULIS / AESH</b> sur au plus :</label>
+            <select id="pialClusterMax" style="width:auto;min-width:260px">
+              <option value="0">Pas de regroupement (disperser comme PAP / PPRE)</option>
+              <option value="1">1 seule division d'inclusion</option>
+              <option value="2">2 divisions d'inclusion maximum (recommandé EDT)</option>
+              <option value="3">3 divisions d'inclusion maximum</option>
+            </select>
+          </div>
+          <div class="toggles" id="pialTargetToggles" style="margin-top:10px;display:none"></div>
+          <div style="font-size:12px;color:var(--ink-soft);margin-top:8px;font-style:italic;font-family:Georgia,serif">Les projets <b>PAP, PPRE, PAI</b> restent équilibrés sur toutes les divisions ; seuls les élèves portant <b>ULIS</b> ou <b>AESH</b> sont concentrés afin de rendre l'emploi du temps des accompagnants réalisable dans EDT (cochez des divisions cibles ou laissez le moteur choisir).</div>
+        </div>
+      </div>
+      <div class="field" style="grid-column:1/-1">
+        <label>Critères d'équilibrage — importance relative</label>
+        <div class="sliders">
+          <div class="slider-row"><span>Effectifs équilibrés</span><input type="range" min="0" max="10" value="8" id="wEff"><span class="val"></span></div>
+          <div class="slider-row"><span>Parité filles / garçons</span><input type="range" min="0" max="10" value="7" id="wSex"><span class="val"></span></div>
+          <div class="slider-row"><span>Répartition accompagnements</span><input type="range" min="0" max="10" value="6" id="wAcc"><span class="val"></span></div>
+          <div class="slider-row"><span>Brassage classes d'origine</span><input type="range" min="0" max="10" value="5" id="wBrass"><span class="val"></span></div>
+          <div class="slider-row"><span>Équilibrage comportement</span><input type="range" min="0" max="10" value="6" id="wBehav"><span class="val"></span></div>
+          <div class="slider-row"><span>Contraintes relationnelles</span><input type="range" min="0" max="10" value="8" id="wRelation"><span class="val"></span></div>
+          <div class="slider-row"><span>Équilibre niveau scolaire</span><input type="range" min="0" max="10" value="5" id="wAcademic"><span class="val"></span></div>
+        </div>
+      </div>
+    </div>
+    <div class="gen-bar">
+      <button class="btn accent" id="genBtn">Générer la répartition</button>
+      <span style="font-size:12.5px;color:var(--ink-soft)" id="genInfo"></span>
+    </div>
+  </section>
+
+  <!-- RÉSULTATS -->
+  <section id="results" class="hidden">
+    <div class="res-head">
+      <h2 id="resTitle">Répartition proposée</h2>
+      <div class="res-actions">
+        <!-- Undo / Redo -->
+        <button class="btn ghost sm" id="undoBtn" title="Annuler (Ctrl+Z)" disabled>↩</button>
+        <button class="btn ghost sm" id="redoBtn" title="Rétablir (Ctrl+Y)" disabled>↪</button>
+        <span style="width: 1px; height: 20px; background: var(--line); margin: 0 4px;"></span>
+        <button class="btn ghost sm" id="rerunBtn">↻ Nouvelle variante</button>
+        <button class="btn ghost sm" id="rebalanceUnlockedBtn">Rééquilibrer non verrouillés</button>
+        <button class="btn ghost sm" id="suggestBtn">Proposer corrections</button>
+        <button class="btn gold sm" id="simulationBtn">Mode simulation</button>
+        <button class="btn ghost sm" id="unlockBtn" style="display:none">🔓 Tout déverrouiller</button>
+        <button class="btn ghost sm" id="resetBtn" style="color:var(--bad)">↺ Remise à zéro</button>
+        <input type="search" id="globalStudentSearch" placeholder="Rechercher un élève..." style="padding: 6px 12px; border-radius: 6px; border: 1px solid var(--line); font-size: 13px; width: 180px; margin-right: 4px;">
+        <span class="density-toggle" id="viewModeToggle" title="Basculer entre les futures classes et le suivi par classe d'origine">
+          <button type="button" data-view-mode="future" class="active">Classes futures</button>
+          <button type="button" data-view-mode="origin">Par origine</button>
+        </span>
+        <span class="density-toggle" id="densityToggle">
+          <button data-density="compact">Compact</button>
+          <button data-density="normal" class="active">Normal</button>
+          <button data-density="detailed">Détail</button>
+        </span>
+        <button class="btn ghost sm" id="printBtn">⎙ Imprimer</button>
+        <button class="btn ghost sm" id="exportCsvBtn">⬇ CSV</button>
+        <button class="btn ghost sm" id="exportXmlBtn">⬇ XML (Pronote)</button>
+        <button class="btn accent sm" id="exportBtn">⬇ Exporter en Excel</button>
+      </div>
+    </div>
+    <div class="simulation-strip" id="simulationStrip">
+      <span>Mode simulation actif : les changements ne sont pas sauvegardés sur le serveur.</span>
+      <span style="display:flex; gap:8px; flex-wrap:wrap">
+        <button class="btn sm accent" id="applySimulationBtn">Appliquer</button>
+        <button class="btn sm ghost" id="cancelSimulationBtn">Annuler</button>
+      </span>
+    </div>
+    <div class="warnbox" id="warnbox"></div>
+    <div id="qualityPanel"></div>
+    <div id="suggestionPanel"></div>
+    <div class="global-stats" id="globalStats"></div>
+    <div class="columns" id="columns"></div>
+    
+    <!-- Analyse des Options Graphique SVG/Progress + Diagnostic barrettes EDT -->
+    <div class="options-analysis" id="optionsAnalysisPanel">
+      <h3>Visualisation d'équilibre des options &amp; diagnostic barrettes EDT</h3>
+      <div id="edtDiagnosticsBox" class="edt-diag-box"></div>
+      <div class="chart-grid" id="optionsChartGrid"></div>
+    </div>
+    
+    <p style="font-size:12.5px;color:var(--ink-soft);margin-top:16px;font-family:Georgia,serif;font-style:italic">
+      Glissez-déposez un élève d'une colonne à l'autre pour ajuster manuellement. Les déplacements incompatibles avec une option sont signalés mais autorisés.
+    </p>
+  </section>
+  </div><!-- /tab-repartition -->
+
+  <div class="tabpane" id="tab-comportement">
+    <div id="bhavEmpty" class="pane-empty">Importez d'abord une liste d'élèves dans l'onglet <b>Répartition</b>.</div>
+    <div id="bhavMain" style="display:none">
+      <div class="bhav-head">
+        <h2>Comportement</h2>
+        <div class="legend">
+          <span class="ldot"><i class="b0"></i> Neutre</span>
+          <span class="ldot"><i class="b1"></i> À surveiller</span>
+          <span class="ldot"><i class="b2"></i> Perturbateur</span>
+        </div>
+        <div class="bhav-search">
+          <select id="bhavLevel"></select>
+          <input type="search" id="bhavFilter" placeholder="Rechercher un élève…">
+          <button class="btn ghost sm" id="bhavRelationsBtn">Relations élèves</button>
+          <button class="btn ghost sm" id="exportMesententesBtn" title="Liste de toutes les paires d'élèves à séparer, tous niveaux, pour la reprendre l'an prochain">⬇ Registre des mésententes</button>
+          <button class="btn ghost sm" id="importMesententesBtn" title="Reprendre les paires à séparer d'une année précédente">⬆ Reprendre un registre</button>
+          <input type="file" id="importMesententesInput" accept=".xlsx,.xls" hidden>
+        </div>
+      </div>
+	      <p style="color:var(--ink-soft);font-size:13.5px;margin-bottom:12px">
+	        Renseignez le comportement de chaque élève : il sera utilisé comme critère d'équilibrage (les profils « à surveiller » et « perturbateur » seront répartis entre les classes plutôt que concentrés). Le réglage de l'intensité se fait dans l'onglet Répartition.
+	      </p>
+	      <div id="bhavCounts" style="font-size:12.5px;color:var(--ink-soft);margin-bottom:10px"></div>
+	      <div class="bhav-relations-summary" id="bhavRelationsSummary"></div>
+	      <table class="bhav-table"><thead><tr><th>Élève</th><th>Origine</th><th style="width:300px">Comportement</th><th style="width:190px">Profil pédagogique</th><th style="width:120px">Sensible</th></tr></thead><tbody id="bhavBody"></tbody></table>
+	    </div>
+	  </div>
+
+  <div class="tabpane" id="tab-scolaire">
+    <div id="scolaireEmpty" class="pane-empty">Importez d'abord une liste d'élèves dans l'onglet <b>Répartition</b>.</div>
+    <div id="scolaireMain" style="display:none">
+      <div class="bhav-head">
+        <h2>Niveau Scolaire des Élèves</h2>
+        <div class="legend">
+          <span class="ldot"><i style="background:var(--ok)"></i> Bon</span>
+          <span class="ldot"><i style="background:var(--gold)"></i> Moyen</span>
+          <span class="ldot"><i style="background:var(--bad)"></i> Faible</span>
+        </div>
+      </div>
+      
+      <div class="import-section" style="margin-bottom: 20px; display: grid; grid-template-columns: 1fr 1fr; gap: 16px;">
+        <div class="dropzone" id="scolaireDropzone" style="border: 2px dashed var(--line-strong); border-radius: 12px; padding: 24px; text-align: center; cursor: pointer; transition: all 0.2s ease;">
+          <span class="fn" style="font-weight:600; font-size:14px;">Glissez-déposez le fichier d'évaluation (.xlsx)</span>
+          <p style="font-size:12px; color:var(--ink-soft); margin-top:6px;">Moyennes Pronote ou compétences A+ / A / C / E</p>
+          <input type="file" id="scolaireImport" accept=".xlsx" style="display:none">
+        </div>
+        
+        <div class="thresholds-panel" style="border: 1px solid var(--line); border-radius: 12px; padding: 16px; background: var(--card);">
+          <h4 style="margin-bottom: 12px; font-size:13.5px; text-transform:uppercase; color:var(--ink-soft);">Seuils de Moyenne</h4>
+          <div style="display: flex; gap: 16px;">
+            <div style="flex:1;">
+              <label style="font-size:12px; color:var(--ink-soft); display:block; margin-bottom:4px;">Seuil "Bon" (>=)</label>
+              <input type="number" id="thBon" value="14" min="0" max="20" step="0.5" style="width:100%; padding:6px; border:1px solid var(--line); border-radius:6px; font-weight:600; color:var(--ink);">
+            </div>
+            <div style="flex:1;">
+              <label style="font-size:12px; color:var(--ink-soft); display:block; margin-bottom:4px;">Seuil "Moyen" (>=)</label>
+              <input type="number" id="thMoyen" value="10" min="0" max="20" step="0.5" style="width:100%; padding:6px; border:1px solid var(--line); border-radius:6px; font-weight:600; color:var(--ink);">
+            </div>
+          </div>
+          <p style="font-size:11px; color:var(--ink-soft); margin-top:8px;">Les élèves sous le seuil moyen sont classés comme "Faible".</p>
+        </div>
+      </div>
+
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px; gap: 16px;">
+        <div style="display:flex; gap:16px; align-items:center;">
+          <select id="scolaireLevel" style="padding:6px 12px; border-radius:6px; border:1px solid var(--line); background:var(--card); font-size:13px; font-weight:600; color:var(--ink);"></select>
+          <input type="search" id="scolaireFilter" placeholder="Rechercher un élève…" style="padding:6px 12px; border-radius:6px; border:1px solid var(--line); font-size:13px; width:220px; color:var(--ink); background:var(--paper);">
+        </div>
+        <div id="scolaireCounts" style="font-size:12.5px; color:var(--ink-soft); font-weight:600;"></div>
+      </div>
+
+      <table class="bhav-table">
+        <thead>
+          <tr>
+            <th>Élève</th>
+            <th>Origine</th>
+            <th>Score / Moyenne</th>
+            <th>Détail</th>
+            <th style="width:250px">Niveau Scolaire</th>
+          </tr>
+        </thead>
+        <tbody id="scolaireBody"></tbody>
+      </table>
+    </div>
+  </div>
+
+  <div class="tabpane" id="tab-versions">
+    <div class="bhav-head"><h2>Versions de travail</h2></div>
+    <p style="color:var(--ink-soft);font-size:13.5px;margin-bottom:6px">
+      Une version enregistre tout : élèves importés, structure, paramètres, comportements et la répartition en cours (y compris vos ajustements manuels). Vous pouvez la rouvrir plus tard sans réimporter Excel.
+    </p>
+    <div class="vbar">
+      <div class="field"><label>Nom de la version</label><input type="text" id="vName" placeholder="ex. 5e — projet brassage v2"></div>
+      <button class="btn accent" id="vSave">Enregistrer la version</button>
+      <button class="btn gold" id="vSaveServer">Sauvegarder sur serveur</button>
+      <button class="btn ghost" id="vExport">⬇ Exporter (.json)</button>
+      <button class="btn ghost" id="vImportBtn">⬆ Importer (.json)</button>
+      <input type="file" id="vImport" accept=".json" hidden>
+    </div>
+    <div id="vNotice"></div>
+    <div id="serverHistorySection" style="display:none; margin-top:24px;">
+      <h3 style="font-size:18px; margin-bottom:10px;">Historique de sauvegarde du serveur (Collaboratif)</h3>
+      <div class="vlist" id="serverHistoryList"></div>
+    </div>
+    <div id="serverVersionsSection" style="display:none; margin-top:24px;">
+      <h3 style="font-size:18px; margin-bottom:10px;">Sauvegardes nommées du serveur</h3>
+      <div class="vlist" id="serverVersionsList"></div>
+    </div>
+    <div id="establishmentSection" style="display:none; margin-top:32px; border-top: 2px dashed var(--line); padding-top: 24px;">
+      <h3 style="font-size:18px; margin-bottom:10px;">Établissement de la session</h3>
+      <p style="color:var(--ink-soft);font-size:13.5px;margin-bottom:14px">Ces informations s'affichent dans l'en-tête, les modèles Excel et les noms des fichiers exportés.</p>
+      <div class="vbar" style="display:grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 14px; align-items: start; margin-bottom: 14px;">
+        <div class="field"><label for="estName">Nom</label><input type="text" id="estName" placeholder="ex. Collège Victor Hugo"></div>
+        <div class="field"><label for="estCity">Ville</label><input type="text" id="estCity" placeholder="ex. Poitiers"></div>
+        <div class="field"><label for="estAcademy">Académie</label><input type="text" id="estAcademy" placeholder="ex. Académie de Poitiers"></div>
+        <div class="field"><label for="estYear">Année scolaire</label><input type="text" id="estYear" placeholder="ex. 2027-2028"></div>
+      </div>
+      <fieldset class="field" style="margin-bottom:14px;border:0;padding:0">
+        <legend style="font-size:12px;font-weight:600;margin-bottom:6px">Niveaux actifs</legend>
+        <div class="toggles" id="estLevels">
+          <label class="tog"><input type="checkbox" value="6e"> 6e</label>
+          <label class="tog"><input type="checkbox" value="5e"> 5e</label>
+          <label class="tog"><input type="checkbox" value="4e"> 4e</label>
+          <label class="tog"><input type="checkbox" value="3e"> 3e</label>
+        </div>
+      </fieldset>
+      <div class="field" style="margin-bottom:14px">
+        <label for="estOptions">Options usuelles de l'établissement (séparées par des virgules)</label>
+        <input type="text" id="estOptions" placeholder="Espagnol, Allemand, Latin, CHAM, Chorale">
+      </div>
+      <button class="btn accent" id="saveEstablishmentBtn" type="button">Enregistrer l'établissement</button>
+    </div>
+    <div id="guruSecuritySection" style="display:none; margin-top:32px; border-top: 2px dashed var(--line); padding-top: 24px;">
+      <h3 style="font-size:18px; margin-bottom:10px;">Configuration des codes d'accès (Collaboratif)</h3>
+      <p style="color:var(--ink-soft);font-size:13.5px;margin-bottom:14px">
+        Saisissez un nouveau code pour les profils à changer (8 caractères minimum, lettres et chiffres), puis « Enregistrer les codes ». Les personnes connectées avec un code modifié devront se reconnecter.
+      </p>
+      <div class="vbar" style="display:grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 14px; align-items: start; margin-bottom: 14px;">
+        <div class="field"><label>Code Guru (Admin)</label><input type="text" id="pwGuru" value="" placeholder="inchangé" autocomplete="off"></div>
+        <div class="field"><label>Code Lecteur</label><input type="text" id="pwReader" value="" placeholder="inchangé" autocomplete="off"></div>
+        <div class="field"><label>Code Vie scolaire</label><input type="text" id="pwVieScolaire" value="" placeholder="inchangé" autocomplete="off"></div>
+        <div class="field"><label>Code 6e</label><input type="text" id="pw6e" value="" placeholder="inchangé" autocomplete="off"></div>
+        <div class="field"><label>Code 5e</label><input type="text" id="pw5e" value="" placeholder="inchangé" autocomplete="off"></div>
+        <div class="field"><label>Code 4e</label><input type="text" id="pw4e" value="" placeholder="inchangé" autocomplete="off"></div>
+        <div class="field"><label>Code 3e</label><input type="text" id="pw3e" value="" placeholder="inchangé" autocomplete="off"></div>
+      </div>
+      <button class="btn accent" id="savePasswordsBtn">🔒 Enregistrer les codes</button>
+      <div id="shareLinksSection" style="margin-top:20px; border-top:1px solid var(--line); padding-top:16px;">
+        <h4 style="font-size:14px; margin-bottom:8px;">🔗 Lien de session à partager</h4>
+        <p style="color:var(--ink-soft);font-size:12.5px;margin-bottom:10px;">Copiez ce lien pour préremplir la session. Les codes d'accès doivent être communiqués séparément.</p>
+        <div id="shareLinksList" style="display:flex; flex-direction:column; gap:8px;"></div>
+        <button class="btn ghost" id="regenShareLinksBtn" type="button" style="margin-top:10px; font-size:12.5px;">🔄 Régénérer les liens</button>
+      </div>
+      
+      <div id="guru2faSection" style="margin-top:20px; border-top:1px solid var(--line); padding-top:16px;">
+        <h4 style="font-size:14px; margin-bottom:8px;">🔑 Double Authentification (2FA) Guru</h4>
+        <p style="color:var(--ink-soft);font-size:12.5px;margin-bottom:10px;">Renforcez la sécurité de votre accès administrateur en exigeant un code OTP à usage unique.</p>
+        <div id="guru2faStatus" style="font-weight:600; margin-bottom:10px;">Statut : <span id="guru2faStatusText" style="color:var(--bad)">Désactivé</span></div>
+        
+        <div id="guru2faSetupArea" class="hidden" style="background:var(--card); padding:12px; border-radius:6px; margin-bottom:10px; border:1.5px dashed var(--line); text-align:center;">
+          <p style="font-size:12px; margin-bottom:8px; text-align:left;">1. Scannez ce QR Code avec votre application OTP (Google Authenticator, Authy, etc.) :</p>
+          <div style="margin-bottom:12px; display:flex; justify-content:center;">
+            <img id="guru2faQr" src="" alt="Chargement du QR Code..." style="border: 6px solid white; box-shadow: 0 4px 10px rgba(0,0,0,0.1); width:150px; height:150px; background:#eee;">
+          </div>
+          <p style="font-size:12px; margin-bottom:4px; text-align:left;">Ou saisissez manuellement cette clé secrète :</p>
+          <div style="font-family:monospace; font-weight:bold; background:var(--body); padding:6px; border-radius:4px; margin-bottom:12px; word-break:break-all; text-align:center; font-size:14px;" id="guru2faSecret"></div>
+          <p style="font-size:12px; margin-bottom:8px; text-align:left;">2. Entrez le code à 6 chiffres généré par l'application pour valider :</p>
+          <div style="display:flex; gap:10px; align-items:center;">
+            <input type="text" id="guru2faValidationCode" placeholder="ex. 123456" maxlength="6" style="padding:6px; font-size:13px; width:120px;">
+            <button class="btn sm accent" id="guru2faValidateBtn">Valider et Activer 2FA</button>
+          </div>
+        </div>
+
+        <button class="btn sm accent" id="guru2faToggleBtn">Configurer la 2FA</button>
+        <div id="guru2faDisableArea" class="hidden" style="margin-top:10px;">
+          <input type="text" id="guru2faDisableCode" placeholder="Code OTP actuel" maxlength="6" style="padding:6px; font-size:13px; width:120px; margin-right:10px;">
+          <button class="btn sm danger" id="guru2faDisableBtn">Désactiver la 2FA</button>
+        </div>
+      </div>
+    </div>
+    <div class="compare-panel" id="comparePanel">
+      <h3 style="font-size:18px; margin-bottom:10px;">Comparer deux versions locales</h3>
+      <div class="compare-controls">
+        <div class="field"><label>Version A</label><select id="compareA"></select></div>
+        <div class="field"><label>Version B</label><select id="compareB"></select></div>
+        <button class="btn ghost" id="compareBtn">Comparer</button>
+      </div>
+      <div class="compare-result" id="compareResult"></div>
+    </div>
+    <div class="vlist" id="vList"></div>
+  </div>
+
+  <!-- MODAL FICHE ELEVE -->
+  <div class="modal-overlay" id="studentDetailOverlay">
+    <div class="modal" style="max-width:560px;">
+      <div class="modal-header">
+        <h3 id="studentDetailTitle">Fiche élève</h3>
+        <button class="close-modal" id="closeStudentDetailBtn">&times;</button>
+      </div>
+      <div class="modal-body">
+        <div class="student-detail-grid" id="studentDetailBody"></div>
+        <div id="studentSwapSection" class="swap-section"></div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn ghost" id="closeStudentDetailBtn2">Fermer</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- CODES D'ACCES : affichage unique après création, ou changement obligatoire des codes par défaut -->
+  <div class="modal-overlay" id="accessCodesOverlay" style="z-index:10000" role="dialog" aria-modal="true" aria-labelledby="accessCodesTitle">
+    <div class="modal" style="max-width:600px;">
+      <div class="modal-header">
+        <h3 id="accessCodesTitle">Codes d'accès de la session</h3>
+      </div>
+      <div class="modal-body">
+        <p id="accessCodesIntro" style="font-size:13.5px;margin-bottom:12px"></p>
+        <table class="access-codes" id="accessCodesTable"></table>
+        <div id="accessCodesError" class="portal-error hidden" style="margin-top:12px"></div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn ghost" id="accessCodesCopyBtn" type="button">Copier</button>
+        <button class="btn ghost" id="accessCodesDownloadBtn" type="button">Télécharger (.txt)</button>
+        <button class="btn accent" id="accessCodesOkBtn" type="button">J'ai noté les codes</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL DE CONNEXION COLLABORATIVE -->
+  <div class="modal-overlay" id="syncModalOverlay">
+    <div class="modal">
+      <div class="modal-header">
+        <h3>Collaborer avec sauvegarde serveur</h3>
+        <button class="close-modal" id="closeSyncModalBtn">&times;</button>
+      </div>
+      <div class="modal-body">
+        <p style="font-size:13.5px; color:var(--ink-soft); margin-bottom:18px">
+          Saisissez un code d'accès partagé avec vos collègues pour vous connecter à une session de travail commune. Les sauvegardes serveur et statuts de niveau se mettent à jour automatiquement.
+        </p>
+        <div style="display:flex; flex-direction:column; gap:14px">
+          <div class="field">
+            <label>Votre nom (pour identifier vos verrous)</label>
+            <input type="text" id="syncUsername" placeholder="ex. Mme. Martin, M. Dupont">
+          </div>
+          <div class="field">
+            <label>Code de session (ex. jaures-2026)</label>
+            <input type="text" id="syncSessionCode" placeholder="jaures-2026">
+          </div>
+          <div class="field">
+            <label>Code d'accès (Mot de passe)</label>
+            <div style="position:relative; display:flex; align-items:center;">
+              <input type="password" id="syncPassword" placeholder="ex. cinquieme, super-guru..." style="padding-right: 36px; width: 100%;">
+              <button type="button" class="btn-toggle-pw" data-toggle-pw="syncPassword" style="position:absolute; right:8px; background:none; border:none; cursor:pointer; font-size:16px; padding:4px; color:var(--ink-soft); display:flex; align-items:center; justify-content:center;">👁️</button>
+            </div>
+          </div>
+          <div class="field">
+            <label for="syncServerUrl">Adresse du serveur collaboratif</label>
+            <input type="text" id="syncServerUrl" value="">
+          </div>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn ghost" id="cancelSyncBtn">Annuler</button>
+        <button class="btn accent" id="connectSyncBtn">Se connecter</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL DE GESTION MANUELLE DES ELEVES (Niveau Actuel) -->
+  <div class="modal-overlay" id="studentsModalOverlay">
+    <div class="modal" style="max-width: 800px;">
+      <div class="modal-header">
+        <h3>Gérer la liste des élèves (<span id="studentModalLevelTitle"></span>)</h3>
+        <button class="close-modal" id="closeStudentsModalBtn">&times;</button>
+      </div>
+      <div class="modal-body">
+        <div class="student-form-grid">
+          <div class="field">
+            <label>Nom</label>
+            <input type="text" id="addSName" placeholder="NOM">
+          </div>
+          <div class="field">
+            <label>Prénom</label>
+            <input type="text" id="addSPrenom" placeholder="Prénom">
+          </div>
+          <div class="field">
+            <label for="addSSexe">Sexe</label>
+            <select id="addSSexe">
+              <option value="F">Fille (F)</option>
+              <option value="M">Garçon (M)</option>
+            </select>
+          </div>
+          <div class="field">
+            <label>Classe d'origine</label>
+            <input type="text" id="addSOrigine" placeholder="ex. 6A ou CM2 Gençay">
+          </div>
+          <div class="field">
+            <label>Date de naissance (facultatif)</label>
+            <input type="text" id="addSDob" placeholder="JJ/MM/AAAA">
+          </div>
+          <div class="field">
+            <label>INE SIECLE (facultatif)</label>
+            <input type="text" id="addSIne" placeholder="ex. 123456789AB">
+          </div>
+          <div class="field full">
+            <label>Accompagnement / Dispositifs (séparés par des virgules)</label>
+            <input type="text" id="addSAcc" placeholder="ex. PAP, PPRE, PAI, ULIS, AESH">
+          </div>
+          <div class="field full">
+            <label>Options / Langues (séparés par des virgules)</label>
+            <input type="text" id="addSOptions" placeholder="ex. ESPAGNOL LV2, LCA LATIN, CHAM">
+          </div>
+          <div class="field full" style="display:flex; justify-content:flex-end; padding-top:10px">
+            <button class="btn accent sm" id="addStudentSubmitBtn">➕ Ajouter l'élève</button>
+          </div>
+        </div>
+        <div class="relations-panel">
+          <h4 style="font-size:14px; margin-bottom:6px;">Contraintes relationnelles</h4>
+          <div class="relation-row">
+            <div class="field"><label for="relA">Élève 1</label><select id="relA"></select></div>
+            <div class="field"><label for="relB">Élève 2</label><select id="relB"></select></div>
+            <div class="field"><label for="relType">Contrainte</label><select id="relType"><option value="separate">À séparer</option><option value="together">À regrouper</option></select></div>
+            <button class="btn accent sm" id="addRelationBtn">Ajouter</button>
+          </div>
+          <div class="relation-list" id="relationList"></div>
+        </div>
+        
+        <h4 style="font-size:14px; text-transform:uppercase; color:var(--ink-soft); margin-bottom:8px">Élèves enregistrés (<span id="studentModalCount">0</span>)</h4>
+        <div class="student-list-scroller">
+          <div id="studentListContainer"></div>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn ghost" id="closeStudentsModalBtn2">Fermer</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL EDITEUR EN LIGNE GLOBAL (TABLEUR) DES ELEVES -->
+  <div class="modal-overlay" id="globalStudentsEditorOverlay">
+    <div class="modal" style="max-width: 95%; width: 1200px;">
+      <div class="modal-header">
+        <h3>Éditeur de Fichier Roster d'Élèves (Tableur En Ligne)</h3>
+        <button class="close-modal" id="closeGlobalStudentsEditorBtn">&times;</button>
+      </div>
+      <div class="modal-body" style="display:flex; flex-direction:column; gap:12px">
+        <div style="display:flex; align-items:center; justify-content:space-between">
+          <div style="display:flex; align-items:center; gap:12px">
+            <label for="editorLevelFilter" style="font-weight:600; font-size:13.5px">Niveau à afficher :</label>
+            <select id="editorLevelFilter" style="width:auto; padding:6px 10px"></select>
+          </div>
+          <div style="display:flex; gap:10px">
+            <button class="btn sm accent" id="editorAddRowBtn">➕ Ajouter une ligne</button>
+            <button class="btn sm danger" id="editorClearBtn">🗑 Vider le niveau</button>
+          </div>
+        </div>
+        <p style="font-size:12px; color:var(--ink-soft); font-style:italic">
+          💡 Double-cliquez sur une cellule pour en modifier la valeur. Appuyez sur Entrée ou cliquez ailleurs pour enregistrer.
+        </p>
+        <div tabindex="0" role="region" aria-label="Tableau des élèves" style="overflow:auto; flex:1; border:1px solid var(--line); border-radius:8px; max-height:55vh">
+          <table class="editor-table">
+            <thead>
+              <tr>
+                <th style="width: 50px">Actions</th>
+                <th>Nom</th>
+                <th>Prénom</th>
+                <th style="width: 110px">Né(e) le</th>
+                <th style="width: 115px">INE</th>
+                <th style="width: 80px">Sexe</th>
+                <th>Classe d'origine</th>
+                <th>Accompagnements (Dispositifs)</th>
+                <th>LV2</th>
+                <th>Latin</th>
+                <th>CHAM</th>
+                <th>Chorale</th>
+                <th>Options Brutes</th>
+              </tr>
+            </thead>
+            <tbody id="globalStudentsEditorBody"></tbody>
+          </table>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn ghost" id="closeGlobalStudentsEditorBtn2">Fermer & Appliquer</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL EDITEUR EN LIGNE DE LA STRUCTURE -->
+  <div class="modal-overlay" id="globalStructureEditorOverlay">
+    <div class="modal" style="max-width: 800px;">
+      <div class="modal-header">
+        <h3>Éditeur de Structure Établissement (Divisions & Options)</h3>
+        <button class="close-modal" id="closeGlobalStructureEditorBtn">&times;</button>
+      </div>
+      <div class="modal-body" style="display:flex; flex-direction:column; gap:12px">
+        <div style="display:flex; align-items:center; justify-content:space-between">
+          <div style="display:flex; align-items:center; gap:12px">
+            <label style="font-weight:600; font-size:13.5px">Niveau :</label>
+            <select id="editorStructLevelFilter" aria-label="Niveau à afficher" style="width:auto; padding:6px 10px"></select>
+          </div>
+          <button class="btn sm accent" id="editorStructAddBtn">➕ Ajouter une division</button>
+        </div>
+        
+        <div style="overflow:auto; flex:1; border:1px solid var(--line); border-radius:8px; max-height:50vh">
+          <table class="editor-table">
+            <thead>
+              <tr>
+                <th style="width: 80px">Actions</th>
+                <th>Nom Division</th>
+                <th>Options Proposées</th>
+              </tr>
+            </thead>
+            <tbody id="globalStructureEditorBody"></tbody>
+          </table>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn ghost" id="closeGlobalStructureEditorBtn2">Fermer & Appliquer</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL KIT LIAISON ECOLES - 6e -->
+  <div class="modal-overlay" id="liaisonModalOverlay">
+    <div class="modal" style="max-width: 780px;">
+      <div class="modal-header">
+        <h3>Kit Liaison Écoles primaires → 6e</h3>
+        <button class="close-modal" id="closeLiaisonModalBtn" type="button">&times;</button>
+      </div>
+      <div class="modal-body" style="display:flex; flex-direction:column; gap:18px;">
+        <div class="liaison-block">
+          <h4>1. Générer les fiches navettes pour les écoles du secteur</h4>
+          <p style="font-size:13px; color:var(--ink-soft); margin:4px 0 10px;">Indiquez les écoles primaires rattachées (séparées par des virgules). Vous pouvez transmettre à chaque école soit un classeur Excel normalisé, soit un mini-formulaire HTML autonome utilisable hors connexion dans n'importe quel navigateur.</p>
+          <div class="field" style="margin-bottom:10px;">
+            <label for="liaisonSchoolsInput">Écoles du secteur</label>
+            <input type="text" id="liaisonSchoolsInput" value="École de Gençay, École de Saint-Maurice-la-Clouère, École de Magné, École de Brion, École de Champagné-Saint-Hilaire">
+          </div>
+          <div style="display:flex; gap:10px; flex-wrap:wrap;">
+            <button class="btn accent sm" id="downloadLiaisonExcelBtn" type="button">⬇ Classeur navette multi-écoles (.xlsx)</button>
+            <button class="btn ghost sm" id="downloadLiaisonHtmlBtn" type="button">⬇ Formulaire web hors-ligne pour les écoles (.html)</button>
+          </div>
+        </div>
+        <div class="liaison-block">
+          <h4>2. Importer et fusionner les retours des écoles dans le niveau 6e</h4>
+          <p style="font-size:13px; color:var(--ink-soft); margin:4px 0 10px;">Déposez simultanément tous les fichiers reçus des écoles (<code>.xlsx</code> ou <code>.json</code> exportés par le formulaire hors-ligne). L'outil fusionne les futurs 6e, détecte les doublons, récupère les niveaux scolaires et crée automatiquement les paires à séparer ou à regrouper.</p>
+          <div class="drop" id="liaisonDropzone" style="min-height:110px; padding:16px;">
+            <div class="ico">📥</div>
+            <b>Glissez-déposez ici un ou plusieurs fichiers écoles (.xlsx / .json)</b>
+            <small>ou cliquez pour sélectionner les retours des directeurs d'école</small>
+            <input type="file" id="liaisonFilesInput" accept=".xlsx,.xls,.json" multiple hidden>
+          </div>
+          <div id="liaisonMergeReport" class="import-report" style="margin-left:0;"></div>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn ghost" id="closeLiaisonModalBtn2" type="button">Fermer</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast"></div>
+
+  <footer>
+    <span class="serif">Outil de confection des classes</span> — Données synchronisées ou stockées localement dans votre navigateur.
+  </footer>
+</div>
+
+<script src="app.js"></script>
+</body>
+</html>

@@ -58,9 +58,9 @@ Vous avez besoin de :
    - Nommez-le : `public`
 
 4. **Dans `public/`, uploadez :**
-   - `Outil_confection_classes copie.html`
+   - `app.html`, `app.css`, `app.js`, `dialogues.js` ← Application principale modulaire !
    - `closed.html` ← Important !
-   - `admin-panel.html` ← Important !
+   - `admin-panel.html`, `admin-panel.css`, `admin-panel.js` ← Panneau d'administration !
    - `logo-etablissement.png`
    - `xlsx.full.min.js`
    - le sous-dossier `vendor/` contenant `qrcode.js` ← Important pour le QR code 2FA !
@@ -80,9 +80,14 @@ JJclasses/                 ← À la racine du compte (hors de public_html)
 ├── app_status.json
 ├── .env                   ← À créer (voir étape 4)
 ├── public/
-│   ├── Outil_confection_classes copie.html
+│   ├── app.html
+│   ├── app.css
+│   ├── app.js
+│   ├── dialogues.js
 │   ├── closed.html
 │   ├── admin-panel.html
+│   ├── admin-panel.css
+│   ├── admin-panel.js
 │   ├── logo-etablissement.png
 │   ├── xlsx.full.min.js
 │   ├── vendor/

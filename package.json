@@ -6,6 +6,7 @@
   "scripts": {
     "start": "node server.js",
     "dev": "node --watch server.js",
+    "build:offline": "node scripts/build-offline.js",
     "test": "node --test test/*.test.js"
   },
   "dependencies": {

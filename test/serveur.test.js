@@ -192,6 +192,8 @@ test('fichiers du serveur non publiés, configuration publique sans secret', asy
   assert.equal(cfg.brand.name, 'Collège Jean Jaurès');
   const csp = (await fetch(srv.base + '/')).headers.get('content-security-policy');
   assert.ok(!csp.includes('qrserver'));
+  assert.match(csp, /script-src 'self'(?:;|$)/, 'CSP script-src strict sans unsafe-inline');
+  assert.ok(!csp.includes("script-src 'self' 'unsafe-inline'"));
 });
 
 test('corps de requête limité', async () => {
@@ -349,5 +351,78 @@ test('fermeture de l application : bloque aussi les fichiers statiques, affiche 
     headers: { 'X-Admin-Token': token },
   });
   assert.equal(reopenRes.status, 200);
+  const redirRes = await fetch(`${s5.base}/Outil_confection_classes%20copie.html`, { redirect: 'manual' });
+  assert.equal(redirRes.status, 302);
   assert.equal((await fetch(`${s5.base}/Outil_confection_classes%20copie.html`)).status, 200);
+});
+
+test('synchronisation différentielle (?sinceRevs=) et flux temps réel SSE (/events)', async () => {
+  const g = client(srv.base);
+  await g.call('POST', '/api/sessions', { sessionCode: 'temps-reel', username: 'Guru' });
+  const put1 = await g.call('PUT', '/api/session/temps-reel/level/6e', {
+    baseRevision: 0,
+    state: { _type: 'confection-classes-version', data: { studentsByLevel: { '6e': [{ nom: 'TEST', prenom: 'A', origine: 'CM2' }] } } },
+  });
+  assert.equal(put1.status, 200);
+  assert.equal(put1.data.revision, 1);
+
+  // Avec sinceRevs=6e:1, le serveur omet le lourd objet state et indique stateUnchanged: true
+  const diffSame = await g.call('GET', '/api/session/temps-reel?sinceRevs=6e:1');
+  assert.equal(diffSame.status, 200);
+  assert.equal(diffSame.data.levels['6e'].stateUnchanged, true);
+  assert.equal(diffSame.data.levels['6e'].state, undefined);
+
+  // Avec une révision plus ancienne (6e:0), le serveur renvoie l'état complet
+  const diffOld = await g.call('GET', '/api/session/temps-reel?sinceRevs=6e:0');
+  assert.equal(diffOld.status, 200);
+  assert.equal(diffOld.data.levels['6e'].stateUnchanged, undefined);
+  assert.ok(diffOld.data.levels['6e'].state);
+
+  // Vérification du flux SSE /api/session/temps-reel/events
+  const login2 = await fetch(`${srv.base}/api/login`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ sessionCode: 'temps-reel', password: 'x', username: 'X' }),
+  });
+  assert.equal(login2.status, 401);
+
+  // Ouvrir un flux SSE authentifié avec un nouveau client Guru
+  const g2Session = await fetch(`${srv.base}/api/sessions`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ sessionCode: 'sse-live', username: 'GuruSSE' }),
+  });
+  const sseCookie = (g2Session.headers.get('set-cookie') || '').split(';')[0];
+  const sseJson = await g2Session.json();
+  const ac = new AbortController();
+  const sseRes = await fetch(`${srv.base}/api/session/sse-live/events`, {
+    headers: { Cookie: sseCookie },
+    signal: ac.signal,
+  });
+  assert.equal(sseRes.status, 200);
+  assert.match(sseRes.headers.get('content-type') || '', /text\/event-stream/);
+
+  const reader = sseRes.body.getReader();
+  const dec = new TextDecoder();
+  let buffer = '';
+  // Premier paquet : commentaire SSE : connected
+  const firstChunk = await reader.read();
+  buffer += dec.decode(firstChunk.value || new Uint8Array(), { stream: true });
+  assert.match(buffer, /:\s*connected/);
+
+  // Déclencher un verrouillage de niveau et vérifier la réception immédiate de l'événement locks personnalisé
+  await fetch(`${srv.base}/api/session/sse-live/level/6e/lock`, {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      Cookie: sseCookie,
+      'X-CSRF-Token': sseJson.csrfToken,
+    },
+    body: JSON.stringify({ action: 'acquire' }),
+  });
+  const secondChunk = await reader.read();
+  buffer += dec.decode(secondChunk.value || new Uint8Array(), { stream: true });
+  assert.match(buffer, /event:\s*locks/);
+  assert.match(buffer, /"isMine":true/);
+  ac.abort();
 });
