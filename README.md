@@ -1086,6 +1086,17 @@ Le registre se cumule : les paires reprises figurent dans l'export suivant. Avan
 
 Le registre concerne des mineurs : il est conservé par la direction ou la vie scolaire, hors des dossiers partagés, et n'est jamais stocké sur le serveur en dehors de la session de l'année.
 
+## Interface
+
+- **Thème** : l'outil reprend « La fabrique », le style du répertoire des projets.
+  - Fond lavande, encre `#161541`, bordures de 2 px, ombre dure, mode sombre.
+  - Les couleurs des classes et des sexes sont conservées.
+  - Un lien « ← Répertoire » ramène au répertoire des projets.
+- **Fenêtres** : les fenêtres de l'application (`public/dialogues.js`) remplacent `alert`, `confirm` et `prompt` du navigateur.
+  - Elles sont accessibles : le focus reste dans la fenêtre, Échap annule, Entrée valide.
+  - Elles s'affichent une à la fois.
+- **Accessibilité** : vérifiée avec axe-core (critères RGAA/WCAG A et AA), aucune anomalie sur ordinateur comme sur téléphone.
+
 ## Variables d'environnement
 
 Le serveur lit les variables de l'hébergeur et, à défaut, le fichier `.env` placé à côté de `server.js`. Une variable définie chez l'hébergeur garde la priorité.

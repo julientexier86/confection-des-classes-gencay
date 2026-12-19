@@ -6,6 +6,7 @@
 <title>Confection des classes — Collège Jean Jaurès</title>
 <script src="xlsx.full.min.js"></script>
 <script src="vendor/qrcode.js"></script>
+<script src="dialogues.js"></script>
 <style>
   :root {
     --ink: #0f1b29;
@@ -769,6 +770,81 @@
     .col { break-inside: avoid; page-break-inside: avoid; margin-bottom: 14px; box-shadow: none; border-color: #000; }
     .scard { cursor: default; border-color: #555; }
   }
+
+  /* =====================================================================
+     THÈME « LA FABRIQUE »
+     Repris du Répertoire des projets : fond lavande, encre #161541,
+     bordures 2 px, rayons généreux, ombre dure sur les cartes.
+     Couleurs des classes et des sexes conservées. Exports et impressions inchangés.
+     ===================================================================== */
+  :root {
+    --ink: #161541;
+    --ink-soft: #4f4f6e;
+    --paper: #e5e9ff;
+    --paper-2: #f1f3ff;
+    --line: #d5d9f3;
+    --line-strong: #161541;
+    --accent: #5b3df5;
+    --accent-soft: #7a63f7;
+    --accent-light: #ece8ff;
+    --radius: 22px;
+    --radius-sm: 14px;
+    --shadow: none;
+    --shadow-hard: 4px 5px 0 #161541;
+  }
+  [data-theme="dark"] {
+    --ink: #e5e9ff;
+    --ink-soft: #b9bce3;
+    --paper: #12112b;
+    --paper-2: #1d1c3d;
+    --card: #1b1a38;
+    --line: #34336a;
+    --line-strong: #e5e9ff;
+    --accent: #8f7bff;
+    --accent-soft: #a99bff;
+    --accent-light: #262252;
+    --shadow-hard: 4px 5px 0 #000;
+  }
+  html, body { font-family: "Geist", "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, system-ui, sans-serif; -webkit-font-smoothing: antialiased; }
+  h1, h2, h3 { font-family: inherit; letter-spacing: -0.02em; font-weight: 800; }
+  .serif { font-family: inherit; }
+  :focus-visible { outline: 3px solid #ee713a; outline-offset: 2px; }
+
+  nav.tabs { border-right: 2px solid var(--line-strong); }
+  .nav-brand { border-bottom: 2px solid var(--line-strong); }
+  .nav-brand .jj { background: var(--accent); border: 2px solid var(--line-strong); border-radius: 14px; box-shadow: 2px 3px 0 var(--line-strong); }
+  nav.tabs button { border-radius: 999px; border: 2px solid transparent; color: var(--ink); }
+  nav.tabs button:hover { background: var(--paper-2); }
+  nav.tabs button.active { background: var(--accent); color: #fff; border-color: var(--line-strong); box-shadow: 2px 3px 0 var(--line-strong); }
+  nav.tabs button.active .ti { background: #fff; color: var(--accent); }
+  nav.tabs button .ti { border-radius: 999px; background: var(--paper-2); color: var(--ink); }
+  nav.tabs .retour-repertoire { display: block; margin: 0 4px 10px; padding: 6px 10px; text-align: center; font-size: 12px; font-weight: 700; color: var(--ink); border: 2px solid var(--line-strong); border-radius: 999px; background: var(--paper-2); text-decoration: none; }
+  nav.tabs .retour-repertoire:hover { background: var(--paper); text-decoration: none; }
+  body.nav-collapsed nav.tabs .retour-repertoire { font-size: 0; padding: 6px 0; }
+  body.nav-collapsed nav.tabs .retour-repertoire::before { content: "←"; font-size: 14px; }
+
+  .step { border: 2px solid var(--line-strong); border-radius: 22px; box-shadow: var(--shadow-hard); }
+  .col, .quality-card, .chart-card, .insight-panel, .guru-card, .review-panel, .relations-panel, .bhav-relations-summary { border: 2px solid var(--line-strong); border-radius: 18px; }
+  .scard { border-radius: 10px; }
+  .btn { border: 2px solid var(--line-strong); border-radius: 999px; }
+  .btn.sm { border-radius: 999px; }
+  .btn.ghost { border-color: var(--line-strong); color: var(--ink); }
+  .btn.accent, .btn:not(.ghost):not(.danger):not(.gold):not(.bad) { background: var(--accent); color: #fff; border-color: var(--line-strong); }
+  .btn.danger, .btn.bad { background: #b3261e; color: #fff; border-color: var(--line-strong); }
+  .btn.gold { background: #8a5c0f; border-color: var(--line-strong); }
+  .btn:hover { filter: none; }
+  .btn.accent:hover, .btn:not(.ghost):not(.danger):not(.gold):not(.bad):hover { background: #4528d6; }
+  input[type="text"], input[type="password"], input[type="number"], input[type="search"], select, textarea { border: 2px solid #c3c8ec; border-radius: 12px; }
+  [data-theme="dark"] input[type="text"], [data-theme="dark"] input[type="password"], [data-theme="dark"] input[type="number"], [data-theme="dark"] input[type="search"], [data-theme="dark"] select, [data-theme="dark"] textarea { border-color: #4a4985; }
+  input:focus, select:focus, textarea:focus { border-color: var(--accent); box-shadow: 0 0 0 4px rgba(91, 61, 245, .18); outline: none; }
+  table.mgrid th { background: var(--paper-2); color: var(--ink); }
+  .modal { border: 2px solid var(--line-strong); border-radius: 22px; box-shadow: var(--shadow-hard); }
+  .portal-overlay { background: var(--paper); }
+  .portal-card { border: 2px solid #161541; border-radius: 26px; box-shadow: 6px 7px 0 #161541; overflow: hidden; }
+  .brand-header { background: #161541 !important; }
+  .toast { border: 2px solid var(--line-strong); border-radius: 18px; }
+  @media (max-width: 900px) { nav.tabs .retour-repertoire { white-space: nowrap; flex: none; margin: 0 4px 0 0; align-self: center; } }
+  .seg button.on, .tog.on { background: var(--accent); color: #fff; border-color: var(--line-strong); }
 </style>
 </head>
 <body>
@@ -876,6 +952,7 @@
       <div class="nb-txt"><b>Confection</b><span>Jean Jaurès</span></div>
       <div class="nav-toggle" onclick="document.body.classList.toggle('nav-collapsed')" title="Réduire / déployer le menu"></div>
     </div>
+    <a class="retour-repertoire" href="https://julientexier86.github.io/repertoire-projets/" title="Retour au répertoire des projets">← Répertoire</a>
     <button data-tab="accueil" id="homeTabBtn" class="active"><span class="ti">A</span><span class="tl">Accueil</span></button>
     <button data-tab="supervision" id="supervisionTabBtn" style="display:none"><span class="ti">S</span><span class="tl">Supervision</span></button>
     <button data-tab="repartition"><span class="ti">R</span><span class="tl">Répartition</span></button>
@@ -1959,7 +2036,7 @@ function connectCollaborativeServer(serverUrl, sessionCode, password, username, 
   apiFetch("/api/login", {
     method: "POST",
     body
-  }).then(payload => {
+  }).then(async payload => {
     if (payload.require2FA) {
       setPortalLoadingState(false);
       const f = document.getElementById("portal2FAField");
@@ -1969,7 +2046,7 @@ function connectCollaborativeServer(serverUrl, sessionCode, password, username, 
         otpInput.focus();
         showPortalError("Veuillez saisir votre code de double authentification (2FA).");
       } else {
-        const promptOtp = prompt("Entrez votre code 2FA :");
+        const promptOtp = (await uiPrompt("Entrez votre code 2FA :"));
         if (promptOtp) {
           connectCollaborativeServer(serverUrl, sessionCode, password, username, promptOtp);
         }
@@ -1986,7 +2063,7 @@ function connectCollaborativeServer(serverUrl, sessionCode, password, username, 
     if (err.data && err.data.unknownSession) {
       setPortalLoadingState(false);
       if (document.getElementById("startupPortal").classList.contains("active")) showPortalCreate(sessionCode, !!err.data.creationCodeRequired);
-      else alert("Aucune session ne porte ce code. Pour en créer une, revenez à l'écran d'accueil.");
+      else uiAlert("Aucune session ne porte ce code. Pour en créer une, revenez à l'écran d'accueil.");
       return;
     }
     toast("Erreur de connexion au serveur");
@@ -2065,22 +2142,22 @@ async function saveEstablishmentSettings() {
     renderGuruDashboard();
     toast("Établissement enregistré.");
   } catch (err) {
-    alert(err.message || "Enregistrement impossible.");
+    (await uiAlert(err.message || "Enregistrement impossible."));
   }
 }
 
 async function purgeCurrentSession() {
   if (currentUserRole !== "guru" || !currentSessionCode) return;
   const code = currentSessionCode;
-  if (!confirm(`Tout effacer pour la session « ${code} » ?\n\nSeront supprimés sur le serveur : les données des élèves, les sauvegardes automatiques, les versions, les commentaires et les lignes de journal de cette session.\n\nFaites d'abord un « Export serveur » si vous devez garder une archive.`)) return;
-  const typedCode = prompt(`Pour confirmer, retapez le code de session : ${code}`);
+  if (!(await uiConfirm(`Tout effacer pour la session « ${code} » ?\n\nSeront supprimés sur le serveur : les données des élèves, les sauvegardes automatiques, les versions, les commentaires et les lignes de journal de cette session.\n\nFaites d'abord un « Export serveur » si vous devez garder une archive.`))) return;
+  const typedCode = (await uiPrompt(`Pour confirmer, retapez le code de session : ${code}`));
   if (typedCode == null) return;
-  const typedWord = prompt("Dernière sécurité : tapez EFFACER en majuscules.");
+  const typedWord = (await uiPrompt("Dernière sécurité : tapez EFFACER en majuscules."));
   if (typedWord == null) return;
   try {
     await apiFetch(`/api/session/${encodeURIComponent(code)}`, { method: "DELETE", body: { confirmCode: typedCode, confirmText: typedWord } });
   } catch (err) {
-    alert(err.message || "Effacement impossible.");
+    (await uiAlert(err.message || "Effacement impossible."));
     return;
   }
   if (LS) ["__cc_sync_session", "__cc_sync_user", "__cc_sync_password", LS_KEY].forEach(k => LS.removeItem(k));
@@ -2096,7 +2173,7 @@ fetch("/api/config", { credentials: "same-origin" })
   .catch(() => {});
 
 // Connexion ou création réussie.
-function onSessionOpened(payload, { sessionCode, username, password = "", url = serverBaseUrl, initialCodes = null } = {}) {
+async function onSessionOpened(payload, { sessionCode, username, password = "", url = serverBaseUrl, initialCodes = null } = {}) {
   markHttpOnline();
   currentSessionCode = payload.sessionCode || sessionCode;
   currentUsername = username;
@@ -2111,7 +2188,7 @@ function onSessionOpened(payload, { sessionCode, username, password = "", url = 
     showAccessCodes("change");
     return;
   }
-  processSessionPayload(payload, { initial: true, password, url });
+  await processSessionPayload(payload, { initial: true, password, url });
   if (pollTimer) clearInterval(pollTimer);
   pollTimer = setInterval(pollServerSession, 6000);
   if (initialCodes) showAccessCodes("show", initialCodes);
@@ -2238,7 +2315,7 @@ async function createSessionFromPortal() {
       body: { sessionCode, username, creationCode: document.getElementById("portalCreationCode").value.trim() }
     });
     hidePortalCreate();
-    onSessionOpened(payload, { sessionCode, username, url: serverBaseUrl, initialCodes: payload.initialCodes });
+    await onSessionOpened(payload, { sessionCode, username, url: serverBaseUrl, initialCodes: payload.initialCodes });
   } catch (err) {
     setPortalLoadingState(false);
     if (err.data && err.data.creationCodeRequired) document.getElementById("portalCreationCodeField").classList.remove("hidden");
@@ -2246,7 +2323,7 @@ async function createSessionFromPortal() {
   }
 }
 
-function processSessionPayload(payload, { initial = false, password = "", url = serverBaseUrl } = {}) {
+async function processSessionPayload(payload, { initial = false, password = "", url = serverBaseUrl } = {}) {
   serverLocks = payload.locks || {};
   currentUserRole = payload.role || currentUserRole;
   currentPasswords = payload.passwords || currentPasswords;
@@ -2300,8 +2377,8 @@ function processSessionPayload(payload, { initial = false, password = "", url = 
     document.getElementById("lockControlArea").style.display = isBehaviourRole(currentUserRole) ? "none" : "block";
     document.getElementById("serverHistorySection").style.display = isBehaviourRole(currentUserRole) ? "none" : "block";
     document.getElementById("serverVersionsSection").style.display = isBehaviourRole(currentUserRole) ? "none" : "block";
-    document.getElementById("pushLocalDataBtn").onclick = () => {
-      if (confirm("Attention : Envoyer tout votre travail local actuel sur le serveur en ligne ? Cela écrasera les données de cette session sur le serveur.")) {
+    document.getElementById("pushLocalDataBtn").onclick = async () => {
+      if ((await uiConfirm("Attention : Envoyer tout votre travail local actuel sur le serveur en ligne ? Cela écrasera les données de cette session sur le serveur."))) {
         syncAllLevelsToServer(true);
       }
     };
@@ -2314,7 +2391,7 @@ function processSessionPayload(payload, { initial = false, password = "", url = 
         useLocalData = true;
         toast("Session vide détectée. Envoi de vos données locales vers le serveur...");
       } else {
-        useLocalData = confirm("Des données locales existent dans votre navigateur, et des données existent aussi sur le serveur.\n\nVoulez-vous écraser le serveur avec votre travail local ?\n\nAnnuler récupère les données du serveur.");
+        useLocalData = (await uiConfirm("Des données locales existent dans votre navigateur, et des données existent aussi sur le serveur.\n\nVoulez-vous écraser le serveur avec votre travail local ?\n\nAnnuler récupère les données du serveur."));
       }
     }
 
@@ -2572,7 +2649,7 @@ async function syncLevelToServer(attempt = 0, forcedSnap = null, forcedLevel = n
           state.relations[activeLevel] = remoteSnap.relations[activeLevel];
           snap.relations[activeLevel] = remoteSnap.relations[activeLevel];
         }
-        if (localResJson === remoteResJson || confirm("Une modification plus récente a été enregistrée sur ce niveau.\n\nOK : conserver votre répartition (en fusionnant les derniers comportements et relations du serveur).\nAnnuler : recharger la version du serveur.")) {
+        if (localResJson === remoteResJson || (await uiConfirm("Une modification plus récente a été enregistrée sur ce niveau.\n\nConfirmer : conserver votre répartition (en fusionnant les derniers comportements et relations du serveur).\nAnnuler : recharger la version du serveur."))) {
           levelSaveInFlight[activeLevel] = false;
           return syncLevelToServer(attempt + 1, snap, activeLevel, false);
         }
@@ -2959,7 +3036,7 @@ async function sendLevelComment() {
     renderReviewPanel();
     toast("Commentaire ajouté.");
   } catch (err) {
-    alert(err.message || "Commentaire impossible.");
+    (await uiAlert(err.message || "Commentaire impossible."));
   }
 }
 
@@ -3007,7 +3084,7 @@ function unlockToPortal() {
 });
 
 async function updateLevelWorkflow(level, action) {
-  if (action === "validate" && !confirmGuruValidation(level)) return;
+  if (action === "validate" && !(await confirmGuruValidation(level))) return;
   try {
     const payload = await apiFetch(`/api/session/${encodeURIComponent(currentSessionCode)}/level/${encodeURIComponent(level)}/workflow`, {
       method: "PUT",
@@ -3024,11 +3101,11 @@ async function updateLevelWorkflow(level, action) {
     toast(labels[action] || "Statut mis à jour.");
     pollServerSession();
   } catch (err) {
-    alert(err.message || "Mise à jour du statut impossible.");
+    (await uiAlert(err.message || "Mise à jour du statut impossible."));
   }
 }
 
-function confirmGuruValidation(level) {
+async function confirmGuruValidation(level) {
   if (currentUserRole !== 'guru') return true;
   const items = levelReviewItems(level).filter(item => item.severity !== "ok");
   if (!items.length) return true;
@@ -3037,7 +3114,7 @@ function confirmGuruValidation(level) {
     return `${mark} - ${item.title} : ${item.detail}`;
   }).join("\n");
   const more = items.length > 8 ? `\n... et ${items.length - 8} autre(s) point(s).` : "";
-  return confirm(`Des points restent signalés pour ${levelDisplay(level)} :\n\n${lines}${more}\n\nValider quand même ce niveau ?`);
+  return (await uiConfirm(`Des points restent signalés pour ${levelDisplay(level)} :\n\n${lines}${more}\n\nValider quand même ce niveau ?`));
 }
 
 function buildSubmitChecklist(level) {
@@ -3060,7 +3137,7 @@ function buildSubmitChecklist(level) {
   ];
 }
 
-function showSubmitChecklist(level) {
+async function showSubmitChecklist(level) {
   const items = buildSubmitChecklist(level);
   const lines = items.map(item => {
     const mark = item.status === 'ok' ? 'OK' : (item.status === 'warn' ? 'ATTENTION' : 'A CORRIGER');
@@ -3070,7 +3147,7 @@ function showSubmitChecklist(level) {
   const prefix = hasBad
     ? "Certains points semblent incomplets :\n\n"
     : "Checklist avant transmission :\n\n";
-  return confirm(`${prefix}${lines}\n\nTransmettre quand même ce niveau au Guru ?`);
+  return (await uiConfirm(`${prefix}${lines}\n\nTransmettre quand même ce niveau au Guru ?`));
 }
 
 function setFormReadOnly(isReadOnly) {
@@ -3105,7 +3182,7 @@ document.getElementById("lockLevelBtn").onclick = () => {
     serverLocks = payload.locks || {};
     updateLockUI();
     toast(`Vous avez verrouillé le niveau ${state.level}.`);
-  }).catch(err => alert(err.message || "Impossible d'acquérir le verrou."));
+  }).catch(err => uiAlert(err.message || "Impossible d'acquérir le verrou."));
 };
 document.getElementById("unlockLevelBtn").onclick = () => {
   if (!(ws && ws.readyState === 1 && state.level)) return;
@@ -3116,11 +3193,11 @@ document.getElementById("unlockLevelBtn").onclick = () => {
     serverLocks = payload.locks || {};
     updateLockUI();
     toast(`Contrôle du niveau ${state.level} libéré.`);
-  }).catch(err => alert(err.message || "Impossible de libérer le verrou."));
+  }).catch(err => uiAlert(err.message || "Impossible de libérer le verrou."));
 };
-document.getElementById("submitLevelBtn").onclick = () => {
+document.getElementById("submitLevelBtn").onclick = async () => {
   if (!state.level) return;
-  if (showSubmitChecklist(state.level)) {
+  if (await showSubmitChecklist(state.level)) {
     updateLevelWorkflow(state.level, "submit");
   }
 };
@@ -3209,9 +3286,9 @@ function bindDrop(id, kind){
 }
 function readFile(file,kind,z){
   const r=new FileReader();
-  r.onload=e=>{
+  r.onload=async e=>{
     const wb=XLSX.read(new Uint8Array(e.target.result),{type:"array",cellDates:true});
-    if(kind==="students") parseStudents(wb); else parseStructure(wb);
+    if(kind==="students") await parseStudents(wb); else parseStructure(wb);
     z.classList.add("loaded"); z.querySelector(".fn").textContent=file.name;
     openConfig();
     const extra = kind === 'students' && state._lastEnrichedImportCount ? ` · ${state._lastEnrichedImportCount} donnée(s) comportement/profil récupérée(s)` : "";
@@ -3379,10 +3456,10 @@ function mergeStudentsImport(imported, report) {
   report.mergedUpdated = updated;
 }
 
-function parseStudents(wb){
+async function parseStudents(wb){
   const { imported, report } = readStudentsWorkbook(wb);
   const hasExisting = Object.values(state.studentsByLevel || {}).some(list => Array.isArray(list) && list.length);
-  const shouldMerge = hasExisting && confirm("Des élèves existent déjà dans l'application.\n\nOK : ajouter/fusionner le nouveau fichier avec les élèves existants.\nAnnuler : remplacer toute la liste d'élèves.");
+  const shouldMerge = hasExisting && (await uiConfirm("Des élèves existent déjà dans l'application.\n\nOK : ajouter/fusionner le nouveau fichier avec les élèves existants.\nAnnuler : remplacer toute la liste d'élèves."));
   if (shouldMerge) mergeStudentsImport(imported, report);
   else replaceStudentsImport(imported);
   state._lastEnrichedImportCount = report.enrichedCount;
@@ -3641,10 +3718,10 @@ document.getElementById("editorAddRowBtn").onclick = () => {
   autosave();
 };
 
-document.getElementById("editorClearBtn").onclick = () => {
+document.getElementById("editorClearBtn").onclick = async () => {
   if (state.readOnly) return;
   const lvl = editorLevelFilter.value;
-  if (confirm(`Vider entièrement la liste des élèves du niveau ${lvl.replace('e', 'ème')} ?`)) {
+  if ((await uiConfirm(`Vider entièrement la liste des élèves du niveau ${lvl.replace('e', 'ème')} ?`))) {
     state.studentsByLevel[lvl] = [];
     if (state.level === lvl) {
       state.result = null;
@@ -4065,7 +4142,7 @@ function compute(){
   const incompatible=students.filter(s=>s.noCompatibleClass);
   if(incompatible.length){
     const detail=incompatible.slice(0,8).map(s=>`${s.nom} ${s.prenom||""} (${s.req.join(", ")})`).join("\n");
-    alert(`Impossible de générer : ${incompatible.length} élève(s) portent une option cochée comme contrainte forte, mais aucune classe cible ne propose cette option.\n\n${detail}${incompatible.length>8?"\n...":""}\n\nPour corriger : dans la structure ou en saisie manuelle, cochez CHAM sur la classe qui doit accueillir les élèves CHAM, ou décochez CHAM dans les contraintes fortes.`);
+    uiAlert(`Impossible de générer : ${incompatible.length} élève(s) portent une option cochée comme contrainte forte, mais aucune classe cible ne propose cette option.\n\n${detail}${incompatible.length>8?"\n...":""}\n\nPour corriger : dans la structure ou en saisie manuelle, cochez CHAM sur la classe qui doit accueillir les élèves CHAM, ou décochez CHAM dans les contraintes fortes.`);
     return;
   }
   
@@ -5066,7 +5143,7 @@ function exportClassSheets(){
 
 async function createFinalArchive(){
   const label = `POINT DE NON-RETOUR - ${new Date().toLocaleDateString('fr-FR')} ${new Date().toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'})}`;
-  if (!confirm(`Créer une archive finale serveur « ${label} » ?\n\nElle servira de repère avant validation ou présentation finale.`)) return;
+  if (!(await uiConfirm(`Créer une archive finale serveur « ${label} » ?\n\nElle servira de repère avant validation ou présentation finale.`))) return;
   if (ws && ws.readyState === 1 && currentSessionCode) {
     const snap = snapshot(label);
     try {
@@ -5078,7 +5155,7 @@ async function createFinalArchive(){
       renderServerVersions();
       refreshAuditLog();
     } catch (err) {
-      alert(err.message || "Archive finale serveur impossible.");
+      (await uiAlert(err.message || "Archive finale serveur impossible."));
     }
   } else {
     const arr = loadVersions();
@@ -5312,7 +5389,7 @@ async function saveGuruNote() {
     refreshAuditLog();
     toast("Note Guru enregistrée.");
   } catch (err) {
-    alert(err.message || "Note impossible à enregistrer.");
+    (await uiAlert(err.message || "Note impossible à enregistrer."));
   }
 }
 
@@ -5618,7 +5695,7 @@ async function exportAuditLog(){
     refreshAuditLog();
     toast("Journal d'audit téléchargé.");
   } catch (err) {
-    alert(err.message || "Export du journal impossible.");
+    (await uiAlert(err.message || "Export du journal impossible."));
   }
 }
 
@@ -5635,13 +5712,13 @@ async function exportServerBackup(){
     toast("Export serveur téléchargé.");
     refreshAuditLog();
   } catch (err) {
-    alert(err.message || "Export serveur impossible.");
+    (await uiAlert(err.message || "Export serveur impossible."));
   }
 }
 
 async function disconnectOtherUsers(){
   if (currentUserRole !== 'guru' || !currentSessionCode) return;
-  if (!confirm("Déconnecter tous les autres utilisateurs de cette session et libérer leurs verrous ?")) return;
+  if (!(await uiConfirm("Déconnecter tous les autres utilisateurs de cette session et libérer leurs verrous ?"))) return;
   try {
     const payload = await apiFetch(`/api/session/${encodeURIComponent(currentSessionCode)}/disconnect-others`, { method: "POST" });
     currentActiveUsers = payload.users || currentActiveUsers;
@@ -5653,9 +5730,9 @@ async function disconnectOtherUsers(){
     toast(`${payload.disconnected || 0} utilisateur(s) déconnecté(s).`);
   } catch (err) {
     if (err.status === 404) {
-      alert("Route serveur introuvable pour « Déconnecter les autres ». Rechargez la page puis reconnectez-vous ; si le problème persiste, redémarrez l'application Node pour charger le dernier server.js.");
+      (await uiAlert("Route serveur introuvable pour « Déconnecter les autres ». Rechargez la page puis reconnectez-vous ; si le problème persiste, redémarrez l'application Node pour charger le dernier server.js."));
     } else {
-      alert(err.message || "Déconnexion impossible.");
+      (await uiAlert(err.message || "Déconnexion impossible."));
     }
   }
 }
@@ -5793,7 +5870,7 @@ function exportMesententesRegister() {
       rows.push([a.nom || "", a.prenom || "", level, b.nom || "", b.prenom || "", level, r.since || currentSchoolYear()]);
     }
   }
-  if (!rows.length) { alert("Aucune paire d'élèves « à séparer » n'est enregistrée pour l'instant."); return; }
+  if (!rows.length) { uiAlert("Aucune paire d'élèves « à séparer » n'est enregistrée pour l'instant."); return; }
   const wb = XLSX.utils.book_new();
   const header = ["Élève 1 — Nom", "Élève 1 — Prénom", "Élève 1 — Niveau", "Élève 2 — Nom", "Élève 2 — Prénom", "Élève 2 — Niveau", "Signalé en"];
   const ws = XLSX.utils.aoa_to_sheet([header, ...rows]);
@@ -5863,7 +5940,7 @@ function importMesententesRegister(rows) {
     report.notFound.length ? `Élèves introuvables (partis, ou nom différent) : ${uniq(report.notFound).slice(0, 15).join(", ")}${uniq(report.notFound).length > 15 ? "…" : ""}` : "",
     report.ambiguous.length ? `Homonymes à traiter à la main : ${report.ambiguous.slice(0, 10).join(" ; ")}` : "",
   ].filter(Boolean);
-  alert("Reprise du registre des mésententes\n\n" + lines.join("\n"));
+  uiAlert("Reprise du registre des mésententes\n\n" + lines.join("\n"));
   return report;
 }
 
@@ -6476,12 +6553,12 @@ function renderVersions(){
         <button class="btn ghost sm" data-act="del" data-i="${escapeHtml(i)}" style="color:var(--bad)">Suppr.</button>
       </div></div>`;
   }).join("");
-  listEl.querySelectorAll("button").forEach(b=>b.onclick=()=>{
+  listEl.querySelectorAll("button").forEach(b=>b.onclick=async ()=>{
     const arr=loadVersions(), i=+b.dataset.i, v=arr[i];
     if(b.dataset.act==="load")restore(v);
     else if(b.dataset.act==="exp")downloadJSON(v);
-    else if(b.dataset.act==="del"){if(confirm(`Supprimer la version « ${v.name||'sans nom'} » ?`)){arr.splice(i,1);saveVersions(arr);renderVersions();}}
-    else if(b.dataset.act==="ren"){const nn=prompt("Nouveau nom :",v.name);if(nn!=null){v.name=nn;saveVersions(arr);renderVersions();}}
+    else if(b.dataset.act==="del"){if((await uiConfirm(`Supprimer la version « ${v.name||'sans nom'} » ?`))){arr.splice(i,1);saveVersions(arr);renderVersions();}}
+    else if(b.dataset.act==="ren"){const nn=(await uiPrompt("Nouveau nom :",v.name));if(nn!=null){v.name=nn;saveVersions(arr);renderVersions();}}
   });
   
   if (ws && ws.readyState === 1 && state.level) {
@@ -6496,8 +6573,8 @@ function renderVersions(){
       </div>
     </div>`;
     
-    document.getElementById("restoreServerBtn").onclick = () => {
-      if (confirm("Voulez-vous restaurer l'état précédent du serveur pour ce niveau ?")) {
+    document.getElementById("restoreServerBtn").onclick = async () => {
+      if ((await uiConfirm("Voulez-vous restaurer l'état précédent du serveur pour ce niveau ?"))) {
         apiFetch(`/api/session/${encodeURIComponent(currentSessionCode)}/level/${encodeURIComponent(state.level)}/restore`, {
           method: "POST"
         }).then(payload => {
@@ -6506,7 +6583,7 @@ function renderVersions(){
           loadLevel(state.level);
           renderVersions();
           toast("Version serveur restaurée.");
-        }).catch(err => alert(err.message || "Restauration impossible."));
+        }).catch(err => uiAlert(err.message || "Restauration impossible."));
       }
     };
   }
@@ -6531,7 +6608,7 @@ async function saveVersionToServer() {
     renderServerVersions();
     refreshAuditLog();
   } catch (err) {
-    alert(err.message || "Sauvegarde serveur impossible.");
+    (await uiAlert(err.message || "Sauvegarde serveur impossible."));
   }
 }
 
@@ -6579,13 +6656,13 @@ async function downloadServerVersion(id) {
     const snap = await apiFetch(`/api/session/${encodeURIComponent(currentSessionCode)}/server-versions/${encodeURIComponent(id)}`);
     downloadJSON(snap);
   } catch (err) {
-    alert(err.message || "Téléchargement impossible.");
+    (await uiAlert(err.message || "Téléchargement impossible."));
   }
 }
 
 async function restoreNamedServerVersion(id) {
   if (currentUserRole !== 'guru') return;
-  if (!confirm("Restaurer cette sauvegarde serveur ? Les niveaux concernés repasseront en brouillon et l'état actuel sera conservé dans l'historique de restauration.")) return;
+  if (!(await uiConfirm("Restaurer cette sauvegarde serveur ? Les niveaux concernés repasseront en brouillon et l'état actuel sera conservé dans l'historique de restauration."))) return;
   try {
     const payload = await apiFetch(`/api/session/${encodeURIComponent(currentSessionCode)}/server-versions/${encodeURIComponent(id)}/restore`, {
       method: "POST"
@@ -6607,7 +6684,7 @@ async function restoreNamedServerVersion(id) {
     refreshAuditLog();
     toast(`Sauvegarde restaurée (${(payload.restored || []).join(", ")}).`);
   } catch (err) {
-    alert(err.message || "Restauration impossible.");
+    (await uiAlert(err.message || "Restauration impossible."));
   }
 }
 function downloadJSON(snap){
@@ -6758,7 +6835,7 @@ document.getElementById("addRelationBtn").onclick=()=>{
   const a=list[+document.getElementById("relA").value];
   const b=list[+document.getElementById("relB").value];
   const type=document.getElementById("relType").value;
-  if(!a||!b||a===b){alert("Choisissez deux élèves différents.");return;}
+  if(!a||!b||a===b){uiAlert("Choisissez deux élèves différents.");return;}
   const rels=relationsOf(state.level);
   const ka=skey(a), kb=skey(b);
   if(rels.some(r=>((r.a===ka&&r.b===kb)||(r.a===kb&&r.b===ka))&&r.type===type)){toast("Contrainte déjà présente.");return;}
@@ -6768,7 +6845,7 @@ document.getElementById("addRelationBtn").onclick=()=>{
 
 document.getElementById("exportMesententesBtn").onclick = exportMesententesRegister;
 document.getElementById("importMesententesBtn").onclick = () => {
-  if (!Object.keys(state.studentsByLevel).length) { alert("Importez d'abord la liste des élèves de cette année, puis reprenez le registre."); return; }
+  if (!Object.keys(state.studentsByLevel).length) { uiAlert("Importez d'abord la liste des élèves de cette année, puis reprenez le registre."); return; }
   document.getElementById("importMesententesInput").click();
 };
 document.getElementById("importMesententesInput").onchange = (ev) => {
@@ -6782,7 +6859,7 @@ document.getElementById("importMesententesInput").onchange = (ev) => {
       const sheet = wb.Sheets["Mésententes"] || wb.Sheets[wb.SheetNames[0]];
       importMesententesRegister(XLSX.utils.sheet_to_json(sheet, { defval: "" }));
     } catch (err) {
-      alert("Fichier illisible : utilisez un registre exporté par l'outil.");
+      uiAlert("Fichier illisible : utilisez un registre exporté par l'outil.");
     }
   };
   reader.readAsArrayBuffer(file);
@@ -6802,10 +6879,10 @@ document.getElementById("bhavRelationsBtn").onclick=()=>{
   studOverlay.classList.add("active");
 };
 
-window.deleteStudent = (idx) => {
+window.deleteStudent = async (idx) => {
   if (!state.level || state.readOnly) return;
   const list = state.studentsByLevel[state.level] || [];
-  if (confirm(`Supprimer l'élève ${list[idx].nom} ${list[idx].prenom} ?`)) {
+  if ((await uiConfirm(`Supprimer l'élève ${list[idx].nom} ${list[idx].prenom} ?`))) {
     const removedKey=skey(list[idx]);
     list.splice(idx, 1);
     if(state.studentMeta[state.level]) delete state.studentMeta[state.level][removedKey];
@@ -6845,7 +6922,7 @@ document.getElementById("addStudentSubmitBtn").onclick = () => {
   const prenom = prenomInput.value.trim();
   
   if (!nom || !prenom) {
-    alert("Veuillez saisir le nom et le prénom de l'élève.");
+    uiAlert("Veuillez saisir le nom et le prénom de l'élève.");
     return;
   }
   
@@ -6913,7 +6990,7 @@ document.getElementById("connectSyncBtn").onclick = () => {
   const user = document.getElementById("syncUsername").value.trim();
   
   if (!code || !user || !pass) {
-    alert("Veuillez remplir le code de session, le code d'accès et votre nom.");
+    uiAlert("Veuillez remplir le code de session, le code d'accès et votre nom.");
     return;
   }
   connectCollaborativeServer(url, code, pass, user);
@@ -6943,7 +7020,7 @@ document.getElementById("savePasswordsBtn").onclick = () => {
     ["pwGuru","pwReader","pwVieScolaire","pw6e","pw5e","pw4e","pw3e"].forEach(id => document.getElementById(id).value = "");
     renderGuruDashboard();
     toast("Codes d'accès mis à jour sur le serveur.");
-  }).catch(err => alert(err.message || "Mise à jour impossible."));
+  }).catch(err => uiAlert(err.message || "Mise à jour impossible."));
 };
 
 document.getElementById("guru2faToggleBtn").onclick = () => {
@@ -6967,7 +7044,7 @@ document.getElementById("guru2faValidateBtn").onclick = () => {
   const secret = document.getElementById("guru2faSecret").textContent;
   const code = document.getElementById("guru2faValidationCode").value.trim();
   if (!code) {
-    alert("Veuillez saisir le code OTP.");
+    uiAlert("Veuillez saisir le code OTP.");
     return;
   }
   apiFetch(`/api/session/${encodeURIComponent(currentSessionCode)}/2fa/enable`, {
@@ -6979,14 +7056,14 @@ document.getElementById("guru2faValidateBtn").onclick = () => {
     securityFlags = res.security || securityFlags;
     processSessionPayload({ security: securityFlags });
   }).catch(err => {
-    alert("Code incorrect ou erreur d'activation : " + err.message);
+    uiAlert("Code incorrect ou erreur d'activation : " + err.message);
   });
 };
 
 document.getElementById("guru2faDisableBtn").onclick = () => {
   const code = document.getElementById("guru2faDisableCode").value.trim();
   if (!code) {
-    alert("Saisissez le code OTP actuel pour desactiver la 2FA.");
+    uiAlert("Saisissez le code OTP actuel pour desactiver la 2FA.");
     return;
   }
   apiFetch(`/api/session/${encodeURIComponent(currentSessionCode)}/2fa/disable`, {
@@ -6998,7 +7075,7 @@ document.getElementById("guru2faDisableBtn").onclick = () => {
     securityFlags = res.security || securityFlags;
     processSessionPayload({ security: securityFlags });
   }).catch(err => {
-    alert("Code incorrect ou erreur : " + err.message);
+    uiAlert("Code incorrect ou erreur : " + err.message);
   });
 };
 
@@ -7048,9 +7125,9 @@ document.getElementById("unlockBtn").onclick=()=>{
   toast("Tout déverrouillé");
 };
 
-document.getElementById("resetBtn").onclick=()=>{
+document.getElementById("resetBtn").onclick=async ()=>{
   if(!state.result || state.readOnly)return;
-  if(!confirm(`Effacer la répartition pour ${state.level.replace('e','ème')} ?`))return;
+  if(!(await uiConfirm(`Effacer la répartition pour ${state.level.replace('e','ème')} ?`)))return;
   
   historyStack.pushState("Remise à zéro");
   delete state.resultByLevel[state.level]; state.result=null; state.seed=1;
@@ -7323,7 +7400,7 @@ window.onload = () => {
           parseScolaireExcel(wb);
           z.querySelector(".fn").textContent = file.name;
         } catch (err) {
-          alert("Erreur lors de la lecture du fichier : " + err.message);
+          uiAlert("Erreur lors de la lecture du fichier : " + err.message);
         }
       };
       r.readAsArrayBuffer(file);
